@@ -115,7 +115,7 @@ const SOURCE_FILE = '../../tools/genart/templates/rain.js';
 fetch(SOURCE_FILE).then((r) => r.text()).then((text) => {
   const lines = text.split('\n');
   const start = Math.max(0, lines.findIndex((l) => l.includes('export const DEFAULTS')));
-  SRC_LINES = lines.slice(start, start + 13);
+  SRC_LINES = lines.slice(start, start + 11);
 });
 
 /**
@@ -245,7 +245,7 @@ function draw(t) {
   if (panel > 0.01) {
     const pw = 620;
     const px = W - pw - 56 + (1 - panel) * pw;
-    drawCodePanel(px, H * 0.440, pw, Math.min(1, panel));
+    drawCodePanel(px, H * 0.415, pw, Math.min(1, panel));
   }
 
   /* 底部落款 */
