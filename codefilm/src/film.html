@@ -1,0 +1,1255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>主义 · 代码影像（深度版 · 无配音）</title>
+<style>
+  @font-face { font-family:'FilmSerif'; src:url('fonts/NotoSerifSC-VF.ttf'); font-weight:200 900; }
+  html,body { margin:0; background:#12110d; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="timeline.js"></script>
+<script>
+'use strict';
+/* ============================================================
+   代码影像 · 主义（v3 深度版 · 无配音）
+   一帧一算：全部画面由本文件的 JS 画出；右侧是实际运行的绘制源码。
+   时间轴来自 timeline.js（build_timeline.py 生成），字幕 / 画面 / 声音共用一份。
+   ============================================================ */
+const W = 1920, H = 1080;
+const TL = window.TL, TOTAL = TL.total, B = TL.beats, CAPS = TL.caps;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+
+const COL = {
+  paper:'#EDEBE0', art:'#F8F6EF', ink:'#24241C', ink2:'#6E6A5D',
+  faint:'#9B9687', line:'#D6D1C1', accent:'#B4492C', accent2:'#CF7C5C',
+  soft:'#E9CDB9', dark:'#26241D', tint:'#F4E2D5', glass:'#33465C'
+};
+const SERIF = 'FilmSerif, "Noto Serif SC", "Source Han Serif SC", serif';
+const MONO = 'Consolas, "Microsoft YaHei", monospace';
+
+/* 版面 */
+const ART = { x:96, y:164, w:1104, h:612 };
+const BX = 648, GY = 704;            // 画心 x / 地面线 y
+const PANEL = { x:72, y:104, w:1150, h:700 };
+const CODEX = 1266, CODEW = 582, CODE_TOP = 176, CODE_LH = 20, CODE_MAX = 40;
+
+/* 主义名册（四格，同步用于 02 幕座次与后面的人群） */
+const ISM = [
+  ['利己主义',201,'自利'],['个人主义',261,'自利'],['享乐主义',321,'自利'],['虚无主义',381,'自利'],
+  ['集体主义',439,'秩序'],['保守主义',499,'秩序'],['现实主义',559,'秩序'],['民族主义',619,'秩序'],
+  ['理想主义',677,'理想'],['自由主义',737,'理想'],['浪漫主义',797,'理想'],['英雄主义',857,'理想'],
+  ['社会主义',915,'大同'],['科学主义',975,'大同'],['人道主义',1035,'大同'],['世界主义',1095,'大同'],
+];
+const BACKX = [140,230,350,470,610,740,890,1010,1130];
+const NAMES = ['理想主义','现实主义','乐观主义','悲观主义','个人主义','集体主义','利己主义','享乐主义',
+  '虚无主义','民族主义','自由主义','保守主义','社会主义','英雄主义','浪漫主义','科学主义','存在主义',
+  '犬儒主义','实用主义','人道主义','世界主义','功利主义','宿命主义','怀疑主义','完美主义','精英主义',
+  '平权主义','社群主义'];
+const XOF = {}; ISM.forEach(m=>{ XOF[m[0]]=m[1]; });
+const HELPER_NAMES = B.helps.map(h=>h.n);
+const HELPER_X = {}; B.helps.forEach(h=>{ HELPER_X[h.n]=h.tx; });
+const SEEN5 = ['保守主义','浪漫主义','社会主义','人道主义','世界主义'];
+const ROMANCE_X = 800;            // 被扶住的浪漫主义站位
+
+/* ---------- 小工具 ---------- */
+const clamp = (x,a=0,b=1)=> x<a?a:(x>b?b:x);
+const lerp = (a,b,t)=> a+(b-a)*t;
+const ease = x=>{x=clamp(x);return x*x*(3-2*x)};
+const eout = x=>{x=clamp(x);return 1-Math.pow(1-x,3)};
+const einp = x=>{x=clamp(x);return Math.pow(x,2.2)};
+const eio  = x=>{x=clamp(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+function rnd(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function rr(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function txt(s,x,y,o={}){
+  ctx.save();
+  ctx.font = o.f || ('400 16px '+MONO);
+  ctx.fillStyle = o.c || COL.ink;
+  ctx.textAlign = o.a || 'left';
+  ctx.textBaseline = o.b || 'alphabetic';
+  if(o.alpha!==undefined) ctx.globalAlpha *= o.alpha;
+  if(o.ls && 'letterSpacing' in ctx) ctx.letterSpacing = o.ls+'px';
+  ctx.fillText(s,x,y);
+  ctx.restore();
+}
+function tag(x,y,s,col,a=1,size=11.5,dot=false){
+  if(dot){
+    ctx.save(); ctx.font='600 '+size+'px '+MONO;
+    const w=ctx.measureText(s).width;
+    ctx.globalAlpha*=a;
+    rr(x-w/2-14, y-size-4, w+20, size+10, 4);
+    ctx.fillStyle=COL.art; ctx.globalAlpha*=0.94; ctx.fill();
+    ctx.restore();
+  }
+  txt(s,x,y,{f:'600 '+size+'px '+MONO, c:col, a:'center', alpha:a});
+  if(dot){
+    ctx.save(); ctx.font='600 '+size+'px '+MONO;
+    const w=ctx.measureText(s).width;
+    ctx.fillStyle=col; ctx.globalAlpha*=a;
+    ctx.beginPath(); ctx.arc(x-w/2-8, y-size*0.34, 2.4, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* ---------- 纸纹 ---------- */
+const paperNoise = document.createElement('canvas');
+(function buildNoise(){
+  paperNoise.width=W; paperNoise.height=H;
+  const g=paperNoise.getContext('2d'), r=rnd(20261224);
+  for(let i=0;i<52000;i++){
+    const x=r()*W, y=r()*H, s=0.6+r()*1.4, a=0.012+r()*0.035;
+    g.fillStyle = r()<0.5 ? 'rgba(40,36,22,'+a+')' : 'rgba(255,252,240,'+(a*1.4)+')';
+    g.fillRect(x,y,s,s);
+  }
+  for(let i=0;i<70;i++){
+    const y=r()*H; g.strokeStyle='rgba(120,108,84,'+(0.014+r()*0.02)+')';
+    g.lineWidth=0.8; g.beginPath(); g.moveTo(r()*W,y); g.lineTo(r()*W,y+(r()-0.5)*8); g.stroke();
+  }
+})();
+function drawPaper(){
+  ctx.fillStyle=COL.paper; ctx.fillRect(0,0,W,H);
+  const g=ctx.createRadialGradient(W/2,H/2,H*0.38,W/2,H/2,H*1.0);
+  g.addColorStop(0,'rgba(160,150,128,0)'); g.addColorStop(1,'rgba(140,128,104,0.12)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.drawImage(paperNoise,0,0);
+}
+
+/* ---------- 小人（线稿） ---------- */
+function person(x, g, h, o={}){
+  const col=o.color||COL.ink, lw=o.lw||(2.0+h*0.014);
+  const lean=o.lean||0, hr=Math.max(5,h*0.105);
+  const aL=o.armL, aR=o.armR;
+  ctx.save();
+  ctx.translate(x,g); ctx.rotate(lean);
+  ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=lw;
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  if(o.alpha!==undefined) ctx.globalAlpha*=o.alpha;
+  const hy=-h+hr+1, neck=-h+hr*2+1, hip=-h*0.40, sh=neck+h*0.05, arm=h*0.30;
+  ctx.beginPath(); ctx.arc(0,hy,hr,0,6.2832); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0,neck); ctx.lineTo(0,hip);
+  ctx.moveTo(0,hip); ctx.lineTo(-h*0.145,0);
+  ctx.moveTo(0,hip); ctx.lineTo(h*0.145,0);
+  ctx.stroke();
+  if(o.reach!==undefined){
+    // 向上托天：带一点弧度，不是两根直尺；可单独关掉一只（去扶人时）
+    ctx.beginPath();
+    for(const side of [-1,1]){
+      if(side===1 && o.reachR===false) continue;
+      if(side===-1 && o.reachL===false) continue;
+      const tx=side*h*0.22, ty=o.reach;
+      const cx=side*h*0.40, cy=(sh+ty)*0.5+5;
+      ctx.moveTo(0,sh); ctx.quadraticCurveTo(cx,cy,tx,ty);
+    }
+    ctx.stroke();
+  } else {
+    const armTo=(side,up)=>{
+      const u=(up===undefined?0.26:up);
+      const th=lerp(0.26,2.58,u), L=arm*(1+u*0.12);
+      const ex=side*Math.sin(th)*L, ey=sh+Math.cos(th)*L;
+      const cx=side*Math.sin(th*0.55)*L*0.52, cy=sh+Math.cos(th*0.55)*L*0.55;
+      ctx.beginPath(); ctx.moveTo(0,sh); ctx.quadraticCurveTo(cx,cy,ex,ey); ctx.stroke();
+    };
+    armTo(-1,aL);
+    if(!o.rHand) armTo(1,aR);   // 右手去扶人时，不再另长一只手
+  }
+  if(o.rHand){
+    // 伸手扶肩：短臂、屈肘、手掌落在对方肩上
+    const tx=o.rHand[0]-x, ty=o.rHand[1]-g;
+    const ex=tx*0.40, ey=sh+(ty-sh)*0.28+13;
+    ctx.beginPath(); ctx.moveTo(0,sh); ctx.lineTo(ex,ey); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.lineWidth=lw*0.9;
+    ctx.beginPath(); ctx.moveTo(tx-5,ty+2.5); ctx.lineTo(tx+4,ty-1.5); ctx.stroke();
+  }
+  ctx.restore();
+}
+function cig(x, g, h, t, a=1){
+  const mx=x+h*0.085, my=g-h*0.892, ex=x+h*0.225, ey=g-h*0.868;
+  ctx.save(); ctx.globalAlpha*=a;
+  ctx.strokeStyle=COL.ink; ctx.lineWidth=Math.max(1.5,h*0.019); ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(ex,ey); ctx.stroke();
+  ctx.fillStyle=COL.accent; ctx.beginPath(); ctx.arc(ex,ey,Math.max(1.8,h*0.021),0,6.2832); ctx.fill();
+  for(let k=0;k<5;k++){
+    const age=((t*0.42+k*0.2)%1);
+    const sx=ex+Math.sin(age*4.4+k*1.4+t*0.6)*h*0.04+age*h*0.05;
+    const sy=ey-age*h*0.46;
+    ctx.strokeStyle='rgba(36,36,28,'+((1-age)*0.42)+')';
+    ctx.lineWidth=1.15;
+    ctx.beginPath(); ctx.arc(sx,sy,h*0.03*(0.5+age),0,6.2832); ctx.stroke();
+  }
+  ctx.restore();
+}
+function cigFall(x, g, h, dt){
+  // 烟掉了：从嘴边坠落、打转、熄灭
+  const mx=x+h*0.085, my=g-h*0.892;
+  const fall=520*dt*dt, rot=dt*6.5;
+  ctx.save(); ctx.translate(mx,my); ctx.rotate(rot); ctx.globalAlpha*=clamp(1-dt/0.55);
+  ctx.strokeStyle=COL.ink; ctx.lineWidth=Math.max(1.5,h*0.019); ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(h*0.14,0.02*h); ctx.stroke();
+  ctx.fillStyle=COL.accent; ctx.beginPath(); ctx.arc(h*0.14,0.02*h,Math.max(1.8,h*0.021),0,6.2832); ctx.fill();
+  ctx.restore();
+}
+function groundLine(a=0.26){
+  ctx.save(); ctx.strokeStyle=COL.ink; ctx.globalAlpha=a; ctx.lineWidth=1.1;
+  ctx.beginPath(); ctx.moveTo(ART.x+14,GY+0.5); ctx.lineTo(ART.x+ART.w-14,GY+0.5); ctx.stroke();
+  ctx.restore();
+}
+function backRow(t, a=0.5){
+  BACKX.forEach((x,i)=>{
+    const sw=Math.sin(t*1.5+i*1.3)*1.2;
+    person(x+sw, GY-24, 52, {alpha:a, lw:1.8});
+  });
+}
+function bubble(x, y, s, a=1, size=17){
+  if(a<=0) return;
+  ctx.save();
+  ctx.globalAlpha*=a;
+  ctx.font='600 '+size+'px '+SERIF;
+  const w=ctx.measureText(s).width+26, h=size+20;
+  const bx=clamp(x-w/2, ART.x+12, ART.x+ART.w-12-w);
+  const sc=0.62+0.38*eout(clamp(a*2.6));
+  ctx.translate(x,y); ctx.scale(sc,sc); ctx.translate(-x,-y);
+  rr(bx,y-h,w,h,7); ctx.fillStyle=COL.art; ctx.fill();
+  ctx.strokeStyle='rgba(36,36,28,0.58)'; ctx.lineWidth=1.3; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x-7,y-0.8); ctx.lineTo(x+1,y+7); ctx.lineTo(x+7,y-0.8); ctx.closePath();
+  ctx.fillStyle=COL.art; ctx.fill(); ctx.save(); ctx.stroke(); ctx.restore();
+  ctx.fillStyle=COL.art; ctx.fillRect(x-6,y-3.2,12,4.2);
+  ctx.fillStyle=COL.ink; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillText(s, bx+w/2, y-h/2+size*0.35);
+  ctx.restore();
+}
+function bubbleLife(t, t0, t1, x, y, s, size=17){
+  if(t<t0||t>t1) return;
+  const aIn=clamp((t-t0)/0.16), aOut=clamp((t1-t)/0.16);
+  bubble(x, y, s, Math.min(aIn,aOut), size);
+}
+function drawNote(x, y, s, a=1, size=16.5){
+  // 心里话：一张小纸签，砖红字
+  if(a<=0) return;
+  ctx.save(); ctx.globalAlpha*=a;
+  ctx.font='600 '+size+'px '+SERIF;
+  const w=ctx.measureText(s).width;
+  const bx=clamp(x-w/2-12, ART.x+8, ART.x+ART.w-8-w-24);
+  rr(bx, y-size-7, w+24, size+14, 7);
+  ctx.fillStyle='rgba(248,246,239,0.95)'; ctx.fill();
+  ctx.strokeStyle='rgba(180,73,44,0.55)'; ctx.lineWidth=1.2; ctx.stroke();
+  ctx.fillStyle=COL.accent; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillText(s, bx+12+w/2, y);
+  ctx.restore();
+}
+
+/* ---------- 天：一块下沉的暗色重物 ---------- */
+function slabBottom(t){
+  if(t<B.fall0) return 40;
+  if(t<B.fall1) return lerp(40,336,eout((t-B.fall0)/(B.fall1-B.fall0)));
+  if(t<B.heroW0) return lerp(336,448,(t-B.fall1)/(B.heroW0-B.fall1));
+  if(t<B.impact) return lerp(448,566,einp((t-B.heroW0)/(B.impact-B.heroW0)));
+  if(t<B.impact+1.55) return lerp(566,580,eout((t-B.impact)/1.55));
+  if(t<B.tremble0) return lerp(580,597,(t-(B.impact+1.55))/(B.tremble0-(B.impact+1.55)));
+  if(t<B.lifts[0][0]) return lerp(597,602,(t-B.tremble0)/(B.lifts[0][0]-B.tremble0));
+  for(const s of B.lifts){
+    if(t<s[1]) return lerp(s[2],s[3],eio((t-s[0])/(s[1]-s[0])));
+  }
+  if(t<B.press0) return 567;
+  if(t<B.press1) return lerp(567,582,eio((t-B.press0)/(B.press1-B.press0)));
+  if(t<B.up1) return lerp(582,96,eio((t-B.press1)/(B.up1-B.press1)));
+  if(t<B.settle1) return lerp(96,92,(t-B.up1)/(B.settle1-B.up1));
+  return 92 + (t>B.breath0 ? Math.sin((t-B.breath0)*0.55)*2.2 : 0);
+}
+function slabDraw(bottom, t, o={}){
+  const x0=ART.x-500, x1=ART.x+ART.w+500, top=ART.y-340;
+  const N=44, pts=[];
+  for(let i=0;i<=N;i++){
+    const x=lerp(x0,x1,i/N);
+    const y=bottom + Math.sin(i*1.09+0.6)*7 + Math.sin(i*0.37+1.2)*5 + (i%2?2.6:-2.6);
+    pts.push([x,y]);
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(x0,top); ctx.lineTo(x1,top);
+  for(let i=N;i>=0;i--) ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.closePath();
+  const g=ctx.createLinearGradient(0,Math.max(160,bottom-330),0,bottom);
+  g.addColorStop(0,'#1D1C16'); g.addColorStop(1,'#2C2A22');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.strokeStyle='rgba(237,235,224,0.055)'; ctx.lineWidth=1;
+  for(let k=1;k<=6;k++){
+    const yy=bottom-16-k*27;
+    ctx.beginPath(); ctx.moveTo(x0,yy);
+    for(let x=x0;x<=x1;x+=56) ctx.lineTo(x, yy+Math.sin(x*0.011+k*1.7)*4);
+    ctx.stroke();
+  }
+  ctx.fillStyle='rgba(237,235,224,0.12)';
+  const rp=rnd(33);
+  for(let k=0;k<110;k++){
+    const x=lerp(x0,x1,rp()), yy=bottom-8-rp()*Math.min(320,Math.max(40,bottom-168)), s=1+rp()*1.3;
+    ctx.fillRect(x,yy,s,s);
+  }
+  const ca=clamp((bottom-120)/230,0.2,1)*0.5;
+  const r=rnd(71);
+  ctx.lineWidth=1.3; ctx.lineCap='round';
+  for(let k=0;k<16;k++){
+    let x=lerp(x0+60,x1-60,r()), y=bottom-3;
+    ctx.strokeStyle='rgba(237,235,224,'+(ca*(0.35+r()*0.65))+')';
+    ctx.beginPath(); ctx.moveTo(x,y);
+    const seg=3+(r()*3|0);
+    for(let s=0;s<seg;s++){ x+=(r()-0.5)*48; y-=12+r()*26; ctx.lineTo(x,y); }
+    ctx.stroke();
+  }
+  const st=clamp(o.stress||0);
+  if(st>0.03){
+    ctx.strokeStyle='rgba(207,124,92,0.9)'; ctx.lineWidth=2.0;
+    const n=Math.ceil(st*5);
+    for(let k=0;k<n;k++){
+      const dir=(k%2?-1:1)*(1+(k>>1)*0.55);
+      let x=648+dir*13, y=bottom-1;
+      ctx.beginPath(); ctx.moveTo(x,y);
+      const len=18+st*48*(1+k*0.12), seg=4;
+      for(let s=0;s<seg;s++){
+        x+=dir*(8+s*3)+Math.sin(k*3+s)*6; y-=len/seg; ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  return pts;
+}
+function dust(bottom, t, o={}){
+  const a=(o.a===undefined?0.36:o.a), cnt=o.n||22;
+  if(a<=0||bottom<60) return;
+  ctx.save(); ctx.fillStyle=COL.ink;
+  for(let i=0;i<cnt;i++){
+    const p=rnd(i*997+5);
+    const cyc=(t*(0.32+p()*0.34)+p()*3)%1;
+    const x=lerp(ART.x+12,ART.x+ART.w-12,p());
+    const y=bottom+6+cyc*cyc*(120+p()*80);
+    ctx.globalAlpha=a*(1-cyc);
+    ctx.beginPath(); ctx.arc(x,y,0.9+p()*1.5,0,6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ============================================================
+   01 · 名字
+   ============================================================ */
+function drawNames(t){
+  const cx=BX, cy=ART.y+ART.h*0.46, GOLD=2.399963;
+  const grow=eout(clamp((t-0.45)/1.9));
+  const core=clamp(1-grow*1.15);
+  if(core>0){
+    ctx.save(); ctx.fillStyle=COL.accent; ctx.globalAlpha=core;
+    ctx.beginPath(); ctx.arc(cx,cy,5.2+(1-core)*3,0,6.2832); ctx.fill();
+    ctx.restore();
+  }
+  const microA=ease(clamp((t-(B.cloudMore-0.05))/1.2));
+  const M=280;
+  for(let j=0;j<M;j++){
+    const r0=rnd(j*131+7), f=r0();
+    const ang=j*GOLD*1.7 + j*0.13 + t*0.05*(0.4+f);
+    const rad=(0.16+0.86*f)*grow;
+    const x=cx+Math.cos(ang)*rad*452, y=cy+Math.sin(ang)*rad*226;
+    ctx.save(); ctx.fillStyle=COL.accent2;
+    ctx.globalAlpha=(0.16+0.34*f)*(0.35+0.65*grow)*(1+microA*0.5);
+    ctx.beginPath(); ctx.arc(x,y,1.0+1.3*f,0,6.2832); ctx.fill();
+    ctx.restore();
+  }
+  for(let i=0;i<NAMES.length;i++){
+    const rr0=rnd(i*571+31);
+    const f1=rr0(), f2=rr0();
+    const ang=i*GOLD + 0.30*Math.sin(t*0.20+i*0.7) + 0.25*f1;
+    const rad=(0.26+0.66*Math.sqrt((i+0.5)/NAMES.length))*grow;
+    const x=cx+Math.cos(ang)*rad*436, y=cy+Math.sin(ang)*rad*216;
+    ctx.save(); ctx.fillStyle=COL.accent; ctx.globalAlpha=0.9*clamp(grow*1.6);
+    ctx.beginPath(); ctx.arc(x,y,3.1+0.5*f2,0,6.2832); ctx.fill();
+    ctx.restore();
+    const tShow=(i<14) ? 2.35+i*0.10 : B.cloudMore+(i-14)*0.075;
+    const la=clamp((t-tShow)/0.5);
+    if(la>0){
+      txt(NAMES[i], x, y+19, {f:'500 16px '+SERIF, c:COL.ink, a:'center', alpha:la*0.88});
+    }
+  }
+  txt('ism · 1 → ∞', ART.x+ART.w-22, ART.y+ART.h-18, {f:'400 12px '+MONO, c:COL.faint, a:'right', alpha:clamp((t-1.2)/0.8)});
+}
+
+/* ============================================================
+   02 · 四大分类（靠谁 × 信什么）
+   ============================================================ */
+function drawChart(t){
+  const cx=BX, cy=470, GOLD=2.399963;
+  const A2=TL.acts[1];
+  if(t<A2.start+1.0){
+    const k=lerp(1,0.18,ease((t-A2.start)/0.85));
+    const a=1-ease((t-A2.start)/0.85);
+    ctx.save();
+    for(let j=0;j<120;j++){
+      const r0=rnd(j*131+7), f=r0();
+      const ang=j*GOLD*1.7+j*0.13+t*0.05*(0.4+f);
+      const rad=(0.16+0.86*f)*k;
+      ctx.fillStyle=COL.accent2; ctx.globalAlpha=a*(0.2+0.3*f);
+      ctx.beginPath();
+      ctx.arc(cx+Math.cos(ang)*rad*452, cy+Math.sin(ang)*rad*226, 1+1.2*f,0,6.2832);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  // 坐标轴
+  const axP=eout(clamp((t-B.ax0)/0.9));
+  const xL=196, xR=1100, yT=252, yB=692;
+  const hHl=clamp((t-(B.splitH0-0.1))/0.4)*(1-clamp((t-(B.splitV0-0.2))/0.5));
+  const vHl=clamp((t-(B.splitV0-0.1))/0.4)*(1-clamp((t-24.6)/0.5));
+  ctx.save(); ctx.lineCap='round';
+  ctx.strokeStyle=hHl>0.05?COL.accent:COL.line; ctx.lineWidth=hHl>0.05?3.0:2.0;
+  ctx.globalAlpha=hHl>0.05?Math.max(0.45,hHl):1;
+  ctx.beginPath(); ctx.moveTo(cx-(cx-xL)*axP,cy+0.5); ctx.lineTo(cx+(xR-cx)*axP,cy+0.5); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.lineCap='round';
+  ctx.strokeStyle=vHl>0.05?COL.accent:COL.line; ctx.lineWidth=vHl>0.05?3.0:2.0;
+  ctx.globalAlpha=vHl>0.05?Math.max(0.45,vHl):1;
+  ctx.beginPath(); ctx.moveTo(cx+0.5,cy-(cy-yT)*axP); ctx.lineTo(cx+0.5,cy+(yB-cy)*axP); ctx.stroke();
+  ctx.restore();
+  // 四端大字
+  const endA=clamp((t-(B.ax0+0.55))/0.6);
+  txt('我',   xL-18, cy+12, {f:'600 34px '+SERIF, c:hHl>0.4?COL.accent:COL.ink2, a:'right', alpha:endA});
+  txt('我们', xR+18, cy+12, {f:'600 34px '+SERIF, c:hHl>0.4?COL.accent:COL.ink2, a:'left',  alpha:endA});
+  txt('应该', cx, yT-20, {f:'600 34px '+SERIF, c:vHl>0.4?COL.accent:COL.ink2, a:'center', alpha:endA});
+  txt('现实', cx, yB+46, {f:'600 34px '+SERIF, c:vHl>0.4?COL.accent:COL.ink2, a:'center', alpha:endA});
+  txt('靠谁 →', xR-4, cy-22, {f:'400 13px '+MONO, c:COL.faint, a:'right', alpha:endA*0.9});
+  txt('信什么 ↑', cx+20, yT+28, {f:'400 13px '+MONO, c:COL.faint, a:'left', alpha:endA*0.9});
+  // 点群：中心 → 两团（靠谁）→ 四团（信什么）
+  const dotA=clamp((t-(B.ax0+0.1))/0.6)*(1-clamp((t-(B.quad['大同']+0.72))/0.9));
+  if(dotA>0){
+    const splitH=eio(clamp((t-B.splitH0)/1.3));
+    const splitV=eio(clamp((t-B.splitV0)/1.3));
+    ctx.save(); ctx.fillStyle=COL.accent2;
+    for(let j=0;j<84;j++){
+      const r0=rnd(j*97+13);
+      const side=(j%2?1:-1), top=(j%4<2?1:-1);
+      const jx=(r0()-0.5)*2, jy=(r0()-0.5)*2;
+      const s0x=cx+jx*44, s0y=cy+jy*38;
+      const b1x=cx+side*150+jx*92, b1y=cy+jy*78;
+      const b2x=cx+side*252+jx*94, b2y=cy+top*136+jy*66;
+      const x=lerp(lerp(s0x,b1x,splitH),b2x,splitV);
+      const y=lerp(lerp(s0y,b1y,splitH),b2y,splitV);
+      ctx.globalAlpha=dotA*(0.30+0.30*r0());
+      ctx.beginPath(); ctx.arc(x,y,2.0+1.8*r0(),0,6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // 四个格子：自利 / 秩序 / 理想 / 大同
+  const QUAD=[
+    {k:'理想', x:394, y:352, items:['英雄主义','理想主义','自由主义','浪漫主义']},
+    {k:'大同', x:902, y:352, items:['社会主义','科学主义','人道主义','世界主义']},
+    {k:'自利', x:394, y:588, items:['利己主义','个人主义','享乐主义','虚无主义']},
+    {k:'秩序', x:902, y:588, items:['集体主义','保守主义','现实主义','民族主义']},
+  ];
+  const plusT=B.quad['自利']-1.9;
+  for(const q of QUAD){
+    const qt=B.quad[q.k];
+    const ca=clamp((t-plusT)/0.5);
+    if(ca<=0) continue;
+    const fade=1-clamp((t-qt-0.04)/0.34);
+    if(fade<=0) continue;
+    ctx.save(); ctx.strokeStyle=COL.accent; ctx.lineWidth=1.7;
+    ctx.globalAlpha=0.72*ca*fade;
+    const L=9*eout(ca);
+    ctx.beginPath();
+    ctx.moveTo(q.x-L,q.y-8); ctx.lineTo(q.x+L,q.y-8);
+    ctx.moveTo(q.x,q.y-8-L); ctx.lineTo(q.x,q.y-8+L);
+    ctx.stroke(); ctx.restore();
+  }
+  for(const q of QUAD){
+    const qt=B.quad[q.k], mt=B.minds[q.k];
+    const a=clamp((t-qt)/0.3);
+    if(a>0){
+      const dy=(1-eout(clamp((t-qt)/0.42)))*18;
+      txt(q.k, q.x, q.y-22+dy, {f:'800 58px '+SERIF, c:COL.ink, a:'center', alpha:a});
+      const ul=eout(clamp((t-qt-0.12)/0.4));
+      ctx.save(); ctx.fillStyle=COL.accent; ctx.globalAlpha=a*0.9;
+      ctx.fillRect(q.x-34, q.y-6, 68*ul, 2.6); ctx.restore();
+      for(let i=0;i<q.items.length;i++){
+        const it=q.items[i], itA=clamp((t-qt-0.26-i*0.085)/0.3);
+        if(itA<=0) continue;
+        const ix=q.x+(i%2?66:-66), iy=q.y+(i<2?28:58);
+        const isHero=(it==='英雄主义');
+        txt(it, ix, iy, {f:(isHero?'700 ':'500 ')+'19px '+SERIF, c:isHero?COL.accent:COL.ink2, a:'center', alpha:itA});
+      }
+    }
+    // 心里话：四格各一句（与后面伸手时的纸签是同一句话）
+    const ma=clamp((t-mt)/0.35);
+    if(ma>0){
+      const mdy=(1-eout(clamp((t-mt)/0.42)))*10;
+      txt(B.mindText[q.k], q.x, q.y+94+mdy, {f:'600 18px '+SERIF, c:COL.accent, a:'center', alpha:ma*0.95});
+    }
+  }
+  txt('2 × 2 = ?', ART.x+ART.w-22, ART.y+ART.h-18, {f:'400 12px '+MONO, c:COL.faint, a:'right', alpha:clamp((t-10)/0.8)});
+}
+
+/* ============================================================
+   03 · 天塌了
+   ============================================================ */
+function drawFall(t){
+  const b=slabBottom(t), stress=clamp((b-360)/230,0,1);
+  groundLine();
+  backRow(t, 0.42);
+  const SPEAK={虚无主义:B.bubbles.xu, 享乐主义:B.bubbles.xiang, 利己主义:B.bubbles.li, 保守主义:B.bubbles.bao};
+  for(let i=0;i<ISM.length;i++){
+    const n=ISM[i][0], x0=ISM[i][1];
+    const hero=(n==='英雄主义');
+    const hv=rnd(i*77+9);
+    let x=x0+(hv()-0.5)*8, h=hero?72:(58+hv()*13);
+    let lean=Math.sin(t*9.5+i*1.7)*0.011, armL, armR;
+    const sp=SPEAK[n];
+    const speaking=!!sp && t>sp[0] && t<sp[1];
+    if(n==='虚无主义' && speaking){ armL=0.52; armR=0.52; }
+    if(n==='享乐主义' && speaking){ armR=0.8; }
+    if(n==='利己主义' && speaking){ armR=1.12; }
+    if(n==='个人主义'){
+      const push=ease(clamp((t-B.push0)/0.6));
+      if(t>B.push0 && t<B.bubbles.bao[1]+0.3){ x=x0+14*push; lean+=0.12*push; }
+    }
+    if(n==='利己主义'){
+      const push=ease(clamp((t-B.push0)/0.6));
+      if(t>B.push0 && t<B.bubbles.bao[1]+0.3){ x=x0-5*push; lean-=0.06*push; }
+    }
+    person(x, GY, h, {color:hero?COL.accent:COL.ink, lw:hero?2.9:undefined, lean, armL, armR});
+    if(hero) cig(x, GY, h, t);
+    if(n==='享乐主义' && speaking){
+      ctx.save(); ctx.fillStyle=COL.accent; ctx.globalAlpha=0.9;
+      rr(x+15, GY-54, 9, 15, 2); ctx.fill(); ctx.restore();
+    }
+    tag(x, GY-h-11, n, (speaking||hero)?COL.accent:COL.ink2, hero?0.95:0.84, 12);
+    // 「主义负责解释世界」：头顶飘着解释的小点，天一压就掉
+    if(!hero && (i===1||i===3||i===5||i===7||i===9||i===11||i===13||i===14)){
+      const e0=B.explain0+i*0.05, e1=B.explain1+i*0.04;
+      const ea=clamp((t-e0)/0.3)*(1-clamp((t-e1-0.5)/0.8));
+      if(ea>0){
+        const drop=clamp((t-e1)/0.9)*22;
+        const yy=GY-h-28+drop*0.6;
+        for(let k=0;k<3;k++){
+          ctx.save(); ctx.fillStyle=COL.ink2; ctx.globalAlpha=ea*0.65;
+          ctx.beginPath(); ctx.arc(x-6+k*6+Math.sin(t*3+k+i)*1.2, yy+drop*k*0.3, 1.7, 0, 6.2832); ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+  }
+  slabDraw(b, t, {stress});
+  dust(b, t, {a:b>60?0.32:0});
+  if(t>B.fall0+0.5 && t<B.fall1+0.5){
+    const a=Math.sin(clamp((t-(B.fall0+0.5))/4.0)*Math.PI)*0.9;
+    txt('天 · SKY', BX, ART.y+40, {f:'400 12px '+MONO, c:'rgba(237,235,224,'+a*0.8+')', a:'center', ls:2});
+  }
+  bubbleLife(t, B.bubbles.xu[0], B.bubbles.xu[1], 381, GY-72-44, '反正都要塌');
+  bubbleLife(t, B.bubbles.xiang[0], B.bubbles.xiang[1], 321, GY-72-44, '先看完这条');
+  bubbleLife(t, B.bubbles.li[0], B.bubbles.li[1], 246, GY-72-44, '你先上');
+  bubbleLife(t, B.bubbles.bao[0], B.bubbles.bao[1], 499, GY-72-44, '祖上塌过，忍忍就好');
+  txt('都 在 等', ART.x+ART.w-22, ART.y+ART.h-18, {f:'400 12px '+MONO, c:COL.faint, a:'right', alpha:clamp((t-48.0)/0.5)});
+}
+
+/* ============================================================
+   04 · 英雄主义
+   ============================================================ */
+function drawHero(t){
+  const b=slabBottom(t), stress=clamp((b-360)/230,0,1);
+  const hComp=Math.min(132, GY-b-14);
+  groundLine();
+  backRow(t, 0.28);
+  for(let i=0;i<ISM.length;i++){
+    const n=ISM[i][0], x0=ISM[i][1];
+    if(n==='英雄主义') continue;
+    const hv=rnd(i*77+9); hv();
+    let x=x0;
+    if(n==='理想主义') x=x0-24;
+    if(n==='自由主义') x=x0-14;
+    if(n==='浪漫主义') x=x0+14;
+    const h=58+hv()*13;
+    person(x, GY, h, {alpha:0.34});
+    tag(x, GY-h-10, n, COL.ink2, 0.24, 11);
+  }
+  // 从人群里走出来
+  const k=eio(clamp((t-B.heroW0)/(B.heroW1-B.heroW0)));
+  const hx=lerp(857, BX, k);
+  const hh=lerp(72, 132, k);
+  const walking=k<0.999;
+  const bob=walking?Math.abs(Math.sin(t*7.4))*2.4:0;
+  let hNow=hh;
+  if(t>B.impact) hNow=lerp(hh, hComp, eout(clamp((t-B.impact)/0.5)));
+  else if(k>=0.999) hNow=Math.min(hh, hComp);
+  let reach;
+  if(t>B.heroReach0) reach=lerp(-hNow*0.92, b-GY+9, eout(clamp((t-B.heroReach0)/0.75)));
+  const jit=t>B.impact?Math.sin(t*36)*0.7*clamp(1-(t-B.impact)/0.9):0;
+  person(hx+jit, GY-bob, hNow, {color:COL.accent, lw:3.6, lean:walking?0.045:0, reach});
+  cig(hx+jit, GY-bob, hNow, t);
+  // 名牌
+  const ta=clamp((t-B.heroTag)/0.35);
+  if(ta>0){
+    const ty=GY-hNow-20;
+    tag(hx, ty, '英雄主义', COL.accent, ta, 17, true);
+    ctx.save(); ctx.fillStyle=COL.accent; ctx.globalAlpha=ta;
+    ctx.fillRect(hx-42, ty+8, 84*eout(clamp((t-B.heroTag)/0.5)), 2.4);
+    ctx.restore();
+  }
+  // 「把自己算进去」：四个格子的点，汇进他胸口
+  if(t>B.count0 && t<B.count1+0.6){
+    const pts=[[BX-210,GY-246],[BX+210,GY-246],[BX-196,GY-92],[BX+196,GY-92]];
+    ctx.save(); ctx.fillStyle=COL.accent;
+    for(let i=0;i<4;i++){
+      const kk=eio(clamp((t-B.count0-i*0.10)/1.25));
+      const px=lerp(pts[i][0], BX, kk), py=lerp(pts[i][1], GY-hNow*0.52, kk);
+      ctx.globalAlpha=0.85*(1-clamp((t-(B.count1-0.3))/0.6));
+      ctx.beginPath(); ctx.arc(px,py,4.2-2*kk,0,6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // 天
+  slabDraw(b, t, {stress});
+  dust(b, t, {a:B.impact<t?0.2:0.3});
+  // 接住的一瞬：地裂 + 气浪
+  if(t>B.impact){
+    const e=eout(clamp((t-B.impact)/0.5));
+    const press=clamp((t-B.impact)/8);
+    ctx.save(); ctx.strokeStyle=COL.accent; ctx.lineCap='round';
+    for(let side=-1;side<=1;side+=2){
+      for(let c=0;c<3;c++){
+        const L=(36+c*18+press*26)*e;
+        ctx.lineWidth=2.3-c*0.4; ctx.globalAlpha=0.82;
+        ctx.beginPath(); ctx.moveTo(BX+side*8, GY+1+c*3);
+        for(let s=1;s<=4;s++){
+          ctx.lineTo(BX+side*(8+L*s/4), GY+1+c*3+((s%2)?-3:4)*(1+c*0.3));
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    const age=t-B.impact;
+    if(age<0.7){
+      ctx.save(); ctx.fillStyle=COL.ink;
+      for(let i=0;i<24;i++){
+        const q=rnd(i*313+9);
+        const ang=Math.PI+q()*Math.PI, sp=60+q()*160;
+        const d=sp*eout(age/0.7);
+        ctx.globalAlpha=0.5*(1-age/0.7);
+        ctx.beginPath(); ctx.arc(BX+Math.cos(ang)*d, GY+Math.sin(ang)*d*0.35, 1.2+q()*1.6,0,6.2832); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+}
+
+/* ============================================================
+   05 · 一顶一松（他顶住了，人群松了口气；可他的手在抖）
+   ============================================================ */
+function drawRelax(t){
+  const b=slabBottom(t), stress=clamp((b-360)/230,0,1);
+  const hNow=Math.min(132, GY-b-14);
+  groundLine();
+  backRow(t, 0.24);
+  const relaxK=ease(clamp((t-(B.relax0+0.5))/3.2));
+  const seenK=ease(clamp((t-B.notice0)/1.2));
+  // 人群：先退半步、变暗；有人看见那只手之后，五个主义先亮起来
+  for(let i=0;i<ISM.length;i++){
+    const n=ISM[i][0], x0=ISM[i][1];
+    if(n==='英雄主义') continue;
+    const hv=rnd(i*77+9); hv();
+    const h=58+hv()*13;
+    const isHelper=HELPER_NAMES.indexOf(n)>=0;
+    if(!isHelper){
+      const side=Math.sign(x0-BX);
+      const x=x0+side*10*relaxK;
+      person(x, GY, h, {alpha:lerp(0.34,0.15,relaxK), lean:side*0.05*relaxK});
+      if(relaxK<0.5) tag(x, GY-h-10, n, COL.ink2, 0.22*(1-relaxK*2), 11);
+    }
+  }
+  // 五个主义（还没开始搭手，但已在转身/动身）
+  const sightK=clamp((t-B.notice0)/0.5)*(1-clamp((t-(B.walk0+0.6))/0.6));
+  for(const h of B.helps){
+    const hh=66;
+    const k=eio(clamp((t-h.t0)/(h.t1-h.t0)));
+    const x=lerp(h.x0,h.tx,k);
+    const walking=(t>=h.t0 && t<h.t1);
+    const bob=walking?Math.abs(Math.sin(t*7))*1.9:0;
+    const side=Math.sign(x-BX);
+    const lean=(walking?0.04:-side*0.05*seenK)*(1-0.0);
+    const a=lerp(lerp(0.30,0.15,relaxK), 0.86, seenK);
+    person(x, GY-bob, hh, {alpha:a, lean});
+    // 「看见了」的视线：细细一条虚线，落在他的肩上
+    if(sightK>0){
+      ctx.save(); ctx.strokeStyle=COL.accent2; ctx.lineWidth=1.1; ctx.setLineDash([3,6]);
+      ctx.globalAlpha=0.42*sightK;
+      ctx.beginPath(); ctx.moveTo(x, GY-hh-8); ctx.lineTo(BX, GY-hNow*0.72); ctx.stroke();
+      ctx.restore();
+    }
+    const tA=clamp((t-(h.t1-0.25))/0.3);
+    if(tA>0) tag(x, GY-hh-12, h.n, coiled(seenK), tA*(0.55+0.45*seenK), 12, seenK>0.5);
+  }
+  // 他的影子（英雄主义的成功：只剩一根孤柱）
+  const shA=clamp((t-B.shadow0)/1.0);
+  if(shA>0){
+    ctx.save();
+    ctx.fillStyle='rgba(36,36,28,'+(0.11*shA)+')';
+    ctx.beginPath(); ctx.ellipse(BX+230, GY+6, 250, 7, 0, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(BX-150, GY+5, 130, 5, 0, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  // 英雄主义：抖，烟掉
+  const tremor=clamp((t-B.tremble0)/2.2);
+  const jit=Math.sin(t*33)*(0.4+2.6*tremor);
+  const reach=(b-GY+9) > -175 ? b-GY+9 : undefined;
+  person(BX+jit, GY, hNow, {color:COL.accent, lw:3.6, reach});
+  if(t<B.cigDrop) cig(BX+jit, GY, hNow, t);
+  else if(t<B.cigDrop+0.55) cigFall(BX, GY, hNow, t-B.cigDrop);
+  if(tremor>0.4){
+    // 抖落的石屑
+    ctx.save(); ctx.fillStyle=COL.ink;
+    for(let i=0;i<10;i++){
+      const q=rnd(i*211+3); q();
+      const cyc=((t*1.3+q())%1);
+      ctx.globalAlpha=0.3*(1-cyc)*tremor;
+      ctx.beginPath(); ctx.arc(BX+(q()-0.5)*70, b+6+cyc*cyc*90, 1+q()*1.3,0,6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+  tag(BX, GY-hNow-18, '英雄主义', COL.accent, 0.95, 15, true);
+  slabDraw(b, t, {stress});
+  dust(b, t, {a:0.2+0.2*tremor});
+}
+function coiled(x){ return x>0.5 ? COL.accent : COL.ink2; }
+
+/* ============================================================
+   06 · 都上来了（不是被说服，是被看见）
+   ============================================================ */
+function drawLift(t){
+  const b=slabBottom(t), stress=clamp((b-360)/230,0,1);
+  const hNow=Math.min(132, GY-b-14);
+  groundLine();
+  backRow(t, 0.22);
+  // 暗处的邻人
+  for(const m of SEEN5){
+    const x=(m==='保守主义')?560:(m==='浪漫主义'?ROMANCE_X:XOF[m]);
+    if(m==='浪漫主义'){
+      const calm=ease(clamp((t-(B.helps.find(h=>h.n==='自由主义').tg+0.1))/0.9));
+      const sh=Math.sin(t*26)*1.7*(1-calm);
+      person(x+sh, GY, 64, {alpha:0.78, lean:-0.06*calm});
+    } else {
+      person(x, GY, 64, {alpha:0.16});
+    }
+  }
+  slabDraw(b, t, {stress});
+  dust(b, t, {a:0.16});
+  // 集体主义喊来的人
+  const hc=B.helps.find(h=>h.n==='集体主义');
+  const cA=clamp((t-hc.extra)/0.5);
+  if(cA>0){
+    const fx=[206,248,338,372], fh=[46,48,44,46];
+    for(let i=0;i<fx.length;i++){
+      const rt=(b-GY+8) > -(fh[i]+54) ? b-GY+8 : undefined;
+      person(fx[i], GY, fh[i], {alpha:cA*(0.95-i*0.05), reach:rt, armL:rt===undefined?0.96:undefined, armR:rt===undefined?0.96:undefined});
+    }
+  }
+  // 五个上来的：各怀心事，各自伸手
+  for(const h of B.helps){
+    const n=h.n, x=h.tx, hh=66;
+    const grabbed=t>=h.tg;
+    let reach, armL, armR, lean=0;
+    if(grabbed){
+      const ok=(b-GY+8) > -(hh+58);
+      if(ok) reach=b-GY+8; else { armL=0.96; armR=0.96; }
+    }
+    const wob=grabbed?Math.sin(t*11+x)*0.008:0;
+    const opt={lean:wob, reach, armL, armR};
+    if(n==='自由主义' && t>h.extra){
+      // 只留左侧一只手上托，右手屈肘去扶人——不是三只手
+      opt.reachR=false;
+      opt.rHand=[ROMANCE_X, GY-46];
+      opt.lean=0.06*ease(clamp((t-h.extra)/0.5));
+    }
+    person(x, GY, hh, opt);
+    const tA=clamp((t-(h.t1-0.25))/0.3);
+    if(tA>0) tag(x, GY-hh-12, n, grabbed?COL.accent:COL.ink2, tA*(grabbed?1:0.65), 13.5, grabbed);
+    // 各自带来的东西
+    if(n==='理想主义' && t>h.extra){
+      const la=eout(clamp((t-h.extra)/0.7));
+      const lx=x+18, ly=GY-hh-60;
+      const gl=ctx.createRadialGradient(lx,ly,4,lx,ly,190*la);
+      gl.addColorStop(0,'rgba(214,128,80,'+(0.34*la)+')');
+      gl.addColorStop(0.55,'rgba(214,128,80,'+(0.12*la)+')');
+      gl.addColorStop(1,'rgba(214,128,80,0)');
+      ctx.save(); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(lx,ly,190*la,0,6.2832); ctx.fill();
+      ctx.strokeStyle=COL.accent; ctx.lineWidth=2.4; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(x+7, GY-hh*0.86); ctx.lineTo(lx,ly+9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(lx,ly,8.5*la,0,6.2832); ctx.fill();
+      ctx.fillStyle=COL.art; ctx.beginPath(); ctx.arc(lx,ly,3.4*la,0,6.2832); ctx.fill();
+      ctx.restore();
+    }
+    if(n==='科学主义' && t>h.extra){
+      const ma=eout(clamp((t-h.extra)/0.6));
+      ctx.save(); ctx.strokeStyle=COL.accent; ctx.lineWidth=1.4; ctx.setLineDash([4,4]);
+      ctx.globalAlpha=0.88*ma;
+      ctx.beginPath();
+      ctx.moveTo(x-42, b+2); ctx.lineTo(x-42, GY-8);
+      ctx.moveTo(x+54, b+2); ctx.lineTo(x+54, GY-8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x-42, b+30); ctx.lineTo(x+54, b+30);
+      ctx.moveTo(x-42,b+25); ctx.lineTo(x-42,b+35);
+      ctx.moveTo(x+54,b+25); ctx.lineTo(x+54,b+35);
+      ctx.stroke(); ctx.restore();
+      txt('F = 3.2 ×', x+58, b+54, {f:'600 15px '+MONO, c:COL.accent, alpha:ma});
+    }
+    if(n==='现实主义' && t>h.extra){
+      const bx0=x-58, base=GY-2;
+      const bricks=[[0,0],[1,0],[0,1],[1,1],[0,2],[1,2]];
+      for(let i=0;i<bricks.length;i++){
+        const ba=clamp((t-h.extra-i*0.16)/0.22);
+        if(ba<=0) break;
+        const bx=bx0+bricks[i][0]*27, by=base-bricks[i][1]*12-11;
+        ctx.save(); ctx.globalAlpha=ba; ctx.fillStyle=COL.soft; ctx.strokeStyle=COL.ink; ctx.lineWidth=1.5;
+        rr(bx,by,25,10,1.5); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+    }
+    // 心里话（快闪，随后在吵声里淡出）
+    const nA=clamp((t-h.noteT)/0.25)*(1-clamp((t-103.9)/0.6));
+    if(nA>0){
+      const dx=(n==='自由主义')?10:0;
+      drawNote(x+dx, GY-hh-46, h.note, nA, 16);
+    }
+  }
+  // 英雄主义
+  const jit=Math.sin(t*30)*0.45;
+  const reach=(b-GY+9) > -175 ? b-GY+9 : undefined;
+  person(BX+jit, GY, hNow, {color:COL.accent, lw:3.6, reach});
+  tag(BX, GY-hNow-18, '英雄主义', COL.accent, 0.95, 15, true);
+  // 吵，但谁也没松手
+  for(const bk of B.bicker) bubbleLife(t, bk.t0, bk.t1, bk.x, GY-66-48, bk.s, 14.5);
+  txt('五个主义 + 一个人', ART.x+ART.w-22, ART.y+ART.h-18, {f:'400 12px '+MONO, c:COL.faint, a:'right', alpha:clamp((t-96)/0.8)});
+}
+
+/* ============================================================
+   07 · 人山人海
+   ============================================================ */
+let seaCache=null;
+function buildSea(){
+  if(seaCache) return seaCache;
+  const rows=44, x0=-460, x1=1760, rowsArr=[];
+  for(let j=0;j<rows;j++){
+    const v=j/(rows-1);
+    const y=lerp(104, 846, Math.pow(v,1.08));
+    const fs=lerp(10, 22.5, Math.pow(v,1.25));
+    const alpha=lerp(0.30, 0.92, Math.pow(v,0.75));
+    const cw=fs*1.04;
+    const rc=document.createElement('canvas');
+    rc.width=Math.ceil(x1-x0); rc.height=Math.ceil(fs*1.6);
+    const g=rc.getContext('2d');
+    g.font='700 '+fs.toFixed(1)+'px '+SERIF;
+    g.textAlign='center'; g.textBaseline='alphabetic';
+    const r=rnd(j*911+23);
+    for(let x=x0; x<x1; x+=cw){
+      const jx=x+(r()-0.5)*fs*0.36, jy=fs*1.12+(r()-0.5)*fs*0.22;
+      const acc=r()<0.06;
+      g.fillStyle=acc?COL.accent:'#24241C';
+      g.globalAlpha=alpha*(0.74+r()*0.26)*(acc?0.72:1);
+      g.fillText('人', jx-x0, jy);
+    }
+    rowsArr.push({rc, y, fs, v, alpha});
+  }
+  seaCache=rowsArr;
+  return rowsArr;
+}
+function drawSeaBase(t){
+  const rows=buildSea();
+  const rev=eio(clamp((t-B.sea0)/(B.sea1-B.sea0)));
+  ctx.save();
+  for(let j=0;j<rows.length;j++){
+    const R=rows[j], v=R.v;
+    const show=clamp((rev-(1-v)*0.86)/0.16);
+    if(show<=0) continue;
+    const wave=Math.sin(t*1.25+v*5.2)*(1.5+v*4.2) + Math.sin(t*0.54+v*9.4)*(1+v*2);
+    const dx=Math.sin(t*0.7+v*2.1)*3.5;
+    const rise=(1-eout(show))*16;
+    ctx.globalAlpha=show;
+    ctx.drawImage(R.rc, -460+dx, R.y+wave+rise-R.fs*0.77);
+  }
+  ctx.restore();
+  ctx.globalAlpha=1;
+}
+let LEDGER=null;
+function ledgerLayout(){
+  if(LEDGER) return LEDGER;
+  ctx.save(); ctx.font='600 13px '+MONO;
+  const prefix='史书 · ';
+  const x0=110, y=ART.y+46;
+  let x=x0+ctx.measureText(prefix).width;
+  const arr=[], dots=[];
+  for(let i=0;i<ISM.length;i++){
+    const n=ISM[i][0], w=ctx.measureText(n).width;
+    arr.push({n, x:x+w/2, w});
+    x+=w;
+    if(i<ISM.length-1){ dots.push(x+5); x+=10; }
+  }
+  ctx.restore();
+  LEDGER={x0, y, prefix, arr, dots, end:x};
+  return LEDGER;
+}
+function drawLedger(a=1){
+  if(a<=0) return;
+  const L=ledgerLayout();
+  ctx.save(); ctx.font='600 13px '+MONO; ctx.textBaseline='alphabetic';
+  ctx.globalAlpha*=a;
+  ctx.textAlign='left'; ctx.fillStyle='rgba(242,240,230,0.95)';
+  ctx.fillText(L.prefix, L.x0, L.y);
+  ctx.textAlign='center'; ctx.fillStyle='rgba(242,240,230,0.86)';
+  for(const it of L.arr) ctx.fillText(it.n, it.x, L.y);
+  ctx.fillStyle='rgba(242,240,230,0.5)';
+  for(const dx of L.dots) ctx.fillText('·', dx, L.y);
+  ctx.restore();
+}
+function drawSea(t){
+  const b=slabBottom(t), stress=clamp((b-360)/230,0,1);
+  const z=lerp(1, 0.66, eio(clamp((t-B.zoom0)/(B.zoom1-B.zoom0))));
+  ctx.save();
+  ctx.translate(BX,GY); ctx.scale(z,z); ctx.translate(-BX,-GY);
+  groundLine(0.14);
+  backRow(t, 0.16);
+  const HELP=B.helps;
+  for(const m of SEEN5){
+    const x=(m==='保守主义')?560:(m==='浪漫主义'?ROMANCE_X:XOF[m]);
+    if(m==='浪漫主义') person(x, GY, 64, {alpha:0.58, lean:-0.05});
+    else person(x, GY, 64, {alpha:0.16});
+  }
+  drawSeaBase(t);
+  slabDraw(b, t, {stress: b>200?stress:0});
+  dust(b, t, {a:b>560?0.14:0.03});
+  // 五个上来的：搭手，天被托起来之后松手站定
+  const letGo=eout(clamp((t-(B.up1-2.4))/0.9));
+  for(const h of HELP){
+    const n=h.n, x=h.tx, tg=h.tg;
+    let reach, armL, armR;
+    if(t>=tg && letGo<0.5){
+      const ok=(b-GY+8) > -(66+58) && t<B.up1-2.1;
+      if(ok) reach=b-GY+8; else { armL=0.9; armR=0.9; }
+    } else { armL=0.24; armR=0.24; }
+    const opt={reach, armL, armR, alpha:lerp(1,0.55,letGo)};
+    if(n==='自由主义' && t>h.extra && letGo<0.5){ opt.reachR=false; opt.rHand=[ROMANCE_X, GY-46]; opt.lean=0.06; }
+    person(x, GY, 66, opt);
+  }
+  // 英雄主义：松手、退色、往左走回人群——和大家一样高
+  const heroA=1-ease(clamp((t-B.heroFade0)/(B.heroFade1-B.heroFade0)));
+  if(heroA>0){
+    const letGoH=eout(clamp((t-(B.up1-2.6))/0.8));
+    let reach;
+    if(letGoH<0.5 && (b-GY+9) > -175) reach=b-GY+9;
+    const tint=lerp(0,1,ease(clamp((t-(B.heroFade0+0.18))/1.0)));
+    const col='rgb('+Math.round(lerp(180,36,tint))+','+Math.round(lerp(73,36,tint))+','+Math.round(lerp(44,28,tint))+')';
+    const retreat=eout(clamp((t-(B.heroFade0+0.15))/1.3));
+    person(BX-26*retreat, GY, lerp(132,66,retreat), {color:col, lw:3.6, reach, alpha:heroA});
+  }
+  ctx.restore();
+  // 名牌：一张张离身，向上收进顶上「史书」那一行（只写名字）
+  const L=ledgerLayout();
+  const preA=clamp((t-(B.detach0+0.9))/0.8)*0.95;
+  if(preA>0){
+    ctx.save(); ctx.font='600 13px '+MONO; ctx.textBaseline='alphabetic';
+    ctx.fillStyle='rgba(242,240,230,'+(0.95*preA)+')'; ctx.textAlign='left';
+    ctx.fillText(L.prefix, L.x0, L.y);
+    ctx.textAlign='center'; ctx.fillStyle='rgba(242,240,230,'+(0.5*preA)+')';
+    for(const dx of L.dots) ctx.fillText('·', dx, L.y);
+    ctx.restore();
+  }
+  for(let i=0;i<ISM.length;i++){
+    const n=ISM[i][0], isHero=(n==='英雄主义'), isHelper=HELPER_NAMES.indexOf(n)>=0;
+    const xw=isHero?BX:(isHelper?HELPER_X[n]:((n==='保守主义')?560:(n==='浪漫主义'?ROMANCE_X:XOF[n])));
+    const hyW=isHero?(GY-132-20):(GY-66-12);
+    const sx=BX+(xw-BX)*z, sy=GY+(hyW-GY)*z;
+    const d0=isHero?(B.detach0-0.35):(B.detach0+i*B.detachStep);
+    const slot=L.arr[i];
+    if(t<d0){
+      if(isHero) tag(sx, sy, n, COL.accent, 0.95, 15, true);
+      else if(isHelper) tag(sx, sy, n, COL.accent, 0.85, 13, true);
+      else if(SEEN5.indexOf(n)>=0 && n!=='浪漫主义') tag(sx, sy, n, COL.ink2, 0.45, 11.5);
+    } else {
+      const p=eio(clamp((t-d0)/1.9));
+      if(p<0.63){
+        const px=lerp(sx,slot.x,p), py=lerp(sy,L.y,p)-Math.sin(p*Math.PI)*24;
+        const dir=(i%2)?1:-1;
+        ctx.save(); ctx.translate(px,py); ctx.rotate(dir*0.5*(1-p));
+        ctx.globalAlpha*=clamp(1-(p-0.42)/0.2);
+        ctx.font='600 11px '+MONO; ctx.textAlign='center';
+        const w=slot.w;
+        ctx.strokeStyle=(isHero||isHelper)?COL.accent:COL.ink2; ctx.lineWidth=1; ctx.fillStyle='#FBF9F1';
+        rr(-w/2-6,-13,w+12,18,2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle=(isHero||isHelper)?COL.accent:COL.ink2; ctx.fillText(n,0,0);
+        ctx.restore();
+      } else {
+        const a=clamp((p-0.63)/0.25);
+        txt(n, slot.x, L.y, {f:'600 13px '+MONO, c:'rgba(242,240,230,0.86)', a:'center', alpha:a});
+      }
+    }
+  }
+}
+
+/* ============================================================
+   08 · 人民史观（落版）
+   ============================================================ */
+function drawEnd(t){
+  const b=slabBottom(t), z=0.66;
+  ctx.save();
+  ctx.translate(BX,GY); ctx.scale(z,z); ctx.translate(-BX,-GY);
+  drawSeaBase(t);
+  const front=[['集体主义',300,0.5],['理想主义',562,0.5],['科学主义',900,0.5],
+               ['现实主义',448,0.5],['自由主义',764,0.5,1],['保守主义',560,0.2],
+               ['浪漫主义',ROMANCE_X,0.3],['社会主义',915,0.2],['人道主义',1035,0.2],['世界主义',1095,0.2]];
+  for(const f of front){
+    const opt={alpha:f[2]};
+    if(f[3]){ opt.rHand=[ROMANCE_X, GY-46]; opt.lean=0.06; }
+    person(f[1], GY, 66, opt);
+  }
+  slabDraw(b, t, {stress:0});
+  ctx.restore();
+  // 顶上那一行小字：史书只写名字（下面这片人海，不写肩膀）
+  drawLedger(0.8);
+}
+
+/* ============================================================
+   字幕（字卡来自 timeline.js）
+   ============================================================ */
+function drawCaptions(t){
+  for(const cap of CAPS){
+    const t0=cap.lines[0].t;
+    if(t<t0 || t>=cap.end) continue;
+    const out=clamp((cap.end-t)/0.16);
+    const big=!!cap.big;
+    const baseSize=big?94:(cap.size||56);
+    const n=cap.lines.length;
+    let maxW=0;
+    for(const L of cap.lines){
+      ctx.font=(L.weight||(big?800:700))+' '+(L.size||baseSize)+'px '+SERIF;
+      maxW=Math.max(maxW, ctx.measureText(L.s).width);
+    }
+    const fit=Math.min(1, 1056/Math.max(1,maxW));
+    const pos=[];
+    for(let i=0;i<n;i++){
+      const L=cap.lines[i];
+      const size=(L.size||baseSize)*fit;
+      let by;
+      if(big) by=966;
+      else if(n===1) by=948;
+      else if(n===2) by=(i===0?906:980);
+      else by=(i===0?884:(i===1?952:1008));
+      pos.push({L,size,by});
+    }
+    const top=Math.min.apply(null,pos.map(p=>p.by-p.size*0.90));
+    const bot=Math.max.apply(null,pos.map(p=>p.by+(p.size>44?p.size*0.14:7)));
+    ctx.save();
+    ctx.globalAlpha=out;
+    const barA=eout(clamp((t-t0)/0.45));
+    ctx.fillStyle=COL.accent; ctx.globalAlpha=out*0.92;
+    ctx.fillRect(72, top, big?6:4, (bot-top)*barA);
+    ctx.globalAlpha=out;
+    for(let i=0;i<n;i++){
+      const P=pos[i];
+      const age=t-P.L.t; if(age<0) continue;
+      const la=clamp(age/0.16), dy=(1-eout(clamp(age/0.42)))*22;
+      const col=(P.L.c==='accent')?COL.accent:COL.ink;
+      txt(P.L.s, 102, P.by+dy, {f:(P.L.weight||(big?800:700))+' '+P.size+'px '+SERIF, c:col, alpha:la});
+    }
+    ctx.restore();
+  }
+}
+
+/* ============================================================
+   版面：页眉 / 面板框 / 右侧真实源码 / 页脚
+   ============================================================ */
+function drawHeader(){
+  txt('A CODE FILM · 思维认知 04', 72, 84, {f:'400 13.5px '+MONO, c:COL.ink2, ls:2.2});
+  txt('ISM.JS    16 ISMS   1 CANVAS   30 FPS', 1848, 84, {f:'400 13px '+MONO, c:COL.ink2, a:'right', ls:1.6});
+}
+function drawPanelChrome(act, t){
+  ctx.save();
+  rr(PANEL.x, PANEL.y, PANEL.w, PANEL.h, 10);
+  ctx.strokeStyle=COL.line; ctx.lineWidth=1.4; ctx.stroke();
+  ctx.restore();
+  const idx=String(act.id).padStart(2,'0');
+  txt(idx+' / 08   '+act.name+' · '+act.en, 98, 137, {f:'500 14px '+MONO, c:COL.ink2, ls:1.2});
+  txt('CANVAS 2D · 逐帧计算', 1198, 137, {f:'400 12px '+MONO, c:COL.faint, a:'right', ls:1});
+  ctx.save(); ctx.strokeStyle=COL.line; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(94,150.5); ctx.lineTo(1200,150.5); ctx.stroke(); ctx.restore();
+  const fr=Math.round(t*TL.fps);
+  txt('T '+t.toFixed(2)+'S  ·  FRAME '+String(fr).padStart(4,'0'), 98, 790, {f:'400 12px '+MONO, c:COL.faint, ls:0.8});
+  txt(act.fn+'(t)', 1198, 790, {f:'400 12px '+MONO, c:COL.faint, a:'right'});
+}
+
+/* ---------- 右侧：真实源码（toString 直出，软折行适配窄栏） ---------- */
+let SRC=null;
+function srcOf(fn){
+  if(!SRC){
+    SRC={drawNames:drawNames.toString(), drawChart:drawChart.toString(), drawFall:drawFall.toString(),
+         drawHero:drawHero.toString(), drawRelax:drawRelax.toString(), drawLift:drawLift.toString(),
+         drawSea:drawSea.toString()};
+  }
+  if(fn==='drawEnd'){
+    return drawEnd.toString()+'\n\n// —— 画心底下的「人」字海洋\n'+drawSeaBase.toString()+'\n\n'+buildSea.toString();
+  }
+  return SRC[fn];
+}
+const CODE_CACHE={};
+function codeLayout(fn){
+  if(CODE_CACHE[fn]) return CODE_CACHE[fn];
+  const raw=srcOf(fn).split('\n');
+  const logical=[];
+  for(let i=0;i<raw.length;i++){
+    let s=raw[i].replace(/\t/g,'  ').replace(/\s+$/,'');
+    if(i===0) s=s.replace(/^function\s+/,'function ');
+    if(i===raw.length-1 && s==='}') continue;
+    logical.push(s);
+  }
+  const FS=14.5, AVAIL=520;
+  ctx.save(); ctx.font=FS+'px '+MONO;
+  const tok=(text,color)=>{ const w=ctx.measureText(text).width; return [text,color,w]; };
+  const display=[];
+  for(const s of logical){
+    const re=/(\/\/.*$)|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`)|\b(const|let|var|for|if|else|return|function|of|in|new|true|false|null|undefined|typeof)\b|\b(\d+\.?\d*)\b|([A-Za-z_$][\w$]*)(?=\s*\()/g;
+    const toks=[];
+    let last=0, m;
+    const push=(text,color)=>{ if(!text) return; toks.push(tok(text,color)); };
+    while((m=re.exec(s))){
+      if(m.index>last) push(s.slice(last,m.index),'#35342B');
+      if(m[1]) push(m[1],'#9B9685');
+      else if(m[2]) push(m[2],'#8C5A36');
+      else if(m[3]) push(m[3],COL.accent);
+      else if(m[4]) push(m[4],COL.accent);
+      else if(m[5]) push(m[5],COL.glass);
+      last=re.lastIndex;
+    }
+    if(last<s.length) push(s.slice(last),'#35342B');
+    if(!toks.length){ display.push([]); continue; }
+    const indent=/^\s*/.exec(s)[0].length+4;
+    let cur=[], w=0;
+    for(const t2 of toks){
+      if(w+t2[2]>AVAIL && cur.length){
+        display.push(cur); cur=[]; w=0;
+        const pad=tok(' '.repeat(indent),'#35342B');
+        cur.push(pad); w=pad[2];
+      }
+      cur.push(t2); w+=t2[2];
+    }
+    if(cur.length) display.push(cur);
+  }
+  ctx.restore();
+  CODE_CACHE[fn]={lines:display, fs:FS};
+  return CODE_CACHE[fn];
+}
+function drawCode(act, t, prog){
+  const {lines, fs}=codeLayout(act.fn);
+  txt('ism.js', CODEX, 128, {f:'500 14px '+MONO, c:COL.ink2, ls:1.2});
+  txt(act.fn+'(t)', 1848, 128, {f:'500 14px '+MONO, c:COL.accent, a:'right'});
+  ctx.save(); ctx.strokeStyle=COL.line; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(CODEX,142.5); ctx.lineTo(1848,142.5); ctx.stroke(); ctx.restore();
+  const n=lines.length;
+  const active=clamp(Math.floor(prog*n), 0, n-1);
+  const top=clamp(active-13, 0, Math.max(0, n-CODE_MAX));
+  const ly=CODE_TOP+(active-top)*CODE_LH;
+  ctx.save();
+  rr(CODEX-6, ly-15, CODEW+6, 21, 3); ctx.fillStyle=COL.tint; ctx.fill();
+  ctx.fillStyle=COL.accent; ctx.fillRect(CODEX-6, ly-15, 3, 21);
+  ctx.restore();
+  ctx.save(); ctx.textBaseline='alphabetic';
+  for(let r=0;r<CODE_MAX;r++){
+    const i=top+r; if(i>=n) break;
+    const y=CODE_TOP+r*CODE_LH;
+    const isAct=(i===active);
+    txt(String(i+1).padStart(2,'0'), CODEX+28, y, {f:'400 12.5px '+MONO, c:isAct?COL.accent:COL.faint, a:'right', alpha:isAct?0.95:0.62});
+    let x=CODEX+44;
+    for(const tk of lines[i]){
+      ctx.fillStyle=tk[1];
+      if(tk[0].indexOf('//')===0){ ctx.font='italic '+fs+'px '+MONO; }
+      else { ctx.font=fs+'px '+MONO; }
+      ctx.fillText(tk[0], x, y);
+      x+=tk[2];
+    }
+  }
+  ctx.restore();
+  txt('LIVE SOURCE · 右侧是此刻正在运行的绘制代码', CODEX, 1014, {f:'400 12px '+MONO, c:COL.faint, ls:0.8});
+  const g=ctx.createLinearGradient(0,CODE_TOP-18,0,CODE_TOP+8);
+  g.addColorStop(0,'rgba(238,235,224,1)'); g.addColorStop(1,'rgba(238,235,224,0)');
+  ctx.fillStyle=g; ctx.fillRect(CODEX-8, CODE_TOP-18, CODEW+16, 26);
+}
+function drawBottom(t){
+  const p=clamp(t/TOTAL);
+  ctx.save(); ctx.strokeStyle=COL.line; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(72,1033.5); ctx.lineTo(1848,1033.5); ctx.stroke();
+  ctx.strokeStyle=COL.accent; ctx.lineWidth=2.4;
+  ctx.beginPath(); ctx.moveTo(72,1033.5); ctx.lineTo(72+1776*p,1033.5); ctx.stroke();
+  ctx.restore();
+  txt('代码影像 / 主义 · 深度版', 72, 1060, {f:'400 12.5px '+MONO, c:COL.ink2, ls:1.4});
+  txt('1920 × 1080 · 30FPS · 无配音 · 声轨 48K', 1848, 1060, {f:'400 12.5px '+MONO, c:COL.faint, a:'right', ls:1.2});
+  txt('人民史观', 960, 1060, {f:'500 12.5px '+MONO, c:COL.faint, a:'center', ls:3, alpha:clamp((t-138.5)/1.2)});
+}
+
+/* ============================================================
+   总渲染
+   ============================================================ */
+const SCENES={1:drawNames,2:drawChart,3:drawFall,4:drawHero,5:drawRelax,6:drawLift,7:drawSea,8:drawEnd};
+function render(t){
+  t=clamp(t,0,TOTAL);
+  ctx.clearRect(0,0,W,H);
+  drawPaper();
+  let act=TL.acts[TL.acts.length-1];
+  for(const a of TL.acts){ if(t>=a.start && t<a.end){ act=a; break; } }
+  const lt=t-act.start, dur=act.end-act.start;
+  ctx.save();
+  rr(PANEL.x,PANEL.y,PANEL.w,PANEL.h,10); ctx.fillStyle=COL.art; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  rr(ART.x,ART.y,ART.w,ART.h,8); ctx.clip();
+  ctx.fillStyle=COL.art; ctx.fillRect(ART.x,ART.y,ART.w,ART.h);
+  ctx.globalAlpha=0.5; ctx.drawImage(paperNoise, 0, 0, ART.w, ART.h, ART.x, ART.y, ART.w, ART.h); ctx.globalAlpha=1;
+  ctx.save();
+  SCENES[act.id](t);
+  ctx.restore();
+  const fade=1-clamp(lt/0.26);
+  if(fade>0){ ctx.fillStyle=COL.art; ctx.globalAlpha=fade; ctx.fillRect(ART.x,ART.y,ART.w,ART.h); ctx.globalAlpha=1; }
+  ctx.restore();
+  drawHeader();
+  drawPanelChrome(act, t);
+  drawCode(act, t, clamp(lt/dur));
+  drawCaptions(t);
+  drawBottom(t);
+  if(t<0.5){ ctx.fillStyle=COL.paper; ctx.globalAlpha=1-t/0.5; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
+}
+window.__setT = t => { render(t); return true; };
+
+/* ---------- 启动 ---------- */
+(async ()=>{
+  try{
+    await document.fonts.load('700 56px FilmSerif','主义天塌下来我顶人民');
+    await document.fonts.load('800 58px FilmSerif','主义人民大同');
+    await document.fonts.load('400 16px FilmSerif','主义');
+    await document.fonts.ready;
+  }catch(e){}
+  for(const a of TL.acts) srcOf(a.fn);
+  render(0);
+  window.__ready=true;
+  if(!/[?&]capture=1/.test(location.search)){
+    // 预览：实时播放；空格暂停，←/→ 跳 1 秒
+    let playing=true, t0=performance.now(), cur=0;
+    addEventListener('keydown', ev=>{
+      if(ev.code==='Space'){ playing=!playing; t0=performance.now(); ev.preventDefault(); }
+      if(ev.code==='ArrowRight'){ cur=Math.min(TOTAL-0.01,cur+1); t0=performance.now(); }
+      if(ev.code==='ArrowLeft'){ cur=Math.max(0,cur-1); t0=performance.now(); }
+    });
+    const loop=()=>{
+      if(playing){
+        const now=performance.now();
+        cur=Math.min(TOTAL-0.001,(now-t0)/1000);
+        render(cur);
+      }
+      requestAnimationFrame(loop);
+    };
+    loop();
+  }
+})();
+</script>
+</body>
+</html>

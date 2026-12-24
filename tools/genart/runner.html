@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>genart runner</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script type="module">
+  /**
+   * Headless runner for the generative-art sketches.
+   *
+   * The sketch is picked with ?sketch=<name> and tuned with ?params=<json>.
+   * The renderer sizes the canvas and then calls window.SKETCH_DRAW(frame).
+   */
+  const query = new URLSearchParams(location.search);
+  const name = query.get('sketch') || 'rain';
+  const overrides = JSON.parse(query.get('params') || '{}');
+  const canvas = document.getElementById('stage');
+  const context = canvas.getContext('2d');
+
+  const module = await import('./templates/' + name + '.js');
+  const sketch = module.createSketch(overrides);
+
+  window.SKETCH_SIZE = (width, height) => {
+    canvas.width = width;
+    canvas.height = height;
+  };
+  window.SKETCH_DRAW = (frame) => {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    sketch.draw(context, frame, canvas.width, canvas.height);
+  };
+  window.SKETCH_READY = true;
+</script>
+</body>
+</html>

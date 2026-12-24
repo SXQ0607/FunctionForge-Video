@@ -1,0 +1,14 @@
+{
+  "id": "code-frame-video",
+  "version": "1.0.0",
+  "formatVersion": 1,
+  "filePaths": [
+    "SKILL.md",
+    "scripts/style.js",
+    "scripts/audit_style.mjs",
+    "references/style-guide.md",
+    "references/content-depth.md",
+    "references/frame-craft.md",
+    "references/art-references.md"
+  ]
+}

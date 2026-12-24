@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>代码影像 v3 · 三十秒</title>
+<style>
+  @font-face { font-family:'FilmSerif'; src:url('../src/fonts/NotoSerifSC-VF.ttf'); font-weight:200 900; }
+  html,body { margin:0; background:#12110d; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="vendor/hljs/highlight.min.js"></script>
+<script src="vendor/hljs/javascript.min.js"></script>
+<script type="module">
+import { createSketch } from '../v2/genart/rain.js';
+import { LAYOUT, COL, FONT } from '../../skills/code-frame-video/scripts/style.js';
+
+/* ============================================================
+   代码影像 v3 —— 三十秒正式样片
+   舞台：参数化生成艺术（雨幕从无到满）
+   右栏：真正在跑的模板源码（VS Code 级语法着色）
+   字卡：逐字对齐的衬线大字
+   ============================================================ */
+const W = 1920, H = 1080;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const SERIF = FONT.serif;
+const MONO = FONT.mono;
+const ART = LAYOUT.ART;
+const CODEX = LAYOUT.CODEX, CODEW = LAYOUT.CODEW, CODE_TOP = LAYOUT.CODE_TOP;
+const CODE_LH = LAYOUT.CODE_LH, CODE_MAX = LAYOUT.CODE_MAX, CAPY = LAYOUT.CAPY;
+
+const TOTAL = 30.0;
+
+/* 逐字时间轴：每行一个时刻，字按字数均分到该行时长里 */
+const CAPS = [
+  { t: 0.5, s: '雨/不是/画/出来/的，' },
+  { t: 1.7, s: '是/算/出来/的。' },
+  { t: 4.0, s: '每/一/根/雨/丝，' },
+  { t: 4.9, s: '都/只/是/一/行/渐/变。' },
+  { t: 7.1, s: '密/度、/角/度、/浓/度——' },
+  { t: 8.1, s: '参/数/就/是/美/术/指/导。' },
+  { t: 10.5, s: '右/边/这/一/栏，' },
+  { t: 11.3, s: '就/是/正/在/跑/的/那/份/源/码。' },
+  { t: 14.2, s: '一/份/代/码，' },
+  { t: 15.0, s: '一/支/片/子。' },
+  { t: 17.4, s: '改/一/个/数/字，' },
+  { t: 18.2, s: '整/支/重/拍。' },
+  { t: 20.8, s: '没/有/素/材，' },
+  { t: 21.6, s: '没/有/剪/辑/软/件。' },
+  { t: 24.2, s: '只/有/一/行/行/代/码，' },
+  { t: 25.1, s: '和/算/出/来/的/雨。' },
+  { t: 27.4, s: '这/就/是/代/码/影/像。' }
+];
+
+/* 把每行拆成逐字的时间点 */
+const WORDS = [];
+for (const cap of CAPS) {
+  const parts = cap.s.split('/');
+  const weights = parts.map((part) => Math.max(1, part.length));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let at = cap.t;
+  parts.forEach((part, index) => {
+    const span = (weights[index] / total) * 1.15;
+    WORDS.push({ text: part, t: at, span: span });
+    at += span;
+  });
+}
+
+/* 生成艺术舞台 */
+const stage = document.createElement('canvas');
+stage.width = ART.w; stage.height = ART.h;
+const sctx = stage.getContext('2d');
+const rain = createSketch({
+  COLOR: COL.ink, DENSITY: 150, ANGLE: 9, LENGTH: 130, WIDTH: 1.2,
+  OPACITY: 0.32, SOFT: 3.6, SPLASH_RATE: 0.8, BLOBS: 4, BLOB_OPACITY: 0.1,
+  WIND: 0.3, GUST: 0.16, SEED: 20261224
+});
+
+/* 纸纹（带种子，重渲一致） */
+const noise = document.createElement('canvas');
+noise.width = 320; noise.height = 320;
+(function () {
+  const nctx = noise.getContext('2d');
+  const img = nctx.createImageData(320,  320);
+  let seed = 20261224;
+  const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 235 + rand() * 16;
+    img.data[i] = v; img.data[i + 1] = v - 2; img.data[i + 2] = v - 8; img.data[i + 3] = 26;
+  }
+  nctx.putImageData(img, 0, 0);
+})();
+
+/**
+ * 弹簧位移（入场用），公式抄自 Remotion 的 spring。
+ * @param {number} frame 当前帧。
+ * @param {number} delay 延迟帧。
+ * @param {number} fps 帧率。
+ * @returns {number} 0 到 1 的位移进度。
+ */
+function spring(frame, delay, fps) {
+  const t = (frame - delay) / fps;
+  if (t <= 0) return 0;
+  const damping = 13, mass = 0.7, stiffness = 140;
+  let x = 0, v = 0;
+  for (let i = 0; i < Math.round(t * 60); i += 1) {
+    const a = (-stiffness * (x - 1) - damping * v) / mass;
+    v += a / 60;
+    x += v / 60;
+  }
+  return x;
+}
+/**
+ * 画纸底。
+ * @returns {void}
+ */
+function drawPaper() {
+  ctx.fillStyle = COL.paper;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = ctx.createPattern(noise, 'repeat');
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+/**
+ * 画舞台：远山弹入 + 雨幕淡入。
+ * @param {number} t 秒。
+ * @returns {void}
+ */
+function drawStage(t) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ART.x, ART.y, ART.w, ART.h);
+  ctx.clip();
+  ctx.fillStyle = COL.art;
+  ctx.fillRect(ART.x, ART.y, ART.w, ART.h);
+  ctx.translate(ART.x, ART.y);
+
+  const rise = spring(Math.round(t * 30), 6, 30);
+  const base = ART.h * 0.72 + (1 - rise) * 60;
+  const layers = [
+    { a: 0.16, k: 0.9, o: -1 },
+    { a: 0.26, k: 1.25, o: 0 }
+  ];
+  for (const layer of layers) {
+    ctx.globalAlpha = layer.a * rise;
+    ctx.fillStyle = COL.ink2;
+    ctx.beginPath();
+    ctx.moveTo(0, ART.h);
+    for (let x = 0; x <= ART.w; x += 12) {
+      const u = x / ART.w;
+      const y = base - Math.sin(u * 5.2 + layer.o) * 34 * layer.k - Math.sin(u * 11.7 + layer.o * 2) * 12 * layer.k;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(ART.w, ART.h);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const wet = Math.max(0, Math.min(1, (t - 0.4) / 2.6));
+  if (wet > 0) {
+    sctx.clearRect(0, 0, ART.w, ART.h);
+    sctx.globalAlpha = wet;
+    rain.draw(sctx, Math.round(t * 24), ART.w, ART.h);
+    sctx.globalAlpha = 1;
+    ctx.drawImage(stage, 0, 0);
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = COL.line;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(ART.x + 0.5, ART.y + 0.5, ART.w - 1, ART.h - 1);
+  ctx.restore();
+}
+
+/* ---------------- 右栏：正在跑的源码（真语法着色） ---------------- */
+let SRC = [], TOKENS = [], FOCUS = [];
+
+/** 把高亮结果拆成逐行逐段的着色片段。 */
+function tokenizeSource(html) {
+  const doc = new DOMParser().parseFromString('<pre>' + html + '</pre>', 'text/html');
+  const lines = [[]];
+  const walk = (node, color) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3) {
+        const parts = child.textContent.split('\n');
+        parts.forEach((part, index) => {
+          if (index > 0) lines.push([]);
+          if (part) lines[lines.length - 1].push({ text: part, color: color });
+        });
+      } else if (child.nodeType === 1) {
+        const cls = child.className || '';
+        let tone = COL.ink;
+        if (/keyword|built_in|literal|title\.function_/.test(cls)) tone = COL.accent2;
+        else if (/string|regexp|template/.test(cls)) tone = COL.ink2;
+        else if (/number/.test(cls)) tone = COL.accent;
+        else if (/comment|quote/.test(cls)) tone = COL.faint;
+        walk(child, tone);
+      }
+    }
+  };
+  walk(doc.body, COL.ink);
+  return lines;
+}
+
+/**
+ * 画代码面板。
+ * @param {number} t 秒。
+ * @returns {void}
+ */
+function drawCode(t) {
+  const top = CODE_TOP;
+  const height = CODE_MAX * CODE_LH;
+  ctx.save();
+  ctx.fillStyle = COL.art;
+  ctx.fillRect(CODEX, top - 46, CODEW, height + 92);
+  ctx.strokeStyle = COL.line;
+  ctx.strokeRect(CODEX + 0.5, top - 45.5, CODEW - 1, height + 91);
+  ctx.font = '400 13px ' + MONO;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = COL.ink2;
+  ctx.fillText('genart / rain.js', CODEX + 16, top - 20);
+  ctx.fillStyle = COL.accent;
+  ctx.textAlign = 'right';
+  ctx.fillText('RUNNING', CODEX + CODEW - 16, top - 20);
+  ctx.textAlign = 'left';
+
+  let hot = 0;
+  for (const cue of FOCUS) {
+    if (t >= cue.t) hot = cue.line;
+  }
+  let first = Math.max(0, hot - Math.floor(CODE_MAX / 2));
+  if (first + CODE_MAX > TOKENS.length) first = Math.max(0, TOKENS.length - CODE_MAX);
+  for (let i = 0; i < CODE_MAX; i += 1) {
+    const index = first + i;
+    if (index >= TOKENS.length) break;
+    const y = top + i * CODE_LH;
+    const isHot = index === hot;
+    if (isHot) {
+      ctx.fillStyle = 'rgba(180,73,44,0.10)';
+      ctx.fillRect(CODEX + 6, y - 15, CODEW - 12, CODE_LH);
+    }
+    ctx.font = '400 12px ' + MONO;
+    ctx.fillStyle = isHot ? COL.accent : COL.faint;
+    ctx.textAlign = 'right';
+    ctx.fillText(String(index + 1), CODEX + 30, y);
+    ctx.textAlign = 'left';
+    let x = CODEX + 40;
+    for (const part of TOKENS[index]) {
+      ctx.fillStyle = part.color;
+      ctx.fillText(part.text, x, y);
+      x += ctx.measureText(part.text).width;
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * 画底部逐字大字。
+ * @param {number} t 秒。
+ * @returns {void}
+ */
+function drawCaptions(t) {
+  let index = -1;
+  for (let i = 0; i < WORDS.length; i += 1) {
+    if (t >= WORDS[i].t) index = i;
+  }
+  if (index < 0) return;
+  const current = WORDS[index];
+  const line = CAPS.filter((cap) => cap.t <= current.t).pop();
+  if (!line) return;
+  const parts = line.s.split('/');
+  const shown = parts.slice(0, parts.indexOf(current.text) + 1);
+  const big = current.t >= 27.0;
+  const fade = Math.min(1, (current.t - 0.05) * 4) * Math.min(1, (current.span + 0.45 - (t - current.t)) * 3);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+  ctx.fillStyle = COL.accent;
+  ctx.fillRect(96, CAPY - 46, 3, big ? 70 : 58);
+  ctx.fillStyle = COL.ink;
+  ctx.font = (big ? '300 66px ' : '300 54px ') + SERIF;
+  ctx.textAlign = 'left';
+  let x = 124;
+  for (const word of shown) {
+    ctx.fillText(word, x, CAPY);
+    x += ctx.measureText(word).width;
+  }
+  const caretX = x + 4;
+  ctx.fillStyle = COL.accent;
+  ctx.fillRect(caretX, CAPY - (big ? 50 : 40), 3, big ? 62 : 50);
+  ctx.restore();
+}
+
+/**
+ * 页眉元信息。
+ * @returns {void}
+ */
+function drawHeader() {
+  ctx.save();
+  ctx.font = '400 13px ' + MONO;
+  ctx.fillStyle = COL.ink2;
+  ctx.textAlign = 'left';
+  ctx.fillText('GENART · 代码影像', 96, 84);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = COL.faint;
+  ctx.fillText('1 SKETCH · 1 CANVAS · 30 FPS', 1848, 84);
+  ctx.restore();
+}
+
+/**
+ * 画一帧。
+ * @param {number} t 秒。
+ * @returns {void}
+ */
+function draw(t) {
+  drawPaper();
+  drawStage(t);
+  drawCode(t);
+  drawCaptions(t);
+  drawHeader();
+}
+
+/* 右栏显示的就是这份文件本身：真源码 + 真语法着色 */
+const source = await fetch('../v2/genart/rain.js').then((r) => r.text());
+const highlighted = window.hljs.highlight(source, { language: 'javascript' }).value;
+TOKENS = tokenizeSource(highlighted);
+SRC = source.split('\n');
+
+/* 高亮跟随：讲到哪一行，右栏就跟到哪一行 */
+const CUES = [
+  { t: 0.0, find: 'export function createSketch' },
+  { t: 4.0, find: 'const fall =' },
+  { t: 7.1, find: 'DENSITY:' },
+  { t: 8.1, find: 'ANGLE:' },
+  { t: 10.5, find: 'export const DEFAULTS' },
+  { t: 14.2, find: 'function mulberry32' },
+  { t: 17.4, find: 'cfg.DENSITY' },
+  { t: 20.8, find: 'const gradient' },
+  { t: 24.2, find: 'ctx.strokeStyle' },
+  { t: 27.4, find: 'return { draw: draw }' }
+];
+FOCUS = CUES.map((cue) => {
+  let line = 0;
+  for (let i = 0; i < SRC.length; i += 1) {
+    if (SRC[i].includes(cue.find)) { line = i; break; }
+  }
+  return { t: cue.t, line: line };
+});
+
+window.__setT = (t) => draw(t);
+window.__ready = true;
+draw(0);
+</script>
+</body>
+</html>

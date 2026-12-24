@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>代码影像 v2 · 生成艺术舞台</title>
+<style>
+  @font-face { font-family:'FilmSerif'; src:url('../src/fonts/NotoSerifSC-VF.ttf'); font-weight:200 900; }
+  html,body { margin:0; background:#12110d; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+import { createSketch } from './genart/rain.js';
+import { LAYOUT, COL, FONT } from '../../skills/code-frame-video/scripts/style.js';
+
+/* ============================================================
+   代码影像 v2 —— 左舞台换成生成艺术，右栏显示正在跑的源码
+   一帧一算：画面全部由 Canvas 画出，零图片素材。
+   舞台层来自 tools/genart（参数化创意模板）。
+   ============================================================ */
+const W = 1920, H = 1080;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+/* 色板与字体全部来自 style.js：唯一事实源 */
+const SERIF = FONT.serif;
+const MONO = FONT.mono;
+
+/* 版面：同样来自 style.js */
+const ART = LAYOUT.ART;
+const CODEX = LAYOUT.CODEX, CODEW = LAYOUT.CODEW, CODE_TOP = LAYOUT.CODE_TOP;
+const CODE_LH = LAYOUT.CODE_LH, CODE_MAX = LAYOUT.CODE_MAX, CAPY = LAYOUT.CAPY;
+
+/* 时间轴：12 秒小样 */
+const TL = {
+  total: 12.0, fps: 30,
+  caps: [
+    { t:0.6, s:'雨不是画出来的，' },
+    { t:1.15, s:'是算出来的。' },
+    { t:4.2, s:'每一根雨丝，' },
+    { t:4.75, s:'都只是一行渐变。' },
+    { t:7.6, s:'密度、角度、浓度——' },
+    { t:8.15, s:'参数就是美术指导。' },
+    { t:10.4, s:'右边这一栏，' },
+    { t:10.95, s:'就是正在跑的那份源码。' }
+  ]
+};
+
+/* 生成艺术舞台：纸面上落墨雨 */
+const stage = document.createElement('canvas');
+stage.width = ART.w; stage.height = ART.h;
+const sctx = stage.getContext('2d');
+const rain = createSketch({
+  COLOR: COL.ink, OPACITY:0.34, DENSITY:130, ANGLE:9, LENGTH:110,
+  WIDTH:1.1, SOFT:3.2, SPLASH_RATE:0.7, BLOBS:3, BLOB_OPACITY:0.07, SEED:20261224
+});
+
+/* 纸纹 */
+const noise = document.createElement('canvas');
+noise.width = 320; noise.height = 320;
+(function () {
+  const nctx = noise.getContext('2d');
+  const img = nctx.createImageData(320, 320);
+  let seed = 20261224;
+  const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 235 + rand() * 16;
+    img.data[i] = v; img.data[i + 1] = v - 2; img.data[i + 2] = v - 8; img.data[i + 3] = 26;
+  }
+  nctx.putImageData(img, 0, 0);
+})();
+
+/**
+ * 画纸底。
+ * @returns {void}
+ */
+function drawPaper() {
+  ctx.fillStyle = COL.paper;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = ctx.createPattern(noise, 'repeat');
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+/**
+ * 舞台远山：一层淡墨折线，给纸面一个地平。
+ * @param {number} t 秒。
+ * @returns {void}
+ */
+function drawHills(t) {
+  const base = ART.h * 0.72;
+  const layers = [
+    { a: 0.16, k: 0.9, o: -1 },
+    { a: 0.26, k: 1.25, o: 0 }
+  ];
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, ART.w, ART.h);
+  ctx.clip();
+  for (const layer of layers) {
+    ctx.globalAlpha = layer.a;
+    ctx.fillStyle = COL.ink2;
+    ctx.beginPath();
+    ctx.moveTo(0, ART.h);
+    for (let x = 0; x <= ART.w; x += 12) {
+      const u = x / ART.w;
+      const y = base - Math.sin(u * 5.2 + layer.o) * 34 * layer.k
+        - Math.sin(u * 11.7 + layer.o * 2) * 12 * layer.k;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(ART.w, ART.h);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+/**
+ * 画舞台：纸面 + 远山 + 生成艺术雨帘。
+ * @param {number} t 秒。
+ * @returns {void}
+ */
+function drawStage(t) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ART.x, ART.y, ART.w, ART.h);
+  ctx.clip();
+  ctx.fillStyle = COL.art;
+  ctx.fillRect(ART.x, ART.y, ART.w, ART.h);
+  ctx.translate(ART.x, ART.y);
+  drawHills(t);
+  sctx.clearRect(0, 0, ART.w, ART.h);
+  rain.draw(sctx, Math.round(t * 24), ART.w, ART.h);
+  ctx.drawImage(stage, 0, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = COL.line;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(ART.x + 0.5, ART.y + 0.5, ART.w - 1, ART.h - 1);
+  ctx.restore();
+}
+
+/* ---------------- 右栏：正在跑的源码 ---------------- */
+let SRC = [], HOT = [];
+
+/**
+ * 极简着色：关键字 / 字符串 / 注释 / 数字。
+ * @param {string} line 源码一行。
+ * @returns {Array<{text: string, color: string}>} 着色后的片段。
+ */
+function tokenize(line) {
+  const parts = [];
+  const commentAt = line.indexOf('//');
+  const code = commentAt >= 0 ? line.slice(0, commentAt) : line;
+  const comment = commentAt >= 0 ? line.slice(commentAt) : '';
+  const re = /('[^']*'|"[^"]*"|\b(?:const|let|var|function|return|if|else|for|of|in|new|export|import|while|await|async)\b|\b\d+(?:\.\d+)?\b)/g;
+  let last = 0;
+  let match;
+  while ((match = re.exec(code)) !== null) {
+    if (match.index > last) parts.push({ text: code.slice(last, match.index), color: COL.ink });
+    const token = match[0];
+    let color = COL.ink;
+    if (token.startsWith("'") || token.startsWith('"')) color = COL.ink2;
+    else if (/^\d/.test(token)) color = COL.accent;
+    else color = COL.accent2;
+    parts.push({ text: token, color: color });
+    last = match.index + token.length;
+  }
+  if (last < code.length) parts.push({ text: code.slice(last), color: COL.ink });
+  if (comment) parts.push({ text: comment, color: COL.faint });
+  return parts;
+}
+
+/**
+ * 取真正会执行到的几行，做高亮跟随。
+ * @returns {void}
+ */
+function pickHotLines() {
+  const keys = ['const fall', 'gradient', 'ctx.strokeStyle', 'splash', 'blob', 'lineTo', 'streak'];
+  HOT = [];
+  for (let i = 0; i < SRC.length; i += 1) {
+    for (const key of keys) {
+      if (SRC[i].includes(key)) { HOT.push(i); break; }
+    }
+  }
+}
+
+/**
+ * 画代码面板。
+ * @param {number} t 秒。
+ * @returns {void}
+ */
+function drawCode(t) {
+  const top = CODE_TOP;
+  const height = CODE_MAX * CODE_LH;
+  ctx.save();
+  ctx.fillStyle = COL.art;
+  ctx.fillRect(CODEX, top - 46, CODEW, height + 92);
+  ctx.strokeStyle = COL.line;
+  ctx.strokeRect(CODEX + 0.5, top - 45.5, CODEW - 1, height + 91);
+  ctx.font = '400 13px ' + MONO;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = COL.ink2;
+  ctx.fillText('genart / rain.js', CODEX + 16, top - 20);
+  ctx.fillStyle = COL.accent;
+  ctx.textAlign = 'right';
+  ctx.fillText('RUNNING', CODEX + CODEW - 16, top - 20);
+  ctx.textAlign = 'left';
+
+  const hot = HOT.length ? HOT[Math.floor(t / 1.15) % HOT.length] : 0;
+  let first = Math.max(0, hot - Math.floor(CODE_MAX / 2));
+  if (first + CODE_MAX > SRC.length) first = Math.max(0, SRC.length - CODE_MAX);
+  for (let i = 0; i < CODE_MAX; i += 1) {
+    const index = first + i;
+    if (index >= SRC.length) break;
+    const y = top + i * CODE_LH;
+    const isHot = index === hot;
+    if (isHot) {
+      ctx.fillStyle = 'rgba(180,73,44,0.10)';
+      ctx.fillRect(CODEX + 6, y - 15, CODEW - 12, CODE_LH);
+    }
+    ctx.font = '400 12px ' + MONO;
+    ctx.fillStyle = isHot ? COL.accent : COL.faint;
+    ctx.textAlign = 'right';
+    ctx.fillText(String(index + 1), CODEX + 30, y);
+    ctx.textAlign = 'left';
+    let x = CODEX + 40;
+    for (const part of tokenize(SRC[index])) {
+      ctx.fillStyle = part.color;
+      ctx.fillText(part.text, x, y);
+      x += ctx.measureText(part.text).width;
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------------- 字卡 ---------------- */
+
+/**
+ * 画底部衬线大字。
+ * @param {number} t 秒。
+ * @returns {void}
+ */
+function drawCaptions(t) {
+  const visible = TL.caps.filter((c) => t >= c.t && t < c.t + 3.2);
+  if (!visible.length) return;
+  const current = visible[visible.length - 1];
+  const age = t - current.t;
+  const fade = Math.min(1, age * 3.2) * Math.min(1, (3.2 - age) * 1.4);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, fade);
+  ctx.fillStyle = COL.accent;
+  ctx.fillRect(96, CAPY - 46, 3, 58);
+  ctx.fillStyle = COL.ink;
+  ctx.font = '300 54px ' + SERIF;
+  ctx.textAlign = 'left';
+  ctx.fillText(current.s, 124, CAPY);
+  ctx.restore();
+}
+
+/**
+ * 页眉与页脚的单色元信息。
+ * @returns {void}
+ */
+function drawHeader() {
+  ctx.save();
+  ctx.font = '400 13px ' + MONO;
+  ctx.fillStyle = COL.ink2;
+  ctx.textAlign = 'left';
+  ctx.fillText('GENART · 代码影像', 96, 84);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = COL.faint;
+  ctx.fillText('1 SKETCH · 1 CANVAS · 30 FPS', 1848, 84);
+  ctx.restore();
+}
+
+/**
+ * 画一帧。
+ * @param {number} t 秒。
+ * @returns {void}
+ */
+function draw(t) {
+  drawPaper();
+  drawStage(t);
+  drawCode(t);
+  drawCaptions(t);
+  drawHeader();
+}
+
+/* 右栏显示的就是这份文件本身 */
+SRC = (await fetch('./genart/rain.js').then((r) => r.text())).split('\n');
+pickHotLines();
+
+window.__setT = (t) => draw(t);
+window.__ready = true;
+draw(0);
+</script>
+</body>
+</html>
