@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>函数锻造 · 五秒宣言片</title>
+<style>
+  @font-face { font-family:'FilmSerif'; src:url('../src/fonts/NotoSerifSC-VF.ttf'); font-weight:200 900; }
+  html,body { margin:0; background:#F7F5F0; overflow:hidden; }
+  canvas { display:block; position:absolute; top:0; left:0; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+<canvas id="c" width="1080" height="1920" data-capture="1"></canvas>
+<script src="vendor/highlight.min.js"></script>
+<script src="vendor/javascript.min.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
+
+/* ============================================================
+   函数锻造 · 五秒宣言片
+   白底 + 单件物体 + 巨大衬线字，最后滑入真源码：证明这一帧是算出来的。
+   ============================================================ */
+const W = 1080, H = 1920;
+const INK = '#24241C', INK2 = '#6E6A5D', FAINT = '#9B9687', PAPER = '#F7F5F0', ACCENT = '#B4492C';
+const SERIF = 'FilmSerif, "Noto Serif SC", serif';
+const MONO = 'Consolas, "Microsoft YaHei", monospace';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const gl = document.getElementById('gl');
+
+/* ---------- 3D 舞台：白底、单件物体、三点布光 ---------- */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PAPER);
+const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
+camera.position.set(0, 0.25, 3.15);
+camera.lookAt(0, 0.05, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c6, 1.15));
+const key = new THREE.DirectionalLight(0xfff2df, 2.1);
+key.position.set(-2.2, 2.6, 2.4);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xdfe8f5, 0.85);
+fill.position.set(2.6, 0.6, 1.6);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 1.2);
+rim.position.set(0.4, 1.8, -2.4);
+scene.add(rim);
+
+const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, alpha: false });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+
+const model = new THREE.Group();
+scene.add(model);
+let ready = false;
+new GLTFLoader().load('./assets/lantern_01.glb', (gltf) => {
+  const obj = gltf.scene;
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+  // 相机在 z=3.15 处可见高度约 2.17 个世界单位，模型按世界单位缩放
+  const scale = 0.54 / Math.max(size.x, size.y, size.z);
+  obj.scale.setScalar(scale);
+  obj.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+  model.add(obj);
+  // 美术指导：把原资产的深色部件换成暖漆色，避免塑料感
+  obj.traverse((node) => {
+    if (!node.isMesh) return;
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    for (const mat of mats) {
+      if (!mat || !mat.color) continue;
+      const lum = 0.299 * mat.color.r + 0.587 * mat.color.g + 0.114 * mat.color.b;
+      // 金属件没有环境贴图会渲染成死黑，一并改成暖漆
+      if (lum < 0.12 || (mat.metalness || 0) > 0.5) {
+        mat.color.set('#7A3B2E');
+        mat.roughness = 0.58;
+        mat.metalness = 0.0;
+      }
+    }
+  });
+  ready = true;
+  window.__DBG = { loaded: true, kids: model.children.length, size: [size.x, size.y, size.z] };
+});
+window.__DBG = { loaded: false, kids: 0 };
+
+/* ---------- 弹簧与缓动 ---------- */
+function spring(frame, delay, fps) {
+  const t = (frame - delay) / fps;
+  if (t <= 0) return 0;
+  const damping = 13, mass = 0.7, stiffness = 140;
+  let x = 0, v = 0;
+  for (let i = 0; i < Math.round(t * 60); i += 1) {
+    const a = (-stiffness * (x - 1) - damping * v) / mass;
+    v += a / 60;
+    x += v / 60;
+  }
+  return x;
+}
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+
+/* ---------- 右下角源码面板：真源码，不是装饰 ---------- */
+let SRC_LINES = [];
+const SOURCE_FILE = '../../tools/genart/templates/rain.js';
+fetch(SOURCE_FILE).then((r) => r.text()).then((text) => {
+  const lines = text.split('\n');
+  const start = Math.max(0, lines.findIndex((l) => l.includes('export const DEFAULTS')));
+  SRC_LINES = lines.slice(start, start + 13);
+});
+
+/**
+ * 把高亮后的源码画成代码面板。
+ * @param {number} x Panel left edge.
+ * @param {number} y Panel top edge.
+ * @param {number} w Panel width.
+ * @param {number} alpha Panel opacity.
+ * @returns {void}
+ */
+function drawCodePanel(x, y, w, alpha) {
+  if (!SRC_LINES.length) return;
+  const lh = 26;
+  const h = SRC_LINES.length * lh + 56;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = '#E2DDD0';
+  ctx.lineWidth = 1;
+  const r = 10;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = '400 15px ' + MONO;
+  ctx.fillStyle = FAINT;
+  ctx.textAlign = 'left';
+  ctx.fillText('tools/genart/templates/rain.js', x + 22, y + 32);
+  ctx.fillStyle = ACCENT;
+  ctx.textAlign = 'right';
+  ctx.fillText('RUNNING', x + w - 22, y + 32);
+  ctx.textAlign = 'left';
+  const html = window.hljs.highlight(SRC_LINES.join('\n'), { language: 'javascript' }).value;
+  const doc = new DOMParser().parseFromString('<pre>' + html + '</pre>', 'text/html');
+  const rows = [[]];
+  const walk = (node, color) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3) {
+        const parts = child.textContent.split('\n');
+        parts.forEach((part, index) => {
+          if (index > 0) rows.push([]);
+          if (part) rows[rows.length - 1].push({ text: part, color: color });
+        });
+      } else if (child.nodeType === 1) {
+        const cls = child.className || '';
+        let tone = INK;
+        if (/keyword|built_in|literal|title\.function_/.test(cls)) tone = ACCENT;
+        else if (/string|regexp|template/.test(cls)) tone = INK2;
+        else if (/number/.test(cls)) tone = ACCENT;
+        else if (/comment|quote/.test(cls)) tone = FAINT;
+        walk(child, tone);
+      }
+    }
+  };
+  walk(doc.body, INK);
+  for (let i = 0; i < rows.length; i += 1) {
+    const ty = y + 66 + i * lh;
+    ctx.font = '400 14px ' + MONO;
+    ctx.fillStyle = FAINT;
+    ctx.textAlign = 'right';
+    ctx.fillText(String(i + 1), x + 44, ty);
+    ctx.textAlign = 'left';
+    let tx = x + 58;
+    ctx.font = '400 16px ' + MONO;
+    for (const part of rows[i]) {
+      ctx.fillStyle = part.color;
+      ctx.fillText(part.text, tx, ty);
+      tx += ctx.measureText(part.text).width;
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * 画一帧。
+ * @param {number} t 秒。
+ * @returns {void}
+ */
+function draw(t) {
+  const frame = Math.round(t * 30);
+  ctx.clearRect(0, 0, W, H);
+  /* 物体：慢转 + 镜头微推 */
+  model.rotation.y = -0.45 + t * 0.16;
+  model.rotation.x = 0.06;
+  model.position.y = 0.50 + Math.sin(t * 0.9) * 0.02;
+  camera.position.z = 3.15 - easeOut(t / 5) * 0.34;
+  camera.lookAt(0, 0.05, 0);
+  renderer.render(scene, camera);
+  ctx.drawImage(gl, 0, 0);
+
+
+  /* 顶部小标 */
+  ctx.save();
+  ctx.font = '400 22px ' + MONO;
+  ctx.fillStyle = FAINT;
+  ctx.textAlign = 'left';
+  ctx.fillText('FUNCTIONFORGE / VIDEO', 72, 116);
+  ctx.textAlign = 'right';
+  ctx.fillText('1 SKETCH · 1 CANVAS · 30 FPS · 0 元', W - 72, 116);
+  ctx.restore();
+
+  /* 副标 + 大标题：遮罩里升起 */
+  const lift = spring(frame, 6, 30);
+  const sub = spring(frame, 16, 30);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, H * 0.60, W, H * 0.24);
+  ctx.clip();
+  ctx.textAlign = 'center';
+  ctx.font = '300 46px ' + SERIF;
+  ctx.fillStyle = INK2;
+  ctx.globalAlpha = Math.min(1, sub);
+  ctx.fillText('画面是代码算出来的', W / 2, H * 0.655 + (1 - sub) * 26);
+  ctx.globalAlpha = 1;
+  ctx.font = '300 214px ' + SERIF;
+  ctx.fillStyle = INK;
+  ctx.fillText('函数锻造', W / 2, H * 0.775 + (1 - lift) * 90);
+  ctx.restore();
+
+  /* 结尾：真源码面板从右侧滑入 */
+  const panel = spring(frame, 108, 30);
+  if (panel > 0.01) {
+    const pw = 620;
+    const px = W - pw - 56 + (1 - panel) * pw;
+    drawCodePanel(px, H * 0.440, pw, Math.min(1, panel));
+  }
+
+  /* 底部落款 */
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = '400 24px ' + MONO;
+  ctx.fillStyle = FAINT;
+  ctx.fillText('github.com/SXQ0607/functionforge-video', W / 2, H - 84);
+  ctx.restore();
+}
+
+window.__setT = (t) => draw(t);
+window.__ready = true;
+draw(0);
+</script>
+</body>
+</html>
