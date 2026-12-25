@@ -136,6 +136,7 @@ export const CUES = [
   { at: 4.7, until: 7.4, text: '地形，是参数算出来的' },
   { at: 8.6, until: 11.2, text: '每一帧，都是算出来的' },
   { at: 12.4, until: 15.0, text: '不是剪出来的，是跑出来的' },
+  { at: 15.0, until: 17.2, text: '函数锻造，画面是代码算出来的' },
 ];
 
 /** Total fiction distance covered by the route, in kilometres. */

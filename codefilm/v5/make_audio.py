@@ -100,7 +100,26 @@ def main(argv=None) -> int:
     print("bed ->", wav, round(os.path.getsize(wav) / 1048576.0, 2), "MB")
 
     tmp = out + ".mux.mp4"
-    mux = [FF, "-y", "-i", video, "-i", wav, "-c:v", "copy",
+    mix_inputs = ["-i", wav]
+    voice = os.path.join(os.path.dirname(wav), "narration.wav")
+    voice_input = []
+    if os.path.exists(voice):
+        mix_inputs = ["-i", wav, "-i", voice]
+        voice_input = ["[0]volume=0.42[bed];[1]volume=1.25,highpass=f=90,"
+                       "lowpass=f=9000[vo];[bed][vo]amix=inputs=2:duration=first:"
+                       "normalize=0[mix]"]
+    else:
+        voice_input = ["[0]anull[mix]"]
+    tmp_wav = os.path.join(os.path.dirname(wav), "final.wav")
+    mix_cmd = [FF, "-y", "-loglevel", "error"] + mix_inputs + [
+        "-filter_complex", ";".join(voice_input), "-map", "[mix]",
+        "-ac", "2", "-ar", "48000", tmp_wav]
+    result = subprocess.run(mix_cmd, capture_output=True)
+    if result.returncode:
+        print(result.stderr.decode("utf-8", "replace")[-1200:])
+        return result.returncode
+
+    mux = [FF, "-y", "-i", video, "-i", tmp_wav, "-c:v", "copy",
            "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", tmp]
     result = subprocess.run(mux, capture_output=True)
     if result.returncode:

@@ -36,7 +36,7 @@
       "sfx": ["drone-rise"], "hooks": ["进度承诺", "说设一半"] },
     { "id": "s6", "name": "金字升起", "dur": 2.6, "intent": "用立体金字收住品牌",
       "art": { "sketch": "sandbox", "params": { "CAMERA_KEYS": "t14.6", "shadowMap.enabled": "true" } },
-      "captions": [],
+      "captions": ["函数锻造，画面是代码算出来的"],
       "sfx": ["bell"], "hooks": ["遮挡转场"] },
     { "id": "s7", "name": "定版落款", "dur": 0.8, "intent": "留下地址就收",
       "art": { "sketch": "sandbox", "params": { "preserveDrawingBuffer": "true" } },

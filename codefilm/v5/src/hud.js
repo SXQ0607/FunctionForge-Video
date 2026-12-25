@@ -238,6 +238,9 @@ export function createHud(size) {
     ctx.font = '400 20px ' + MONO;
     ctx.fillStyle = DIM + (0.7 * alpha) + ')';
     ctx.fillText('RENDER PIPELINE', W - 84, H - 232);
+    ctx.font = '400 16px ' + MONO;
+    ctx.fillStyle = DIM + (0.5 * alpha) + ')';
+    ctx.fillText('VOICE 本机合成 · 无版权素材', W - 84, H - 262);
     ctx.font = '500 40px ' + MONO;
     ctx.fillStyle = AMBER + (0.95 * alpha) + ')';
     const km = (TOTAL_KM * progress).toFixed(2);
@@ -286,12 +289,17 @@ export function createHud(size) {
    * @param {number} t Time in seconds.
    * @returns {void}
    */
-  function drawSubtitle(ctx, cue, t) {
-    const appear = smooth(t, cue.at, cue.at + 0.45);
-    const leave = 1 - smooth(t, cue.until - 0.4, cue.until);
+  function drawSubtitle(ctx, cue, t, words) {
+    const voiced = words && words.length ? words : null;
+    const start = voiced ? voiced[0].t : cue.at;
+    const finish = voiced ? voiced[words.length - 1].t + words[words.length - 1].span : cue.until;
+    const appear = smooth(t, start - 0.12, start + 0.22);
+    const leave = 1 - smooth(t, finish - 0.15, finish + 0.35);
     const alpha = appear * leave;
     if (alpha <= 0.01) return;
-    const revealed = Math.floor(range(t, cue.at, cue.at + 0.9) * cue.text.length * 1.6);
+    const revealed = voiced
+      ? cue.text.length
+      : Math.floor(range(t, cue.at, cue.at + 0.9) * cue.text.length * 1.6);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.textAlign = 'center';
@@ -301,7 +309,9 @@ export function createHud(size) {
     const y = H - 268;
     for (let i = 0; i < cue.text.length; i += 1) {
       const ch = cue.text[i];
-      const charAlpha = clamp01((revealed - i) / 2);
+      const charAlpha = voiced
+        ? clamp01((t - words[i].t) / 0.1)
+        : clamp01((revealed - i) / 2);
       ctx.globalAlpha = alpha * charAlpha;
       ctx.fillStyle = 'rgba(8,11,16,0.72)';
       ctx.fillText(ch, x + 2, y + 3);
@@ -455,7 +465,11 @@ export function createHud(size) {
     drawCounters(ctx, frame, progress, alpha);
     drawMarkers(ctx, markers);
     for (const cue of CUES) {
-      if (t >= cue.at && t <= cue.until) drawSubtitle(ctx, cue, t);
+      const words = state.narration && state.narration[cue.text];
+      const window = words
+        ? [words[0].t, words[words.length - 1].t + words[words.length - 1].span]
+        : [cue.at, cue.until];
+      if (t >= window[0] - 0.3 && t <= window[1] + 0.4) drawSubtitle(ctx, cue, t, words);
     }
     drawTitle(ctx, frame, t);
   }
