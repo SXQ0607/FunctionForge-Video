@@ -34,6 +34,59 @@ export const COLOR_TOKENS = {
       fill: '#DFE8F5',
     },
   },
+  dawn: {
+    ui: {
+      paper: '#F2E9DA',
+      art: '#FBF5EA',
+      ink: '#2B2118',
+      ink2: '#6E5B47',
+      faint: '#A08C74',
+      line: '#DED0BB',
+      accent: '#B4482F',
+      accent2: '#D98E5F',
+      soft: '#F0D9BE',
+      dark: '#3A2C20',
+    },
+    scene: {
+      ground: '#E7D9C2',
+      key: '#FFF4DE',
+      fill: '#DCE6F0',
+      sand: '#C9B18C',
+      stone: '#B8A78F',
+      wood: '#8A6642',
+      roof: '#9A4B36',
+      grass: '#6F7A52',
+      metal: '#9AA2A8',
+      water: '#7FA3B8',
+    },
+  },
+  studio: {
+    ui: {
+      void: '#12151A',
+      panel: '#1B2027',
+      ink: '#E4E9EF',
+      dim: '#8B95A1',
+      faint: '#5E6874',
+      line: '#333C46',
+      accent: '#5AB0D6',
+      accent2: '#8FD3F0',
+      soft: '#2E3A45',
+      dark: '#0C0F13',
+    },
+    scene: {
+      ground: '#3A4149',
+      key: '#F2F6FA',
+      fill: '#B9C7D4',
+      metal: '#8D98A5',
+      glass: '#5C6B78',
+      sand: '#6C7480',
+      stone: '#5A636E',
+      wood: '#6B5A48',
+      roof: '#4E5A66',
+      grass: '#57654F',
+      water: '#4E7A8C',
+    },
+  },
   night: {
     ui: {
       void: '#05080E',
@@ -54,14 +107,14 @@ export const COLOR_TOKENS = {
       goldDeep: '#8B5B1C',
     },
     scene: {
-      bed: '#4C4437',
+      bed: '#403A30',
       frame: '#3A2C20',
-      terraceLow: '#39424E',
-      terraceMid: '#46525F',
-      terraceRidge: '#566274',
-      terracePeak: '#6A7A8E',
-      terraceEast: '#4B5767',
-      terraceEastPeak: '#5D6B7C',
+      terraceLow: '#2F3843',
+      terraceMid: '#3B4653',
+      terraceRidge: '#485464',
+      terracePeak: '#57657A',
+      terraceEast: '#404B59',
+      terraceEastPeak: '#4E5A69',
       river: '#123049',
       road: '#2A2F37',
       bridge: '#3E434C',
@@ -85,6 +138,7 @@ export const COLOR_TOKENS = {
       floor: '#04060A',
       riverGlow: '#0B2334',
       fallback: '#7A8492',
+      tufts: '#2B4C3A',
     },
   },
 };
@@ -98,6 +152,12 @@ export const TYPE_TOKENS = {
     h: { serif: [30, 40, 54, 66, 168], mono: [11, 12, 13, 16] },
     v: { serif: [46, 214], mono: [13, 14, 15, 16, 22, 24] },
   },
+  dawn: {
+    v: { serif: [40, 176], mono: [16, 18, 20, 22, 24, 32, 40] },
+  },
+  studio: {
+    v: { serif: [40, 176], mono: [16, 18, 20, 22, 24, 32, 40] },
+  },
   night: {
     v: { serif: [40, 176], mono: [16, 18, 20, 22, 24, 32, 40] },
   },
@@ -109,7 +169,20 @@ export const TYPE_TOKENS = {
  */
 export const SPACE_TOKENS = {
   paper: { margin: 72, gutter: 24, rail: 40, bar: 3 },
+  dawn: { margin: 56, gutter: 28, rail: 54, bar: 3 },
+  studio: { margin: 60, gutter: 30, rail: 60, bar: 2 },
   night: { margin: 56, gutter: 28, rail: 54, bar: 3 },
+};
+
+/**
+ * Motion tokens: the name of the motion card each beat uses by default.
+ * @type {Record<string, Record<string, string>>}
+ */
+export const GRADE_TOKENS = {
+  paper: { saturate: 1.02, contrast: 1.04, brightness: 1.0, shadowTint: 0.06, highlightTint: 0.05, bloomStrength: 0.22, bloomThreshold: 0.78, aberration: 0 },
+  dawn: { saturate: 1.06, contrast: 1.03, brightness: 1.02, shadowTint: 0.04, highlightTint: 0.1, bloomStrength: 0.28, bloomThreshold: 0.72, aberration: 0 },
+  studio: { saturate: 0.98, contrast: 1.06, brightness: 1.0, shadowTint: 0.04, highlightTint: 0.03, bloomStrength: 0.24, bloomThreshold: 0.76, aberration: 0 },
+  night: { saturate: 1.12, contrast: 1.04, brightness: 1.0, shadowTint: 0.10, highlightTint: 0.08, bloomStrength: 0.38, bloomThreshold: 0.66, aberration: 0.1 },
 };
 
 /**
@@ -122,6 +195,20 @@ export const MOTION_TOKENS = {
     captionOut: 'exit-fade',
     titleIn: 'enter-mask',
     accent: 'emphasis-pulse',
+    transition: 'transition-wipe',
+  },
+  dawn: {
+    captionIn: 'enter-rise',
+    captionOut: 'exit-fade',
+    titleIn: 'enter-mask',
+    accent: 'emphasis-pulse',
+    transition: 'transition-wipe',
+  },
+  studio: {
+    captionIn: 'enter-slide',
+    captionOut: 'exit-drop',
+    titleIn: 'enter-mask',
+    accent: 'emphasis-glow',
     transition: 'transition-wipe',
   },
   night: {
@@ -195,6 +282,17 @@ export function motionToken(palette, name) {
  * @param {string} palette Palette name.
  * @returns {{group: string, name: string, value: string|number}[]} Flat token list.
  */
+/**
+ * Resolve the grade of a palette.
+ * @param {string} palette Palette name.
+ * @returns {object} Grade parameters.
+ */
+export function gradeToken(palette) {
+  const grade = GRADE_TOKENS[palette];
+  if (!grade) throw new Error('unknown palette: ' + palette);
+  return grade;
+}
+
 export function listTokens(palette) {
   const out = [];
   for (const [group, bucket] of Object.entries(COLOR_TOKENS[palette] || {})) {
@@ -207,5 +305,6 @@ export function listTokens(palette) {
   }
   for (const [name, value] of Object.entries(SPACE_TOKENS[palette] || {})) out.push({ group: 'space', name, value });
   for (const [name, value] of Object.entries(MOTION_TOKENS[palette] || {})) out.push({ group: 'motion', name, value });
+  for (const [name, value] of Object.entries(GRADE_TOKENS[palette] || {})) out.push({ group: 'grade', name, value });
   return out;
 }

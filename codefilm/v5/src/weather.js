@@ -162,7 +162,7 @@ export function createWeather(scene, lights) {
     lights.sweep.position.set(sweepX, 7.2, sweepZ + 1.6);
     lights.sweep.target.position.set(sweepX * 0.8, 0.1, sweepZ * 0.8);
     lights.sweep.target.updateMatrixWorld();
-    lights.sweep.intensity = 5.0 * envelope * (0.9 + 0.1 * Math.sin(t * 5.3));
+    lights.sweep.intensity = 2.3 * envelope * (0.9 + 0.1 * Math.sin(t * 5.3));
 
     haze.position.set(sweepX * 0.9, 2.6, sweepZ * 0.9);
     haze.material.opacity = 0.16 * envelope * (0.85 + 0.15 * Math.sin(t * 1.7));

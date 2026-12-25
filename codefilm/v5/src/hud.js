@@ -141,7 +141,7 @@ export function createHud(size) {
    * @param {number} alpha Opacity.
    * @returns {void}
    */
-  function drawTopBar(ctx, alpha) {
+  function drawTopBar(ctx, alpha, timecode, shot, shots) {
     ctx.save();
     ctx.font = '400 22px ' + MONO;
     ctx.textBaseline = 'alphabetic';
@@ -161,6 +161,38 @@ export function createHud(size) {
     ctx.moveTo(84, 186);
     ctx.lineTo(W - 84, 186);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * Draw the shot spine: one tick per shot down the left edge.
+   * @param {CanvasRenderingContext2D} ctx Target context.
+   * @param {number} alpha Opacity.
+   * @param {number} shot Current shot index.
+   * @param {number} shots Total shots.
+   * @returns {void}
+   */
+  function drawSpine(ctx, alpha, shot, shots) {
+    const x = 38;
+    const top = 250;
+    const bottom = H - 300;
+    ctx.save();
+    ctx.strokeStyle = DIM + (0.28 * alpha) + ')';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
+    ctx.stroke();
+    for (let i = 0; i < shots; i += 1) {
+      const y = top + ((bottom - top) * (i + 0.5)) / shots;
+      const active = i === shot - 1;
+      ctx.strokeStyle = (active ? AMBER : DIM) + ((active ? 0.9 : 0.35) * alpha) + ')';
+      ctx.lineWidth = active ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x - (active ? 9 : 5), y);
+      ctx.lineTo(x + (active ? 9 : 5), y);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -209,6 +241,15 @@ export function createHud(size) {
     ctx.beginPath();
     ctx.arc(headX, y, 5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,170,80,0.8)';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.restore();
+    ctx.font = '400 16px ' + MONO;
+    ctx.fillStyle = DIM + (0.7 * alpha) + ')';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(progress * 100) + '%', x1, y - 16);
     ctx.restore();
   }
 
@@ -307,6 +348,16 @@ export function createHud(size) {
     const total = ctx.measureText(cue.text).width;
     let x = W / 2 - total / 2;
     const y = H - 268;
+    const plate = ctx.createLinearGradient(W / 2 - total / 2 - 70, 0, W / 2 + total / 2 + 70, 0);
+    plate.addColorStop(0, 'rgba(6,9,15,0)');
+    plate.addColorStop(0.16, 'rgba(6,9,15,0.72)');
+    plate.addColorStop(0.84, 'rgba(6,9,15,0.72)');
+    plate.addColorStop(1, 'rgba(6,9,15,0)');
+    ctx.fillStyle = plate;
+    ctx.fillRect(W / 2 - total / 2 - 70, y - 46, total + 140, 64);
+    ctx.fillStyle = AMBER + (0.9 * alpha) + ')';
+    ctx.fillRect(W / 2 - total / 2 - 70, y - 40, 3, 44);
+
     for (let i = 0; i < cue.text.length; i += 1) {
       const ch = cue.text[i];
       const charAlpha = voiced
@@ -319,12 +370,12 @@ export function createHud(size) {
       ctx.fillText(ch, x, y);
       x += ctx.measureText(ch).width;
     }
-    ctx.globalAlpha = alpha * 0.5;
+    ctx.globalAlpha = alpha * 0.45;
     ctx.strokeStyle = AMBER + '0.6)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(W / 2 - total / 2, y + 22);
-    ctx.lineTo(W / 2 + total / 2, y + 22);
+    ctx.moveTo(W / 2 - total / 2, y + 26);
+    ctx.lineTo(W / 2 + total / 2, y + 26);
     ctx.stroke();
     ctx.restore();
   }
@@ -362,6 +413,22 @@ export function createHud(size) {
 
     ctx.save();
     ctx.globalAlpha = alpha;
+    const plate = ctx.createRadialGradient(W / 2, y + art.height / 2, 40, W / 2, y + art.height / 2, art.width * 0.78);
+    plate.addColorStop(0, 'rgba(4,6,11,0.82)');
+    plate.addColorStop(0.62, 'rgba(4,6,11,0.5)');
+    plate.addColorStop(1, 'rgba(4,6,11,0)');
+    ctx.fillStyle = plate;
+    ctx.fillRect(0, y - 70, W, art.height + 150);
+    ctx.textAlign = 'center';
+    ctx.font = '400 18px ' + MONO;
+    ctx.fillStyle = AMBER + '0.85)';
+    ctx.fillText('A CODE-DRIVEN SHORT FILM', W / 2, y - 26);
+    ctx.strokeStyle = AMBER + '0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 120, y - 12);
+    ctx.lineTo(W / 2 + 120, y - 12);
+    ctx.stroke();
     ctx.shadowColor = 'rgba(255,150,60,0.35)';
     ctx.shadowBlur = 46;
     ctx.drawImage(mask, x, y);
@@ -383,7 +450,7 @@ export function createHud(size) {
    * @param {number} strength Bloom strength.
    * @returns {void}
    */
-  function applyBloom(ctx, source, strength) {
+  function applyBloom(ctx, source, strength, threshold) {
     if (strength <= 0.001) return;
     bloomCtx.globalCompositeOperation = 'copy';
     bloomCtx.drawImage(source, 0, 0, bloomCanvas.width, bloomCanvas.height);
@@ -392,7 +459,8 @@ export function createHud(size) {
     const data = image.data;
     for (let i = 0; i < data.length; i += 4) {
       const luma = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
-      const keep = luma > 142 ? Math.min(1, (luma - 142) / 54) : 0;
+      const cut = threshold === undefined ? 142 : Math.round(threshold * 255);
+      const keep = luma > cut ? Math.min(1, (luma - cut) / 54) : 0;
       data[i] *= keep;
       data[i + 1] *= keep;
       data[i + 2] *= keep;
@@ -457,10 +525,16 @@ export function createHud(size) {
    * @returns {void}
    */
   function draw(ctx, state) {
-    const { t, frame, progress, markers } = state;
+    const { t, frame, progress, markers, shot, shots } = state;
     const alpha = smooth(t, 0.5, 2.0);
+    const seconds = Math.floor(t);
+    const frames = Math.floor((t - seconds) * 30);
+    const timecode = String(Math.floor(seconds / 60)).padStart(2, '0') + ':'
+      + String(seconds % 60).padStart(2, '0') + ':'
+      + String(frames).padStart(2, '0');
     drawFrame(ctx, alpha);
-    drawTopBar(ctx, alpha);
+    drawSpine(ctx, alpha, shot, shots);
+    drawTopBar(ctx, alpha, timecode, shot, shots);
     drawRail(ctx, progress, alpha);
     drawCounters(ctx, frame, progress, alpha);
     drawMarkers(ctx, markers);

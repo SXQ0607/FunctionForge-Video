@@ -19,7 +19,9 @@
 <canvas id="c" width="1080" height="1920" data-capture="1"></canvas>
 <script type="module">
 import * as THREE from 'three';
-import { FPS, DURATION, cameraAt, smooth, lerp } from './src/timeline.js';
+import { FPS, DURATION, PALETTE, CAMERA_KEYS, cameraAt, smooth, lerp } from './src/timeline.js';
+import { gradeToken } from '../../skills/code-frame-video/scripts/tokens.js';
+import { gradeFrame } from './src/look.js';
 import { buildSandTable, createLights, toWorld } from './src/scene.js';
 import { createRoute } from './src/route.js';
 import { createWeather } from './src/weather.js';
@@ -44,7 +46,7 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(1);
 renderer.setSize(W, H, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 0.94;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -87,6 +89,7 @@ const markers = manifest.markers.map((marker) => {
 });
 
 const hud = createHud({ width: W, height: H });
+const GRADE = gradeToken(PALETTE);
 
 /* ---------- 口播时间轴：本机合成的逐字时间戳 ---------- */
 const narration = await fetch('./assets/narration.json')
@@ -132,10 +135,10 @@ function drawFrame(t) {
   renderer.render(scene, camera);
 
   ctx.clearRect(0, 0, W, H);
-  ctx.drawImage(glCanvas, 0, 0);
+  gradeFrame(ctx, glCanvas, W, H, GRADE, { aberration: GRADE.aberration });
 
-  const bloomStrength = 0.34 + 0.3 * smooth(t, 3.4, 6.0) * (1 - 0.3 * smooth(t, 13.0, 15.0));
-  hud.applyBloom(ctx, glCanvas, bloomStrength);
+  const bloomStrength = GRADE.bloomStrength * (0.72 + 0.28 * smooth(t, 3.4, 6.0));
+  hud.applyBloom(ctx, glCanvas, bloomStrength, GRADE.bloomThreshold);
 
   const projected = markers.map((marker) => {
     const world = toWorld(marker.x, marker.y, marker.z, table.center);
@@ -152,7 +155,14 @@ function drawFrame(t) {
     };
   });
 
-  hud.draw(ctx, { t, frame, progress, markers: projected, narration });
+  let shot = 1;
+  for (let i = 0; i < CAMERA_KEYS.length; i += 1) {
+    if (t >= CAMERA_KEYS[i].t) shot = i + 1;
+  }
+  hud.draw(ctx, {
+    t, frame, progress, markers: projected, narration,
+    shot, shots: CAMERA_KEYS.length,
+  });
   hud.postOverlay(ctx, frame, t);
 }
 

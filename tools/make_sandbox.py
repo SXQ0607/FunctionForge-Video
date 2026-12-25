@@ -51,7 +51,7 @@ HOUSE_SIZE = {
     "house_c": [58.0, 42.0, 40.0],
     "hall": [96.0, 58.0, 34.0],
 }
-ROOF_HEIGHT = {"house_a": 21.0, "house_b": 18.0, "house_c": 26.0, "hall": 30.0}
+ROOF_HEIGHT = {"house_a": 27.0, "house_b": 23.0, "house_c": 33.0, "hall": 38.0}
 
 
 def superellipse(cx, cy, rx, ry, exponent, count, jitter, rng):
@@ -218,6 +218,69 @@ def build_objects():
              "rotate": [0, 0, rng.uniform(0, 360)]})
         tree_parts.append(oid)
     add({"id": "forest", "type": "union", "parts": tree_parts})
+
+    # --- scattered props: a real table is never empty --------------------
+    add({"id": "chip", "type": "box", "size": [7, 5, 4]})
+    chip_parts = []
+    attempts = 0
+    while len(chip_parts) < 150 and attempts < 9000:
+        attempts += 1
+        x = rng.uniform(24, TABLE_W - 24)
+        y = rng.uniform(24, TABLE_D - 24)
+        if not inside_superellipse(x, y, 450, 310, 424, 284, 3.4, 0.97):
+            continue
+        if distance_to_path(x, y, ROAD) < 26 or distance_to_path(x, y, RIVER) < 26:
+            continue
+        if math.hypot(x - VILLAGE_CENTER[0], y - VILLAGE_CENTER[1]) < 70:
+            continue
+        scale = rng.uniform(0.5, 1.7)
+        oid = "chip_at_%d" % len(chip_parts)
+        add({"id": oid, "type": "transform", "target": "chip",
+             "translate": [x, y, terrain_height(x, y) + 1.0],
+             "scale": [scale, scale * rng.uniform(0.7, 1.2), scale * rng.uniform(0.5, 1.0)],
+             "rotate": [rng.uniform(-12, 12), rng.uniform(-12, 12), rng.uniform(0, 360)]})
+        chip_parts.append(oid)
+    add({"id": "chips", "type": "union", "parts": chip_parts})
+
+    add({"id": "tuft", "type": "cone", "radius": 6.5, "radius_top": 0.0, "height": 16, "segments": 6})
+    tuft_parts = []
+    attempts = 0
+    while len(tuft_parts) < 90 and attempts < 9000:
+        attempts += 1
+        x = rng.uniform(30, TABLE_W - 30)
+        y = rng.uniform(30, TABLE_D - 30)
+        if not inside_superellipse(x, y, 450, 310, 424, 284, 3.4, 0.97):
+            continue
+        if distance_to_path(x, y, ROAD) < 30 or distance_to_path(x, y, RIVER) < 30:
+            continue
+        if math.hypot(x - VILLAGE_CENTER[0], y - VILLAGE_CENTER[1]) < 80:
+            continue
+        scale = rng.uniform(0.7, 1.5)
+        oid = "tuft_at_%d" % len(tuft_parts)
+        add({"id": oid, "type": "transform", "target": "tuft",
+             "translate": [x, y, terrain_height(x, y) + 0.4],
+             "scale": [scale, scale * rng.uniform(0.8, 1.6), scale],
+             "rotate": [0, 0, rng.uniform(0, 360)]})
+        tuft_parts.append(oid)
+    add({"id": "tufts", "type": "union", "parts": tuft_parts})
+
+    add({"id": "stake", "type": "cylinder", "radius": 1.3, "height": 34, "segments": 6})
+    stake_parts = []
+    for i in range(26):
+        angle = rng.uniform(0, math.tau)
+        radius = rng.uniform(180, 430)
+        x = 450 + math.cos(angle) * radius
+        y = 310 + math.sin(angle) * radius * 0.62
+        if not inside_superellipse(x, y, 450, 310, 424, 284, 3.4, 0.95):
+            continue
+        if distance_to_path(x, y, ROAD) < 24 or distance_to_path(x, y, RIVER) < 24:
+            continue
+        oid = "stake_at_%d" % i
+        add({"id": oid, "type": "transform", "target": "stake",
+             "translate": [x, y, terrain_height(x, y) + 0.5],
+             "rotate": [rng.uniform(-4, 4), rng.uniform(-4, 4), 0]})
+        stake_parts.append(oid)
+    add({"id": "stakes", "type": "union", "parts": stake_parts})
 
     # --- outposts on the ridge -----------------------------------------
     add({"id": "bunker", "type": "cylinder", "radius": 15, "height": 13, "segments": 12})

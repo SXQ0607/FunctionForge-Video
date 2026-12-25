@@ -10,6 +10,7 @@
  */
 
 import * as THREE from 'three';
+import { addPlanarUV, bakeContactShade, displaceSurface, makeSurface } from './look.js';
 
 /** Model millimetres per world unit. */
 export const MODEL_SCALE = 0.01;
@@ -19,17 +20,17 @@ export const MODEL_SCALE = 0.01;
  * @type {Record<string, object>}
  */
 export const MATERIALS = {
-  bed: { color: 0x4C4437, roughness: 0.97 },
+  bed: { color: 0x403A30, roughness: 0.97 },
   rim_0: { color: 0x3A2C20, roughness: 0.66 },
   rim_1: { color: 0x3A2C20, roughness: 0.66 },
   rim_2: { color: 0x3A2C20, roughness: 0.66 },
   rim_3: { color: 0x3A2C20, roughness: 0.66 },
-  terrace_low: { color: 0x39424E, roughness: 0.92 },
-  terrace_mid: { color: 0x46525F, roughness: 0.9 },
-  terrace_ridge: { color: 0x566274, roughness: 0.88 },
-  terrace_peak: { color: 0x6A7A8E, roughness: 0.86 },
-  terrace_east: { color: 0x4B5767, roughness: 0.9 },
-  terrace_east_peak: { color: 0x5D6B7C, roughness: 0.88 },
+  terrace_low: { color: 0x2F3843, roughness: 0.92 },
+  terrace_mid: { color: 0x3B4653, roughness: 0.9 },
+  terrace_ridge: { color: 0x485464, roughness: 0.88 },
+  terrace_peak: { color: 0x57657A, roughness: 0.86 },
+  terrace_east: { color: 0x404B59, roughness: 0.9 },
+  terrace_east_peak: { color: 0x4E5A69, roughness: 0.88 },
   river: { color: 0x123049, roughness: 0.12, metalness: 0.4, emissive: 0x0B2334, emissiveIntensity: 0.85 },
   road: { color: 0x2A2F37, roughness: 0.8 },
   bridge_deck: { color: 0x3E434C, roughness: 0.66 },
@@ -37,6 +38,9 @@ export const MATERIALS = {
   bridge_pier_1: { color: 0x3E434C, roughness: 0.66 },
   village: { color: 0xCDC1A4, roughness: 0.8 },
   village_roofs: { color: 0x5C3A2E, roughness: 0.74 },
+  chips: { color: 0x7A8492, roughness: 0.88 },
+  tufts: { color: 0x2B4C3A, roughness: 0.9 },
+  stakes: { color: 0x8A96A2, roughness: 0.6, metalness: 0.2 },
   forest: { color: 0x23402F, roughness: 0.9 },
   outposts: { color: 0x8A96A2, roughness: 0.55, metalness: 0.2 },
 };
@@ -79,12 +83,62 @@ function makeGeometry(part, cx, cz) {
 }
 
 /**
+ * Surface recipes per material family: albedo, grain and relief.
+ * @type {Record<string, object>}
+ */
+export const SURFACES = {
+  sand: { grain: 0.34, scale: 11, contrast: 3.4, floor: 0.58, span: 0.42, repeat: [9, 6] },
+  rock: { grain: 0.26, scale: 15, contrast: 4.2, floor: 0.55, span: 0.45, repeat: [5, 3.5] },
+  plaster: { grain: 0.16, scale: 18, contrast: 1.4, floor: 0.72, span: 0.28, repeat: [3, 3] },
+  roof: { grain: 0.24, scale: 22, contrast: 3.2, floor: 0.6, span: 0.4, repeat: [4, 4] },
+  wood: { grain: 0.3, scale: 9, contrast: 2.0, floor: 0.62, span: 0.38, repeat: [8, 1] },
+  water: { grain: 0.12, scale: 6, contrast: 1.1, floor: 0.8, span: 0.2, repeat: [6, 2] },
+  asphalt: { grain: 0.2, scale: 20, contrast: 1.6, floor: 0.66, span: 0.34, repeat: [8, 2] },
+  foliage: { grain: 0.26, scale: 16, contrast: 1.8, floor: 0.58, span: 0.42, repeat: [2, 2] },
+  metal: { grain: 0.1, scale: 10, contrast: 1.2, floor: 0.78, span: 0.22, repeat: [2, 2] },
+};
+
+/**
+ * Which surface each part uses, and how strongly it is shaded.
+ * @type {Record<string, {surface: string, repeat?: number[], ao?: number}>}
+ */
+export const PART_SURFACE = {
+  bed: { surface: 'sand', ao: 0, relief: 3.2 },
+  rim_0: { surface: 'wood' },
+  rim_1: { surface: 'wood' },
+  rim_2: { surface: 'wood' },
+  rim_3: { surface: 'wood' },
+  terrace_low: { surface: 'rock', ao: 0.5, relief: 9 },
+  terrace_mid: { surface: 'rock', ao: 0.5, relief: 6 },
+  terrace_ridge: { surface: 'rock', ao: 0.5, relief: 4 },
+  terrace_peak: { surface: 'rock', ao: 0.5, relief: 2.5 },
+  terrace_east: { surface: 'rock', ao: 0.5, relief: 6 },
+  terrace_east_peak: { surface: 'rock', ao: 0.5, relief: 3 },
+  river: { surface: 'water' },
+  road: { surface: 'asphalt' },
+  bridge_deck: { surface: 'metal' },
+  bridge_pier_0: { surface: 'metal' },
+  bridge_pier_1: { surface: 'metal' },
+  village: { surface: 'plaster', ao: 0.45 },
+  village_roofs: { surface: 'roof' },
+  forest: { surface: 'foliage' },
+  outposts: { surface: 'metal' },
+  chips: { surface: 'rock' },
+  tufts: { surface: 'foliage' },
+  stakes: { surface: 'metal' },
+};
+
+/**
  * Build the whole sand table.
  * @param {object} manifest Geometry manifest from objpack.
  * @returns {{group: THREE.Group, center: {x: number, z: number}, parts: object}} Table group.
  */
 export function buildSandTable(manifest) {
   const group = new THREE.Group();
+  const surfaces = {};
+  for (const [name, recipe] of Object.entries(SURFACES)) {
+    surfaces[name] = makeSurface(recipe);
+  }
   const bbox = manifest.bbox;
   const cx = (bbox[0] + bbox[3]) / 2;
   const cz = (bbox[1] + bbox[4]) / 2;
@@ -100,6 +154,24 @@ export function buildSandTable(manifest) {
       flatShading: false,
     });
     const geometry = makeGeometry(part, cx, cz);
+    const plan = PART_SURFACE[name];
+    if (plan && plan.relief) {
+      displaceSurface(geometry, plan.relief, name.startsWith('terrace_low') ? 150 : 90, 11 + name.length * 7);
+    }
+    if (plan) {
+      const surface = surfaces[plan.surface];
+      const [repeatU, repeatV] = plan.repeat || SURFACES[plan.surface].repeat;
+      addPlanarUV(geometry, repeatU, repeatV);
+      material.map = surface.map;
+      material.normalMap = surface.normalMap;
+      material.roughnessMap = surface.roughnessMap;
+      material.normalScale = new THREE.Vector2(1.15, 1.15);
+      if (plan.ao) {
+        bakeContactShade(geometry, 26, plan.ao);
+        material.vertexColors = true;
+      }
+      material.needsUpdate = true;
+    }
     const mesh = new THREE.Mesh(geometry, material);
     mesh.scale.setScalar(MODEL_SCALE);
     mesh.castShadow = name !== 'bed';
@@ -144,10 +216,10 @@ export function toWorld(x, y, z, center) {
  * @returns {object} Handles for animation.
  */
 export function createLights(scene) {
-  const hemi = new THREE.HemisphereLight(0x3E5F88, 0x0A0E16, 0.45);
+  const hemi = new THREE.HemisphereLight(0x3E5F88, 0x0A0E16, 0.55);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xFFD8A6, 2.6);
+  const key = new THREE.DirectionalLight(0xFFD8A6, 1.5);
   key.position.set(-5.5, 7.2, 4.0);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -169,7 +241,7 @@ export function createLights(scene) {
   rim.position.set(0.6, 2.4, -5.2);
   scene.add(rim);
 
-  const sweep = new THREE.SpotLight(0xFFE0B4, 0, 26, 0.42, 0.72, 1.1);
+  const sweep = new THREE.SpotLight(0xFFE0B4, 0, 26, 0.3, 0.88, 1.25);
   sweep.position.set(-4, 7, 2);
   scene.add(sweep);
   scene.add(sweep.target);
