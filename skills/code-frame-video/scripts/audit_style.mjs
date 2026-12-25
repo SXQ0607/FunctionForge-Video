@@ -1,17 +1,22 @@
-  /**
-   * @file Style linter for frame-by-frame code films.
-   *
-   * Checks a film source against the house style in style.js: the type scale,
-   * the palette, and the frame-purity rules that make a re-render reproducible.
-   *
-   * Usage: node scripts/audit_style.mjs <file.html|file.js> [...]
-   * Exit code 0 when the film conforms, 1 otherwise.
-   */
+/**
+ * @file Style linter for frame-by-frame code films.
+ *
+ * Checks a film source against the house style in style.js: the type scale of
+ * the palette and format it declares, the palette itself, and the frame-purity
+ * rules that make a re-render reproducible.
+ *
+ * A film declares its palette with a marker comment:
+ *   // style-palette: night
+ *   // style-format: v
+ *
+ * Usage: node scripts/audit_style.mjs [--palette=night] <file.html|file.js> [...]
+ * Exit code 0 when the film conforms, 1 otherwise.
+ */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COL, COL_ALLOWED, MOTION, TYPE } from './style.js';
+import { COLOR_LIMITS, COL_ALLOWED, PALETTES, SCENE_PALETTES, typeScale } from './style.js';
 
 const errors = [];
 const notes = [];
@@ -39,36 +44,77 @@ function note(file, line, message) {
 }
 
 /**
+ * Read the declared palette and format of a file.
+ * @param {string} text File content.
+ * @param {string} fallback Palette to use when the file declares none.
+ * @returns {{palette: string, format: string}} Declared style.
+ */
+function resolveStyle(text, fallback) {
+  const paletteMatch = /style-palette:\s*([a-z0-9_-]+)/i.exec(text);
+  const formatMatch = /style-format:\s*([a-z0-9_-]+)/i.exec(text);
+  let format = formatMatch ? formatMatch[1] : '';
+  if (!format) {
+    format = /1920/.test(text) && /1080/.test(text) ? 'v' : 'h';
+  }
+  return { palette: paletteMatch ? paletteMatch[1] : fallback, format };
+}
+
+/**
  * Audit one source file.
  * @param {string} file Absolute path of the file.
- * @returns {{sizes: number[], colors: string[]}} What the file uses.
+ * @param {string} fallbackPalette Palette used when the file declares none.
+ * @returns {{sizes: number[], colors: string[], palette: string}} What the file uses.
  */
-function audit(file) {
+function audit(file, fallbackPalette) {
   const text = fs.readFileSync(file, 'utf8');
   const name = path.basename(file);
   const lineAt = (index) => text.slice(0, index).split('\n').length;
-  const allowedSizes = new Set([...TYPE.serif, ...TYPE.mono]);
-  const allowedColors = new Set([...Object.values(COL), ...COL_ALLOWED].map((v) => v.toUpperCase()));
+  const { palette, format } = resolveStyle(text, fallbackPalette);
+  const scale = typeScale(palette, format);
+  const allowedSizes = new Set([...scale.serif, ...scale.mono]);
+  const paletteColors = Object.values(PALETTES[palette] || {});
+  const sceneColors = Object.values(SCENE_PALETTES[palette] || {});
+  const allowedColors = new Set(
+    [...paletteColors, ...sceneColors, ...COL_ALLOWED].map((value) => value.toUpperCase()),
+  );
+  const isSceneFile = /MeshStandardMaterial|MATERIALS|DirectionalLight|HemisphereLight|SpotLight|THREE\./.test(text);
+  const colorLimit = isSceneFile ? COLOR_LIMITS.scene : COLOR_LIMITS.overlay;
   const sizes = new Set();
   const colors = new Set();
 
   let match;
-  const sizeRe = /(\d+(?:\.\d+)?)px/g;
-  while ((match = sizeRe.exec(text)) !== null) {
-    const size = Number(match[1]);
-    sizes.add(size);
-    if (!allowedSizes.has(size)) {
-      fail(file, lineAt(match.index), '字号 ' + size + 'px 不在字号阶内（衬线 ' + TYPE.serif.join('/')
-        + '，等宽 ' + TYPE.mono.join('/') + '）');
+  // Type sizes only count on lines that talk about a font; blur(3px) is not one.
+  const lines = text.split('\n');
+  lines.forEach((line, index) => {
+    if (!/font/i.test(line)) return;
+    const sizeRe = /(\d+(?:\.\d+)?)px/g;
+    let hit;
+    while ((hit = sizeRe.exec(line)) !== null) {
+      const size = Number(hit[1]);
+      sizes.add(size);
+      if (!allowedSizes.has(size)) {
+        fail(file, index + 1, '字号 ' + size + 'px 不在字号阶内（'
+          + palette + '/' + format + '：衬线 ' + scale.serif.join('/')
+          + '，等宽 ' + scale.mono.join('/') + '）');
+      }
     }
-  }
+  });
 
   const colorRe = /#[0-9a-fA-F]{6}/g;
   while ((match = colorRe.exec(text)) !== null) {
     const color = match[0].toUpperCase();
     colors.add(color);
     if (!allowedColors.has(color)) {
-      fail(file, lineAt(match.index), '色值 ' + color + ' 不在色板内（纸/墨/砖红那一套）');
+      fail(file, lineAt(match.index), '色值 ' + color + ' 不在 ' + palette + ' 色板内');
+    }
+  }
+
+  const hexRe = /\b0x([0-9a-fA-F]{6})\b/g;
+  while ((match = hexRe.exec(text)) !== null) {
+    const color = ('#' + match[1]).toUpperCase();
+    colors.add(color);
+    if (!allowedColors.has(color)) {
+      fail(file, lineAt(match.index), '色值 ' + color + ' 不在 ' + palette + ' 色板内');
     }
   }
 
@@ -89,14 +135,14 @@ function audit(file) {
     }
   }
 
-  if (sizes.size > TYPE.serif.length + TYPE.mono.length) {
+  if (sizes.size > scale.serif.length + scale.mono.length) {
     fail(file, 1, '字号用了 ' + sizes.size + ' 种，风格散了');
   }
-  if (colors.size > 8) {
-    fail(file, 1, '色值用了 ' + colors.size + ' 种，超过 8 种就不是一套风格');
+  if (colors.size > colorLimit) {
+    fail(file, 1, '色值用了 ' + colors.size + ' 种，超过 ' + colorLimit + ' 种就不是一套风格');
   }
 
-  return { sizes: [...sizes].sort((a, b) => a - b), colors: [...colors].sort() };
+  return { sizes: [...sizes].sort((a, b) => a - b), colors: [...colors].sort(), palette };
 }
 
 /**
@@ -105,9 +151,18 @@ function audit(file) {
  */
 function main() {
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const files = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  let fallbackPalette = 'paper';
+  const files = [];
+  for (const arg of args) {
+    if (arg.startsWith('--palette=')) {
+      fallbackPalette = arg.slice('--palette='.length);
+      continue;
+    }
+    files.push(arg);
+  }
   if (files.length === 0) {
-    console.error('usage: node scripts/audit_style.mjs <file.html|file.js> [...]');
+    console.error('usage: node scripts/audit_style.mjs [--palette=night] <file.html|file.js> [...]');
     process.exitCode = 1;
     return;
   }
@@ -117,8 +172,8 @@ function main() {
       console.error('missing file: ' + file);
       continue;
     }
-    const result = audit(absolute);
-    console.log('--- ' + path.basename(absolute) + ' ---');
+    const result = audit(absolute, fallbackPalette);
+    console.log('--- ' + path.basename(absolute) + ' [' + result.palette + '] ---');
     console.log('  字号: ' + result.sizes.join(', ') + '   色值: ' + result.colors.length + ' 种');
   }
   notes.forEach((entry) => console.log('note  ' + entry));

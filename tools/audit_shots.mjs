@@ -1,17 +1,23 @@
-  /**
-   * @file Audit shot recipe cards against the rules and against the film page.
-   *
-   * A card is one shot: intent, camera, art parameters, captions, sound and the
-   * retention hooks it serves. The checker keeps the cards honest (one idea per
-   * shot, captions within the type budget, art parameters that exist) and keeps
-   * them in sync with the page that actually renders.
-   *
-   * Usage: node tools/audit_shots.mjs <cards.json> [film.html]
-   * Exit code 0 when the cards pass, 1 otherwise.
-   */
+/**
+ * @file Audit shot recipe cards against the rules and against the film page.
+ *
+ * A card is one shot: intent, camera, art parameters, captions, sound and the
+ * retention hooks it serves. The checker keeps the cards honest (one idea per
+ * shot, captions within the type budget, art parameters that exist) and keeps
+ * them in sync with the page that actually renders.
+ *
+ * Two kinds of film are supported:
+ *   - generative-art films, whose art layer is one of the genart sketches
+ *   - scene films, whose art layer is the sandbox scene, checked against the
+ *     film source so a card can never claim a parameter the code does not read
+ *
+ * Usage: node tools/audit_shots.mjs <cards.json> [film.html] [--palette=night]
+ * Exit code 0 when the cards pass, 1 otherwise.
+ */
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { COL_ALLOWED, PALETTES, SCENE_PALETTES } from '../skills/code-frame-video/scripts/style.js';
 
 /** The retention playbook our cards must tag against. */
 const HOOKS = [
@@ -34,9 +40,17 @@ const TEMPLATE_PARAMS = {
     'GLIDE', 'ARC', 'STAGGER', 'HEIGHT', 'SEED'],
 };
 
-/** Colours that may appear in art parameters. */
-const PALETTE = ['#EDEBE0', '#F8F6EF', '#24241C', '#6E6A5D', '#9B9687', '#D6D1C1',
-  '#B4492C', '#CF7C5C', '#E9CDB9', '#26241D'];
+/**
+ * Scene films name the knobs their source really reads. A card that lists a
+ * knob the code does not contain fails the check.
+ */
+const SCENE_PARAMS = [
+  'CAMERA_KEYS', 'CUES', 'CHAPTERS', 'uProgress', 'uTime', 'uGain',
+  'fog.density', 'snowMaterial.opacity', 'snowMaterial.size', 'farMaterial.opacity',
+  'toneMappingExposure', 'shadowMap.enabled', 'preserveDrawingBuffer', 'data-capture',
+  'applyBloom', 'drawTitle', 'postOverlay', 'MATERIALS', 'toWorld',
+  'createLights', 'createWeather', 'createRoute', 'buildSandTable',
+];
 
 /** Maximum characters per caption line, and per shot. */
 const LINE_MAX = 18;
@@ -56,38 +70,80 @@ function fail(where, message) {
 }
 
 /**
- * Pull the inline caption timeline out of a film page.
+ * Pull the inline caption timeline out of a film page or timeline module.
  * @param {string} file Absolute path of the page.
  * @returns {{t: number, s: string}[]} Parsed captions.
  */
 function readPageCaptions(file) {
   const text = fs.readFileSync(file, 'utf8');
-  const block = /const CAPS = \[([\s\S]*?)\];/.exec(text);
-  if (!block) {
-    return [];
-  }
   const captions = [];
-  const lineRe = /\{\s*t:\s*([0-9.]+),\s*s:\s*'([^']*)'\s*\}/g;
-  let match;
-  while ((match = lineRe.exec(block[1])) !== null) {
-    captions.push({ t: Number(match[1]), s: match[2] });
+  const capsBlock = /const CAPS = \[([\s\S]*?)\];/.exec(text);
+  if (capsBlock) {
+    const lineRe = /\{\s*t:\s*([0-9.]+),\s*s:\s*'([^']*)'\s*\}/g;
+    let match;
+    while ((match = lineRe.exec(capsBlock[1])) !== null) {
+      captions.push({ t: Number(match[1]), s: match[2] });
+    }
+  }
+  const cueBlock = /const CUES = \[([\s\S]*?)\];/.exec(text);
+  if (cueBlock) {
+    const cueRe = /\{\s*at:\s*([0-9.]+),[\s\S]*?text:\s*'([^']*)'\s*\}/g;
+    let match;
+    while ((match = cueRe.exec(cueBlock[1])) !== null) {
+      captions.push({ t: Number(match[1]), s: match[2] });
+    }
   }
   return captions;
+}
+
+/**
+ * Read the declared palette of a source file.
+ * @param {string} file Absolute path.
+ * @param {string} fallback Palette to use when the file declares none.
+ * @returns {string} Palette name.
+ */
+function paletteOf(file, fallback) {
+  if (!file || !fs.existsSync(file)) return fallback;
+  const text = fs.readFileSync(file, 'utf8');
+  const found = /style-palette:\s*([a-z0-9_-]+)/i.exec(text);
+  return found ? found[1] : fallback;
 }
 
 /**
  * Audit the cards.
  * @param {string} cardsFile Absolute path of the card file.
  * @param {string} [pageFile] Optional film page to cross-check.
+ * @param {string} [fallbackPalette] Palette used when the film declares none.
  * @returns {void}
  */
-function audit(cardsFile, pageFile) {
+function audit(cardsFile, pageFile, fallbackPalette) {
   const cards = JSON.parse(fs.readFileSync(cardsFile, 'utf8'));
   const shots = cards.shots || [];
   if (shots.length === 0) {
     fail('cards', 'no shots defined');
     return;
   }
+  const palette = paletteOf(pageFile, fallbackPalette);
+  const paletteColors = [
+    ...Object.values(PALETTES[palette] || {}),
+    ...Object.values(SCENE_PALETTES[palette] || {}),
+    ...COL_ALLOWED,
+  ].map((value) => value.toUpperCase());
+
+  let sourceText = '';
+  const sources = cards.source || [];
+  for (const relative of sources) {
+    const absolute = path.resolve(path.dirname(cardsFile), relative);
+    if (!fs.existsSync(absolute)) {
+      fail('cards', 'source file missing: ' + relative);
+      continue;
+    }
+    sourceText += fs.readFileSync(absolute, 'utf8');
+  }
+  if (!sourceText) {
+    notes.push('cards declare no source files, scene parameters are not cross-checked');
+  }
+
   let total = 0;
   const captionLines = [];
   const covered = new Set();
@@ -103,16 +159,21 @@ function audit(cardsFile, pageFile) {
       fail(at, 'intent longer than 20 characters (one idea per shot)');
     }
     if (shot.art) {
-      if (!SKETCHES.includes(shot.art.sketch)) {
-        fail(at, 'unknown sketch ' + shot.art.sketch);
+      const sketch = shot.art.sketch;
+      const isScene = sketch === 'sandbox';
+      if (!isScene && !SKETCHES.includes(sketch)) {
+        fail(at, 'unknown sketch ' + sketch);
       } else {
-        const allowed = TEMPLATE_PARAMS[shot.art.sketch] || [];
+        const allowed = isScene ? SCENE_PARAMS : (TEMPLATE_PARAMS[sketch] || []);
         for (const [key, value] of Object.entries(shot.art.params || {})) {
           if (!allowed.includes(key)) {
-            fail(at, 'art parameter ' + key + ' does not exist on ' + shot.art.sketch);
+            fail(at, 'art parameter ' + key + ' does not exist on ' + sketch);
           }
-          if (typeof value === 'string' && value.startsWith('#') && !PALETTE.includes(value.toUpperCase())) {
-            fail(at, 'colour ' + value + ' is outside the house palette');
+          if (isScene && sourceText && !sourceText.includes(key)) {
+            fail(at, 'art parameter ' + key + ' is not read by the film source');
+          }
+          if (typeof value === 'string' && value.startsWith('#') && !paletteColors.includes(value.toUpperCase())) {
+            fail(at, 'colour ' + value + ' is outside the ' + palette + ' palette');
           }
         }
       }
@@ -142,19 +203,23 @@ function audit(cardsFile, pageFile) {
   if (typeof cards.total === 'number' && Math.abs(total - cards.total) > 0.05) {
     fail('cards', 'shot durations sum to ' + total.toFixed(1) + 's but total is ' + cards.total + 's');
   }
-  if (pageFile && fs.existsSync(pageFile)) {
-    const page = readPageCaptions(pageFile);
+
+  const captionSource = cards.captionsSource
+    ? path.resolve(path.dirname(cardsFile), cards.captionsSource)
+    : (pageFile ? path.resolve(pageFile) : null);
+  if (captionSource && fs.existsSync(captionSource)) {
+    const page = readPageCaptions(captionSource);
     if (page.length !== captionLines.length) {
-      fail('drift', 'the page has ' + page.length + ' caption lines, the cards have ' + captionLines.length);
+      fail('drift', 'the film has ' + page.length + ' caption lines, the cards have ' + captionLines.length);
     } else {
       for (let i = 0; i < page.length; i += 1) {
         if (page[i].s !== captionLines[i]) {
-          fail('drift', 'caption ' + (i + 1) + ' differs: page has ' + page[i].s + ', card has ' + captionLines[i]);
+          fail('drift', 'caption ' + (i + 1) + ' differs: film has ' + page[i].s + ', card has ' + captionLines[i]);
         }
       }
     }
   } else {
-    notes.push('no film page given, cross-check skipped');
+    notes.push('no film source given, caption cross-check skipped');
   }
 }
 
@@ -163,14 +228,24 @@ function audit(cardsFile, pageFile) {
  * @returns {void}
  */
 function main() {
-  const cardsFile = process.argv[2];
-  const pageFile = process.argv[3];
+  const args = process.argv.slice(2);
+  let fallbackPalette = 'paper';
+  const files = [];
+  for (const arg of args) {
+    if (arg.startsWith('--palette=')) {
+      fallbackPalette = arg.slice('--palette='.length);
+      continue;
+    }
+    files.push(arg);
+  }
+  const cardsFile = files[0];
+  const pageFile = files[1];
   if (!cardsFile) {
-    console.error('usage: node tools/audit_shots.mjs <cards.json> [film.html]');
+    console.error('usage: node tools/audit_shots.mjs <cards.json> [film.html] [--palette=night]');
     process.exitCode = 1;
     return;
   }
-  audit(path.resolve(cardsFile), pageFile ? path.resolve(pageFile) : null);
+  audit(path.resolve(cardsFile), pageFile ? path.resolve(pageFile) : null, fallbackPalette);
   notes.forEach((entry) => console.log('note  ' + entry));
   failures.forEach((entry) => console.log('FAIL  ' + entry));
   console.log(failures.length === 0 ? '镜头配方卡：通过' : failures.length + ' 处问题');

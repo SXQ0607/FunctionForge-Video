@@ -35,8 +35,8 @@ functionforge-video/
 ├─ README.md                    本文件：宣言、架构、路线
 ├─ LICENSE                      MIT
 ├─ skills/code-frame-video/     技能包：风格常量 + 检查器 + 方法论 + 同类地图
-├─ codefilm/                    母本与样片源码：《主义》147 秒 / v2 舞台 / v3 三十秒样片
-├─ tools/                       逐帧渲染、生成艺术参数台、包体检
+├─ codefilm/                    母本与样片源码：《主义》147 秒 / v2 舞台 / v3 三十秒样片 / **v5 沙盘片**
+├─ tools/                       逐帧渲染、生成艺术参数台、建模打包、镜头卡与包体检
 └─ docs/                        生态地图与融合设计
 ```
 
@@ -63,9 +63,35 @@ functionforge-video/
 | 五 | 词级字幕对齐（faster-whisper）+ 声音设计 | ⬜ 待做 |
 | 六 | 封面生成器（satori / 白底衬线斜体）+ 一条命令出片 | ⬜ 待做 |
 | 七 | 开放模板格式（把 style.js + timeline 打包成 .motion 式的格式） | ⬜ 待做 |
+| 八 | **沙盘片 v5**：agentcad-K1 建模 + 辉光路线 + 体积光雪 + 纪录片 HUD + 立体金字 | ✅ 完成 |
+
+## v5 沙盘片：程序化视频的成片范式
+
+十八秒竖屏，一支**没有一帧是素材**的片子：
+
+```text
+tools/make_sandbox.py   137 个参数化零件 -> agentcad 实体文档
+  agentcad build        -> 每部件一个 OBJ（3400 个三角面）
+  tools/objpack.py      -> assets/sandbox.json（浏览器直读的扁平几何）
+  codefilm/v5/          three.js 沙盘 + Canvas2D 覆盖层（辉光路线 / 体积光雪 / HUD / 立体金字）
+  tools/genart/render.mjs  逐帧 540 张
+  codefilm/v5/make_audio.py  ffmpeg lavfi 合成音床 -> 混流
+```
+
+三道机器检查，不绿不出片：
+
+```powershell
+node skills/code-frame-video/scripts/audit_style.mjs --palette=night codefilm/v5/film_v5.html codefilm/v5/src/*.js
+node tools/audit_shots.mjs codefilm/v5/shots.json codefilm/v5/film_v5.html --palette=night
+python -m agentcad.cli validate codefilm/v5/sandbox.solid.json
+```
+
+风格系统因此扩成**多色板 + 多画幅**：`style.js` 里 paper（纸墨）与 night（夜戏）
+两套色板，各自带字号阶；影片用 `style-palette: night` / `style-format: v` 声明自己属于哪一套，
+检查器按声明核对，越界即失败。
 
 ## 协议
 
 MIT。随包的第三方件各带原许可：three.js(MIT)、highlight.js(BSD-3)、
-Noto Serif SC(OFL，附许可文本)。**不含任何 CC BY-NC 件**——
+Noto Serif SC（OFL-1.1，许可证见 noto-cjk 官方仓库）。**不含任何 CC BY-NC 件**——
 带货内容属商业，那类素材一律不进包。
