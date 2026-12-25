@@ -30,9 +30,9 @@ function run(command, args, cwd) {
  * @param {string} file Absolute path of the mp4.
  * @returns {object} Probe result.
  */
-export function probeMedia(file) {
+export function probeMedia(file, root) {
   const ffmpeg = findFfmpeg();
-  const info = { file, ok: false };
+  const info = { file: root ? path.relative(root, file) : file, ok: false };
   if (!fs.existsSync(file)) {
     info.error = 'file not found';
     return info;
@@ -123,8 +123,8 @@ export function buildReport(manifest, options) {
     checks.push(runChecker({ name: 'shots', command: process.execPath, args, cwd: root }));
   }
 
-  if (options.video) {
-    const probe = probeMedia(options.video);
+  if (options.video && fs.existsSync(options.video)) {
+    const probe = probeMedia(options.video, root);
     checks.push({
       name: 'media',
       status: probe.ok ? 'pass' : 'fail',
@@ -134,6 +134,13 @@ export function buildReport(manifest, options) {
           + (probe.blackSegments ? ' · ' + probe.blackSegments + ' black segments' : '')
         : probe.error,
       output: JSON.stringify(probe),
+    });
+  } else if (options.video) {
+    checks.push({
+      name: 'media',
+      status: 'skip',
+      detail: '还没有成片（' + path.relative(root, options.video) + '），先跑 ff build',
+      output: '',
     });
   }
 
@@ -146,6 +153,7 @@ export function buildReport(manifest, options) {
     fps: manifest.fps,
     duration: manifest.duration,
     status: failed.length ? 'fail' : 'pass',
+    skipped: checks.filter((check) => check.status === 'skip').length,
     checks,
     generatedAt: new Date().toISOString(),
   };
@@ -168,7 +176,8 @@ export function renderMarkdown(report) {
   lines.push('| 检查项 | 结果 | 说明 |');
   lines.push('|---|---|---|');
   for (const check of report.checks) {
-    lines.push('| ' + check.name + ' | ' + (check.status === 'pass' ? '✅' : '❌') + ' | '
+    const mark = check.status === 'pass' ? '✅' : (check.status === 'skip' ? '⏭️' : '❌');
+    lines.push('| ' + check.name + ' | ' + mark + ' | '
       + String(check.detail).replace(/\|/g, '/') + ' |');
   }
   lines.push('');

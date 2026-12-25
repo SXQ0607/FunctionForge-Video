@@ -213,7 +213,8 @@ export function check(options, manifest, manifestPath, root) {
   const written = writeReport(report, outDir);
   console.log('report -> ' + written.markdown);
   for (const entry of report.checks) {
-    console.log('  ' + (entry.status === 'pass' ? 'PASS' : 'FAIL') + '  ' + entry.name + '  ' + entry.detail);
+    const mark = entry.status === 'pass' ? 'PASS' : (entry.status === 'skip' ? 'SKIP' : 'FAIL');
+    console.log('  ' + mark + '  ' + entry.name + '  ' + entry.detail);
   }
   return report.status === 'pass' ? 0 : 1;
 }
