@@ -1,12 +1,20 @@
 /**
- * @file Shot list, easing helpers and camera keyframes for the v5 sand-table film.
- * Everything here is a pure function of time, so any frame can be re-rendered.
+ * @file Generated from sandbox-v5. Do not edit by hand.
+ *
+ * Source of truth: the film manifest. Regenerate with
+ *   node tools/manifest.mjs timeline <manifest.json> timeline.js
+ *
+ * @module sandbox-v5/timeline
  */
 
 /** Frames per second of the delivered film. */
 export const FPS = 30;
 /** Total length in seconds. */
 export const DURATION = 18;
+/** Palette this film belongs to. */
+export const PALETTE = 'night';
+/** Format this film belongs to. */
+export const FORMAT = 'v';
 
 /**
  * Clamp a number into the 0..1 range.
@@ -63,9 +71,9 @@ export const easeInOutCubic = (k) => {
 export const lerp = (a, b, k) => a + (b - a) * k;
 
 /**
- * Damped spring, used for HUD entrances.
- * @param {number} frame Current frame index.
- * @param {number} delay Frames to wait before the spring starts.
+ * Damped spring, for the cases where a card is not enough.
+ * @param {number} frame Frame index.
+ * @param {number} delay Frames to wait first.
  * @param {number} fps Frames per second.
  * @param {number} stiffness Spring constant.
  * @param {number} damping Damping constant.
@@ -88,13 +96,13 @@ export function spring(frame, delay, fps, stiffness = 150, damping = 14, mass = 
 
 /** Camera keyframes: position, look-at target and field of view. */
 export const CAMERA_KEYS = [
-  { t: 0.0, pos: [1.0, 13.5, 18.0], look: [0.0, -0.6, 0.4], fov: 40 },
+  { t: 0, pos: [1, 13.5, 18], look: [0, -0.6, 0.4], fov: 40 },
   { t: 3.4, pos: [-3.6, 10.5, 14.2], look: [-0.8, 0.2, 0.8], fov: 40 },
-  { t: 6.6, pos: [4.2, 8.0, 11.6], look: [1.6, 0.2, 1.6], fov: 42 },
-  { t: 9.2, pos: [6.6, 5.0, 8.4], look: [2.6, 0.5, 1.4], fov: 46 },
-  { t: 11.8, pos: [3.0, 9.4, 13.2], look: [1.0, -0.2, 1.0], fov: 42 },
-  { t: 14.6, pos: [-4.0, 12.0, 16.2], look: [-0.8, -0.8, 0.4], fov: 40 },
-  { t: 18.0, pos: [-1.0, 8.6, 12.6], look: [-0.2, -1.6, 0.6], fov: 40 },
+  { t: 6.6, pos: [4.2, 8, 11.6], look: [1.6, 0.2, 1.6], fov: 42 },
+  { t: 9.2, pos: [6.6, 5, 8.4], look: [2.6, 0.5, 1.4], fov: 46 },
+  { t: 11.8, pos: [3, 9.4, 13.2], look: [1, -0.2, 1], fov: 42 },
+  { t: 14.6, pos: [-4, 12, 16.2], look: [-0.8, -0.8, 0.4], fov: 40 },
+  { t: 18, pos: [-1, 8.6, 12.6], look: [-0.2, -1.6, 0.6], fov: 40 },
 ];
 
 /**
@@ -106,10 +114,7 @@ export function cameraAt(t) {
   const keys = CAMERA_KEYS;
   let index = 0;
   for (let i = 0; i < keys.length - 1; i += 1) {
-    if (t >= keys[i].t && t <= keys[i + 1].t) {
-      index = i;
-      break;
-    }
+    if (t >= keys[i].t && t <= keys[i + 1].t) { index = i; break; }
     if (t > keys[keys.length - 1].t) index = keys.length - 2;
   }
   const a = keys[index];
@@ -123,21 +128,10 @@ export function cameraAt(t) {
 }
 
 /** Chapter marks for the lower progress rail. */
-export const CHAPTERS = [
-  { at: 0.0, label: 'REVEAL' },
-  { at: 0.18, label: 'ROUTE' },
-  { at: 0.42, label: 'RENDER' },
-  { at: 0.66, label: 'SEQUENCE' },
-  { at: 0.82, label: 'SIGN OFF' },
-];
+export const CHAPTERS = [{ at: 0, label: 'REVEAL' }, { at: 0.18, label: 'ROUTE' }, { at: 0.42, label: 'RENDER' }, { at: 0.66, label: 'SEQUENCE' }, { at: 0.82, label: 'SIGN OFF' }];
 
 /** Subtitle cues. */
-export const CUES = [
-  { at: 4.7, until: 7.4, text: '地形，是参数算出来的' },
-  { at: 8.6, until: 11.2, text: '每一帧，都是算出来的' },
-  { at: 12.4, until: 15.0, text: '不是剪出来的，是跑出来的' },
-  { at: 15.0, until: 17.2, text: '函数锻造，画面是代码算出来的' },
-];
+export const CUES = [{ at: 4.7, until: 7.4, text: '地形，是参数算出来的' }, { at: 8.6, until: 11.2, text: '每一帧，都是算出来的' }, { at: 12.4, until: 15, text: '不是剪出来的，是跑出来的' }, { at: 15, until: 17.2, text: '函数锻造，画面是代码算出来的' }];
 
 /** Total fiction distance covered by the route, in kilometres. */
 export const TOTAL_KM = 12.8;

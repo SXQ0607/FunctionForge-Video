@@ -65,6 +65,26 @@ functionforge-video/
 | 七 | 开放模板格式（把 style.js + timeline 打包成 .motion 式的格式） | ⬜ 待做 |
 | 八 | **沙盘片 v5**：agentcad-K1 建模 + 辉光路线 + 体积光雪 + 纪录片 HUD + 立体金字 | ✅ 完成 |
 
+## 能力内核（一条命令）
+
+```powershell
+node tools/ff.mjs build --manifest codefilm/v5/film.manifest.json
+```
+
+校验 manifest → 生成时间轴 → 逐帧渲染 → 编码 → 合成口播与音乐床 → 出封面 →
+四道检查 → 写体检报告。**检查不通过，退出码非零，片子不许发。**
+
+| 能力 | 入口 |
+|---|---|
+| manifest（模板+参数+时间轴+镜头卡一份 JSON） | `tools/manifest.mjs` |
+| 设计 token（色板/字号阶/间距/动效，全有名字） | `skills/code-frame-video/scripts/tokens.js` |
+| 动效卡库（11 张，纯函数） | `skills/code-frame-video/scripts/motion.js` |
+| 体检报告（manifest/style/shots/media 四道） | `tools/report.mjs` |
+| 实时预览（拖时间轴逐帧，存盘即刷新） | `tools/preview_server.mjs` |
+| 能力测试（20 项，纯函数，无浏览器） | `tools/test_pipeline.mjs` |
+
+能力对照表与逐条借鉴证据见 `docs/capability.md` 与 `docs/adoption.md`。
+
 ## v5 沙盘片：程序化视频的成片范式
 
 十八秒竖屏，一支**没有一帧是素材**的片子：

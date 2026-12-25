@@ -1,10 +1,9 @@
 /**
  * @file The house style for frame-by-frame code films.
  *
- * One file holds every style decision: layout, palettes, type scales and
- * motion timing. A film declares the palette and the format it uses and then
- * never hard-codes a colour or a font size, so changing one line restyles
- * every film and the linter can check every film against the same rules.
+ * The data now lives in tokens.js, which is the single source of truth for
+ * colour, type, spacing and motion. This file keeps the names the rest of the
+ * toolchain already imports, and adds the token helpers on top.
  *
  * Two palettes ship today:
  *   - paper: light paper, ink, one brick-red accent. Editorial / explainer.
@@ -15,6 +14,13 @@
  *
  * @module code-frame-video/style
  */
+
+import {
+  COLOR_TOKENS, MOTION_TOKENS, SPACE_TOKENS, TYPE_TOKENS,
+  colorToken, listTokens, motionToken, spaceToken, typeScale,
+} from './tokens.js';
+
+export { colorToken, listTokens, motionToken, spaceToken, typeScale };
 
 /**
  * Layout of a 1920x1080 code film.
@@ -33,131 +39,41 @@ export const LAYOUT = {
   CAPY: 880,
 };
 
-/**
- * The paper palette. Paper, ink, and one brick-red accent. Nothing else.
- * @type {Record<string, string>}
- */
-export const COL = {
-  paper: '#EDEBE0',
-  art: '#F8F6EF',
-  ink: '#24241C',
-  ink2: '#6E6A5D',
-  faint: '#9B9687',
-  line: '#D6D1C1',
-  accent: '#B4492C',
-  accent2: '#CF7C5C',
-  soft: '#E9CDB9',
-  dark: '#26241D',
-};
-
-/**
- * The night palette. Deep blue-black room, cool ink, amber signal light.
- * @type {Record<string, string>}
- */
-export const COL_NIGHT = {
-  void: '#05080E',
-  panel: '#0B111B',
-  ink: '#CEDCEB',
-  dim: '#8EA2B8',
-  amber: '#FFB35C',
-  amber2: '#FF8A2B',
-  gold: '#F0C669',
-  line: '#2A3646',
-  fog: '#070B12',
-  goldCrest: '#FFF6D2',
-  goldHigh: '#F1C669',
-  goldMid: '#B4761F',
-  goldShadow: '#8A5412',
-  goldWarm: '#E5B757',
-  goldLight: '#F8DE9E',
-  goldDeep: '#8B5B1C',
-};
-
-/**
- * Terrain ramp for the night sand table: one colour per model part.
- * @type {Record<string, string>}
- */
-export const SCENE_NIGHT = {
-  bed: '#4C4437',
-  frame: '#3A2C20',
-  terraceLow: '#39424E',
-  terraceMid: '#46525F',
-  terraceRidge: '#566274',
-  terracePeak: '#6A7A8E',
-  terraceEast: '#4B5767',
-  terraceEastPeak: '#5D6B7C',
-  river: '#123049',
-  road: '#2A2F37',
-  bridge: '#3E434C',
-  village: '#CDC1A4',
-  roofs: '#5C3A2E',
-  forest: '#23402F',
-  outpost: '#8A96A2',
-  contour: '#FFC98A',
-  keyLight: '#FFD8A6',
-  fillLight: '#86A9D6',
-  rimLight: '#CFE6FF',
-  haze: '#FFD9A8',
-  snow: '#CFE2FF',
-  snowWarm: '#FFE0B8',
-  hemiSky: '#3E5F88',
-  hemiGround: '#0A0E16',
-  sweepLight: '#FFE0B4',
-  routeHot: '#FFF3D6',
-  routeWarm: '#FF7A22',
-  headSprite: '#FFE0B0',
-  floor: '#04060A',
-  riverGlow: '#0B2334',
-  fallback: '#7A8492',
-};
-
-/**
- * Light colours of the paper scene.
- * @type {Record<string, string>}
- */
-export const SCENE_PAPER = {
-  ground: '#D8D2C6',
-  key: '#FFF2DF',
-  fill: '#DFE8F5',
-};
+/** The paper interface palette. @type {Record<string, string>} */
+export const COL = COLOR_TOKENS.paper.ui;
+/** The night interface palette. @type {Record<string, string>} */
+export const COL_NIGHT = COLOR_TOKENS.night.ui;
+/** Light colours of the paper scene. @type {Record<string, string>} */
+export const SCENE_PAPER = COLOR_TOKENS.paper.scene;
+/** Terrain ramp of the night scene. @type {Record<string, string>} */
+export const SCENE_NIGHT = COLOR_TOKENS.night.scene;
 
 /**
  * Type scale. Serif for the voice, mono for the machine.
  * @type {{serif: number[], mono: number[]}}
  */
-export const TYPE = {
-  /** eyebrow / body / caption / big / hero */
-  serif: [30, 40, 54, 66, 168],
-  /** panel chrome / code / note / label */
-  mono: [11, 12, 13, 16],
+export const TYPE = TYPE_TOKENS.paper.h;
+
+/** Type scales keyed by palette and format. @type {Record<string, Record<string, object>>} */
+export const TYPES = TYPE_TOKENS;
+
+/** Palettes keyed by name. @type {Record<string, Record<string, string>>} */
+export const PALETTES = {
+  paper: { ...COLOR_TOKENS.paper.ui },
+  night: { ...COLOR_TOKENS.night.ui },
 };
 
-/**
- * Type scales keyed by palette and format.
- * h = 1920x1080 landscape, v = 1080x1920 vertical.
- * @type {Record<string, Record<string, {serif: number[], mono: number[]}>>}
- */
-export const TYPES = {
-  paper: {
-    h: { serif: [30, 40, 54, 66, 168], mono: [11, 12, 13, 16] },
-    v: { serif: [46, 214], mono: [13, 14, 15, 16, 22, 24] },
-  },
-  night: {
-    v: { serif: [40, 176], mono: [16, 18, 20, 22, 24, 32, 40] },
-  },
+/** Scene colour ramps keyed by palette. @type {Record<string, Record<string, string>>} */
+export const SCENE_PALETTES = {
+  paper: { ...COLOR_TOKENS.paper.scene },
+  night: { ...COLOR_TOKENS.night.scene },
 };
 
-/**
- * Palettes keyed by name.
- * @type {Record<string, Record<string, string>>}
- */
-export const PALETTES = { paper: COL, night: COL_NIGHT };
+/** Spacing tokens keyed by palette. @type {Record<string, Record<string, number>>} */
+export const SPACES = SPACE_TOKENS;
 
-/**
- * Scene colour ramps keyed by palette.
- * @type {Record<string, Record<string, string>>}
- */
-export const SCENE_PALETTES = { night: SCENE_NIGHT, paper: SCENE_PAPER };
+/** Motion tokens keyed by palette. @type {Record<string, Record<string, string>>} */
+export const MOTIONS = MOTION_TOKENS;
 
 /**
  * Motion timing, in frames at 30 fps.
@@ -194,14 +110,3 @@ export const COLOR_LIMITS = { overlay: 8, scene: 26 };
  * @type {string[]}
  */
 export const COL_ALLOWED = ['#FFFFFF', '#000000', '#12110D'];
-
-/**
- * Resolve the type scale of one palette and format.
- * @param {string} palette Palette name.
- * @param {string} format Format key, h or v.
- * @returns {{serif: number[], mono: number[]}} Type scale.
- */
-export function typeScale(palette, format) {
-  const byPalette = TYPES[palette] || TYPES.paper;
-  return byPalette[format] || byPalette.h || byPalette.v;
-}

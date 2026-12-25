@@ -1,0 +1,225 @@
+/**
+ * @file Tests for the capability core: tokens, motion cards, manifest, report.
+ *
+ * These are the pieces every film depends on, so they are tested without a
+ * browser and without a renderer: pure functions in, pure results out.
+ *
+ * Usage:
+ *   node tools/test_pipeline.mjs
+ */
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+
+const load = (relative) => import(pathToFileURL(path.join(root, relative)).href);
+const { COLOR_TOKENS, MOTION_TOKENS, TYPE_TOKENS, colorToken, listTokens, motionToken, typeScale } =
+  await load('skills/code-frame-video/scripts/tokens.js');
+const { EASINGS, MOTION_CARDS, ease, listMotionCards, motionAt, motionCard } =
+  await load('skills/code-frame-video/scripts/motion.js');
+const { validateManifest, renderTimelineModule, skeletonManifest, jsString } =
+  await load('tools/manifest.mjs');
+const { parseArgs, frameSize } = await load('tools/ff.mjs');
+
+const tests = [];
+const failures = [];
+
+/**
+ * Register one test.
+ * @param {string} name Test name.
+ * @param {() => void} fn Test body.
+ * @returns {void}
+ */
+function test(name, fn) {
+  tests.push({ name, fn });
+}
+
+/* ---------- tokens ---------- */
+
+test('every palette resolves a colour token', () => {
+  for (const palette of Object.keys(COLOR_TOKENS)) {
+    for (const group of Object.keys(COLOR_TOKENS[palette])) {
+      for (const name of Object.keys(COLOR_TOKENS[palette][group])) {
+        assert.match(colorToken(palette, group, name), /^#[0-9A-F]{6}$/i);
+      }
+    }
+  }
+});
+
+test('an unknown token throws instead of returning undefined', () => {
+  assert.throws(() => colorToken('night', 'ui', 'nope'));
+  assert.throws(() => typeScale('nope', 'v'));
+  assert.throws(() => motionToken('night', 'nope'));
+});
+
+test('a palette never repeats a colour inside one group', () => {
+  for (const palette of Object.keys(COLOR_TOKENS)) {
+    for (const group of Object.keys(COLOR_TOKENS[palette])) {
+      const values = Object.values(COLOR_TOKENS[palette][group]);
+      assert.equal(new Set(values).size, values.length, palette + '/' + group + ' has duplicates');
+    }
+  }
+});
+
+test('type scales exist for every palette and format', () => {
+  for (const palette of Object.keys(TYPE_TOKENS)) {
+    for (const format of Object.keys(TYPE_TOKENS[palette])) {
+      const scale = typeScale(palette, format);
+      assert.ok(scale.serif.length > 0);
+      assert.ok(scale.mono.length > 0);
+      assert.ok(scale.mono.length <= 8, 'a type scale with more than eight sizes is not a scale');
+    }
+  }
+});
+
+test('motion tokens point at motion cards that exist', () => {
+  for (const palette of Object.keys(MOTION_TOKENS)) {
+    for (const name of Object.keys(MOTION_TOKENS[palette])) {
+      const id = motionToken(palette, name);
+      assert.ok(MOTION_CARDS[id], palette + '/' + name + ' points at a missing card');
+    }
+  }
+});
+
+test('the token list covers every group', () => {
+  const tokens = listTokens('night');
+  const groups = new Set(tokens.map((token) => token.group.split(':')[0]));
+  for (const group of ['color', 'type', 'space', 'motion']) {
+    assert.ok(groups.has(group), 'missing token group ' + group);
+  }
+});
+
+/* ---------- motion ---------- */
+
+test('motion cards are pure functions of the frame', () => {
+  const first = motionAt('enter-rise', 7);
+  const second = motionAt('enter-rise', 7);
+  assert.deepEqual(first, second);
+});
+
+test('a motion card starts empty and ends settled', () => {
+  const start = motionAt('enter-fade', -3);
+  const end = motionAt('enter-fade', 999);
+  assert.equal(start.props.alpha, 0);
+  assert.equal(end.props.alpha, 1);
+});
+
+test('a motion card interpolates between its endpoints', () => {
+  const card = motionCard('enter-rise');
+  const mid = motionAt('enter-rise', card.dur / 2);
+  assert.ok(mid.props.y < card.props.y[0] && mid.props.y > card.props.y[1]);
+});
+
+test('easings stay inside 0..1 except the overshoot curves', () => {
+  for (const name of ['linear', 'outCubic', 'inCubic', 'inOutCubic', 'outQuint', 'outExpo']) {
+    assert.ok(ease(name, 0) >= 0 && ease(name, 1) <= 1.0001, name);
+    assert.ok(ease(name, -5) >= 0 && ease(name, 5) <= 1.0001, name);
+  }
+  assert.ok(Object.keys(EASINGS).length >= 8);
+});
+
+test('the motion library has cards for every kind', () => {
+  const kinds = new Set(listMotionCards().map((card) => card.kind));
+  for (const kind of ['entrance', 'exit', 'emphasis', 'transition', 'stagger']) {
+    assert.ok(kinds.has(kind), 'no motion card of kind ' + kind);
+  }
+});
+
+/* ---------- manifest ---------- */
+
+test('a skeleton manifest validates', () => {
+  const result = validateManifest(skeletonManifest());
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+});
+
+test('a manifest missing required fields is rejected', () => {
+  const manifest = skeletonManifest();
+  delete manifest.template;
+  const result = validateManifest(manifest);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some((error) => error.includes('template')));
+});
+
+test('cues and shot captions must agree', () => {
+  const manifest = skeletonManifest();
+  manifest.duration = 6;
+  manifest.timeline.cues = [{ at: 1, until: 2, text: '一句' }];
+  manifest.shots = [{
+    id: 's1', name: 'x', dur: 6, intent: 'a', art: { sketch: 'rain', params: {} },
+    captions: ['另一句'], sfx: [], hooks: [],
+  }];
+  const result = validateManifest(manifest);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some((error) => error.includes('differs')));
+});
+
+test('shot durations must add up to the film length', () => {
+  const manifest = skeletonManifest();
+  manifest.shots = [{
+    id: 's1', name: 'x', dur: 2, intent: 'a', art: { sketch: 'rain', params: {} },
+    captions: [], sfx: [], hooks: [],
+  }];
+  const result = validateManifest(manifest);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some((error) => error.includes('sum to')));
+});
+
+test('the generated timeline exports everything a film imports', () => {
+  const manifest = skeletonManifest();
+  manifest.timeline.cues = [{ at: 1, until: 2, text: '一句' }];
+  manifest.timeline.chapters = [{ at: 0, label: 'OPEN' }];
+  const source = renderTimelineModule(manifest);
+  for (const name of ['FPS', 'DURATION', 'clamp01', 'range', 'smooth', 'spring', 'lerp',
+    'cameraAt', 'CAMERA_KEYS', 'CHAPTERS', 'CUES', 'TOTAL_KM']) {
+    assert.ok(source.includes('export const ' + name) || source.includes('export function ' + name),
+      'generated timeline is missing ' + name);
+  }
+  assert.ok(source.includes("text: '一句'"));
+});
+
+test('string literals are escaped', () => {
+  assert.equal(jsString("it's"), "'it\\'s'");
+});
+
+/* ---------- cli ---------- */
+
+test('the cli parses flags', () => {
+  const options = parseArgs(['build', '--manifest', 'a.json', '--root', 'b', '--skip-audio']);
+  assert.equal(options.command, 'build');
+  assert.equal(options.manifest, 'a.json');
+  assert.equal(options.root, 'b');
+  assert.equal(options.skipAudio, true);
+});
+
+test('frame size follows the format', () => {
+  assert.deepEqual(frameSize('v'), { width: 1080, height: 1920 });
+  assert.deepEqual(frameSize('h'), { width: 1920, height: 1080 });
+});
+
+/* ---------- the shipped film ---------- */
+
+test('the shipped manifest validates against its own contract', () => {
+  const file = path.join(root, 'codefilm', 'v5', 'film.manifest.json');
+  if (!fs.existsSync(file)) return;
+  const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const result = validateManifest(manifest);
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+});
+
+/* ---------- run ---------- */
+
+for (const entry of tests) {
+  try {
+    entry.fn();
+    console.log('PASS  ' + entry.name);
+  } catch (error) {
+    failures.push(entry.name + ' :: ' + error.message);
+    console.log('FAIL  ' + entry.name + '  ' + error.message);
+  }
+}
+console.log('\n' + (tests.length - failures.length) + '/' + tests.length + ' 项通过');
+if (failures.length) process.exitCode = 1;

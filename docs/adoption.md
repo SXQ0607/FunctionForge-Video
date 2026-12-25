@@ -17,14 +17,14 @@
 | Vincentwei1021/video-shotcraft（28.8k★） | **124 张镜头配方卡** + 150 段动效预览 + 节拍同步 + 声音设计 | `codefilm/v3/shots.json`：一卡=一镜（id/意图/art 参数/字卡/音效/钩子）；`tools/audit_shots.mjs` 机器检查一镜一义、字卡≤两行、参数真实存在、钩子在 12 剪法内、卡片与页面不漂移 | ✅ 已落地 |
 | nexu-io/html-video（5.1k★） | 一支片子 = 模板 + 参数 + 时间轴；**可插拔渲染引擎**；21 模板；no per-render fees | 一支片子定成一份 manifest：模板 + 参数 + 时间轴一份 JSON，换题只换 JSON | ✅ 已落地（v5 是第一份完整 manifest：film_v5.html 模板 + sandbox.solid.json 参数 + timeline.js 时间轴 + shots.json 镜头卡） |
 | heygen-com/hyperframes（113k★，HeyGen 开源） | 写 HTML 渲 MP4，带 Studio，Claude Code/Codex 可用 | 借它的 HTML→MP4 骨架提速，但**保留可验证右栏**（他们没有） | ⬜ 评估中 |
-| dmtrKovalenko/fframes（7.7k★） | Rust，「快速迭代 + 实时预览」才是命门 | 我们先做「改参数秒级预览」的本地预览服务（页面已有虚拟时钟 `__setT`，加 watch 即可） | ⬜ 下一步 |
+| dmtrKovalenko/fframes（7.7k★） | Rust，「快速迭代 + 实时预览」才是命门 | 预览服务：页面虚拟时钟 + 拖时间轴逐帧 + 存盘自动刷新 | ✅ 已落地（`ff preview`） |
 | 0xS4N4TG/kinetograph（588★） | **不依赖浏览器**渲染（Node + Rust） | 提速的终极路线；先量我们自己的渲染耗时再决定要不要换 | ⬜ 评估中 |
 | doorlessai/explainer-video（6.1k★） | **132 个确定性模板**，100+ 照爆款频道风格，一句提示出 1080p MP4 | 把「风格」做成可枚举的配方：每种风格一份参数集 | ✅ 第一版已落地（style.js 从 1 套色板变 paper / night 两套 × 横竖两画幅，各带字号阶；影片用 style-palette / style-format 声明归属） |
 | doorlessai/stickman-video-director（13.6k★） | 火柴人分镜 + 20+ 风格 + 配音/字幕/音效 | 做一支我们自己的火柴人短片（自绘角色，不搬他们的资产） | ⬜ 待做 |
 | nateherkai/herk-edit-kit（3.8k★） | **406 张动效卡** + 剪切死气 + 故事规划 | 动效卡库；我们的参数台能承担其中一部分 | ⬜ 待做 |
-| kajisho5/ffmpeg-skill（18.7k★） | 给代理一台本地视频编辑器，**并让它检查自己的输出**；41 工具 + 机器可读契约 + MCP | 渲染完自动抽帧 → 跑检查器 → 出报告（我们已有一半：风格检查器 + 镜头卡检查器） | ⬜ 下一步 |
+| kajisho5/ffmpeg-skill（18.7k★） | 给代理一台本地视频编辑器，**并让它检查自己的输出**；41 工具 + 机器可读契约 + MCP | 渲染完自动跑四道检查 → 出报告 → 不通过就不许发 | ✅ 已落地（`ff check` + `reports/<id>/report.md`，红则退出码非零） |
 | iart-ai/motion-skills（3.7k★） | 56 技能 / 19 包，**一个技能一件事** | 我们的技能包继续按一件事一个技能拆 | ✅ 已是 |
-| OpenLabs-so/oa-design（137★）/ nexu-io/openmotion（20.8k★） | 设计语言做成代理技能：类型检查源码 + token + CLI；brand kit；300+ Motion.md 指南 | style.js 是雏形；下一步补「镜头配方」「风格配方」两份 token，并给工具补机器可读契约 | ⬜ 下一步 |
+| OpenLabs-so/oa-design（137★）/ nexu-io/openmotion（20.8k★） | 设计语言做成代理技能：类型检查源码 + token + CLI；brand kit；300+ Motion.md 指南 | 风格 token 化 + CLI + 机器可读契约 | ✅ 已落地（tokens.js 统一色板/字号/间距/动效，motion.js 11 张动效卡，`ff tokens/check` 走同一套 CLI） |
 | charmbracelet/vhs（21.7k★） | 终端录像机 | **我们缺的那半**：把真实命令输出录进画面（左下终端块） | ⬜ 待做（下一站） |
 | SYSTRAN/faster-whisper（27.8k★） | 词级时间戳 | 字幕逐字对齐 | ✅ 已落地（不下载模型：Windows 本机 TTS 逐句合成 → 实测每句时长 → 按标点加权插值出逐字时间戳；真人口播/长稿再接 faster-whisper） |
 | vercel/satori（14.3k★） | HTML/CSS → SVG | 封面生成器直接可用 | ✅ 已落地（用 Playwright 渲封面模板，零新依赖；codefilm/v5/cover.html 同样过风格检查器） |

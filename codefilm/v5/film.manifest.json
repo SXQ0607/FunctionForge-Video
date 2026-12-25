@@ -1,0 +1,355 @@
+{
+  "schema": "functionforge/film@1",
+  "id": "sandbox-v5",
+  "title": "函数锻造 · 沙盘",
+  "template": "codefilm/v5/film_v5.html",
+  "palette": "night",
+  "format": "v",
+  "fps": 30,
+  "duration": 18,
+  "timelineModule": "codefilm/v5/src/timeline.js",
+  "timeline": {
+    "totalKm": 12.8,
+    "camera": [
+      {
+        "t": 0,
+        "pos": [
+          1,
+          13.5,
+          18
+        ],
+        "look": [
+          0,
+          -0.6,
+          0.4
+        ],
+        "fov": 40
+      },
+      {
+        "t": 3.4,
+        "pos": [
+          -3.6,
+          10.5,
+          14.2
+        ],
+        "look": [
+          -0.8,
+          0.2,
+          0.8
+        ],
+        "fov": 40
+      },
+      {
+        "t": 6.6,
+        "pos": [
+          4.2,
+          8,
+          11.6
+        ],
+        "look": [
+          1.6,
+          0.2,
+          1.6
+        ],
+        "fov": 42
+      },
+      {
+        "t": 9.2,
+        "pos": [
+          6.6,
+          5,
+          8.4
+        ],
+        "look": [
+          2.6,
+          0.5,
+          1.4
+        ],
+        "fov": 46
+      },
+      {
+        "t": 11.8,
+        "pos": [
+          3,
+          9.4,
+          13.2
+        ],
+        "look": [
+          1,
+          -0.2,
+          1
+        ],
+        "fov": 42
+      },
+      {
+        "t": 14.6,
+        "pos": [
+          -4,
+          12,
+          16.2
+        ],
+        "look": [
+          -0.8,
+          -0.8,
+          0.4
+        ],
+        "fov": 40
+      },
+      {
+        "t": 18,
+        "pos": [
+          -1,
+          8.6,
+          12.6
+        ],
+        "look": [
+          -0.2,
+          -1.6,
+          0.6
+        ],
+        "fov": 40
+      }
+    ],
+    "cues": [
+      {
+        "at": 4.7,
+        "until": 7.4,
+        "text": "地形，是参数算出来的"
+      },
+      {
+        "at": 8.6,
+        "until": 11.2,
+        "text": "每一帧，都是算出来的"
+      },
+      {
+        "at": 12.4,
+        "until": 15,
+        "text": "不是剪出来的，是跑出来的"
+      },
+      {
+        "at": 15,
+        "until": 17.2,
+        "text": "函数锻造，画面是代码算出来的"
+      }
+    ],
+    "chapters": [
+      {
+        "at": 0,
+        "label": "REVEAL"
+      },
+      {
+        "at": 0.18,
+        "label": "ROUTE"
+      },
+      {
+        "at": 0.42,
+        "label": "RENDER"
+      },
+      {
+        "at": 0.66,
+        "label": "SEQUENCE"
+      },
+      {
+        "at": 0.82,
+        "label": "SIGN OFF"
+      }
+    ]
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "name": "显形",
+      "dur": 3.4,
+      "intent": "让沙盘从黑暗里浮出来",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "CAMERA_KEYS": "t0",
+          "fog.density": "0.062",
+          "uTime": "sweep"
+        }
+      },
+      "captions": [],
+      "sfx": [
+        "drone-in",
+        "wind-bed"
+      ],
+      "hooks": [
+        "首帧封面",
+        "声音先行"
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "路线初现",
+      "dur": 3.2,
+      "intent": "让辉光沿路推进",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "uProgress": "reveal",
+          "uTime": "pulse",
+          "uGain": "1.1"
+        }
+      },
+      "captions": [
+        "地形，是参数算出来的"
+      ],
+      "sfx": [
+        "chirp-route"
+      ],
+      "hooks": [
+        "动作切入",
+        "进度承诺"
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "俯冲村落",
+      "dur": 2.6,
+      "intent": "让观众看清村子结构",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "CAMERA_KEYS": "t6.6",
+          "snowMaterial.opacity": "storm"
+        }
+      },
+      "captions": [
+        "每一帧，都是算出来的"
+      ],
+      "sfx": [
+        "tick",
+        "wind-bed"
+      ],
+      "hooks": [
+        "动作切入",
+        "鼓点卡切"
+      ]
+    },
+    {
+      "id": "s4",
+      "name": "贴地推进",
+      "dur": 2.6,
+      "intent": "用标注把观众带到终点",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "uProgress": "1.0",
+          "farMaterial.opacity": "bokeh"
+        }
+      },
+      "captions": [],
+      "sfx": [
+        "wind-bed"
+      ],
+      "hooks": [
+        "定格标注"
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "拉起全景",
+      "dur": 2.8,
+      "intent": "把沙盘交还给观众",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "CAMERA_KEYS": "t11.8",
+          "toneMappingExposure": "1.06"
+        }
+      },
+      "captions": [
+        "不是剪出来的，是跑出来的"
+      ],
+      "sfx": [
+        "drone-rise"
+      ],
+      "hooks": [
+        "进度承诺",
+        "说设一半"
+      ]
+    },
+    {
+      "id": "s6",
+      "name": "金字升起",
+      "dur": 2.6,
+      "intent": "用立体金字收住品牌",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "CAMERA_KEYS": "t14.6",
+          "shadowMap.enabled": "true"
+        }
+      },
+      "captions": [
+        "函数锻造，画面是代码算出来的"
+      ],
+      "sfx": [
+        "bell"
+      ],
+      "hooks": [
+        "遮挡转场"
+      ]
+    },
+    {
+      "id": "s7",
+      "name": "定版落款",
+      "dur": 0.8,
+      "intent": "留下地址就收",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "preserveDrawingBuffer": "true"
+        }
+      },
+      "captions": [],
+      "sfx": [
+        "bed-out"
+      ],
+      "hooks": [
+        "删除气口"
+      ]
+    }
+  ],
+  "source": [
+    "film_v5.html",
+    "src/timeline.js",
+    "src/scene.js",
+    "src/route.js",
+    "src/weather.js",
+    "src/hud.js"
+  ],
+  "captionsSource": "src/timeline.js",
+  "sources": [
+    "codefilm/v5/film_v5.html",
+    "codefilm/v5/src/timeline.js",
+    "codefilm/v5/src/scene.js",
+    "codefilm/v5/src/hud.js",
+    "codefilm/v5/src/route.js",
+    "codefilm/v5/src/weather.js",
+    "codefilm/v5/cover.html"
+  ],
+  "audio": {
+    "voice": "codefilm/v5/make_narration.py",
+    "bed": "codefilm/v5/make_audio.py"
+  },
+  "cover": {
+    "template": "/codefilm/v5/cover.html",
+    "at": 2.4,
+    "title": "函数锻造",
+    "sub": "画面是代码算出来的",
+    "width": 1080,
+    "height": 1440
+  },
+  "output": {
+    "video": "codefilm/v5/函数锻造_沙盘_18秒.mp4",
+    "cover": "covers/函数锻造_沙盘_封面.png",
+    "frames": "shots/sandbox-v5_frames",
+    "reportDir": "reports/sandbox-v5"
+  },
+  "checks": [
+    "style",
+    "shots"
+  ]
+}

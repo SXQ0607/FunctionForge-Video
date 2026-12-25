@@ -70,7 +70,10 @@ function audit(file, fallbackPalette) {
   const name = path.basename(file);
   const lineAt = (index) => text.slice(0, index).split('\n').length;
   const { palette, format } = resolveStyle(text, fallbackPalette);
-  const scale = typeScale(palette, format);
+  if (!PALETTES[palette]) {
+    fail(file, 1, 'unknown palette "' + palette + '" (known: ' + Object.keys(PALETTES).join(', ') + ')');
+  }
+  const scale = typeScale(PALETTES[palette] ? palette : fallbackPalette, format);
   const allowedSizes = new Set([...scale.serif, ...scale.mono]);
   const paletteColors = Object.values(PALETTES[palette] || {});
   const sceneColors = Object.values(SCENE_PALETTES[palette] || {});
