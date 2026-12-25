@@ -83,7 +83,8 @@ node tools/ff.mjs build --manifest codefilm/v5/film.manifest.json
 | 实时预览（拖时间轴逐帧，存盘即刷新） | `tools/preview_server.mjs` |
 | 能力测试（20 项，纯函数，无浏览器） | `tools/test_pipeline.mjs` |
 
-能力对照表与逐条借鉴证据见 `docs/capability.md` 与 `docs/adoption.md`。
+能力清单见 `docs/capability.md`；性能与审美的对照数字（本机实测 vs 上游自述，
+含我们落后于谁）见 `docs/benchmark.md`；逐条借鉴证据见 `docs/adoption.md`。
 
 ## v5 沙盘片：程序化视频的成片范式
 

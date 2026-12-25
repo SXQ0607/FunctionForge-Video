@@ -1,6 +1,8 @@
-# 能力内核：一条命令出片，出片前自己查
+# 能力清单
 
-整理：2026-12-26 ｜ 零成本、零付费服务、零素材库存。
+日期：2026-12-26 ｜ 性能与审美的对照数字见 `docs/benchmark.md`（实测与上游自述分栏标注）。
+
+本文只写能力本身：每个能力做什么、怎么用、边界在哪。评分不在这里给。
 
 ## 一、一条命令
 
@@ -8,95 +10,76 @@
 node tools/ff.mjs build --manifest codefilm/v5/film.manifest.json
 ```
 
-这条命令按顺序做完：校验 manifest → 由 manifest 重新生成时间轴 → 逐帧渲染 →
-编码 → 合成口播与音乐床 → 出封面 → 跑四道检查 → 写体检报告。
-**任何一道检查不通过，进程退出码非零，片子不许发。**
+顺序：校验 manifest → 由 manifest 重新生成时间轴 → 逐帧渲染 → 编码 →
+合成口播与音乐床 → 出封面 → 跑四道检查 → 写体检报告。
+任何一道检查不通过，进程退出码非零。
 
-子命令：
+| 子命令 | 作用 | 实测耗时（18 s 成片） |
+|---|---|---|
+| `ff build` | 全流程出片并体检 | 约 1 分钟 |
+| `ff check` | 只跑体检 | 2.0 s |
+| `ff preview` | 实时预览（拖时间轴逐帧、存盘刷新） | — |
+| `ff cover` | 只出封面 | 2.4 s |
+| `ff init` | 新建 manifest 骨架 | — |
 
-| 命令 | 作用 |
-|---|---|
-| `ff build` | 全流程出片并体检 |
-| `ff check` | 只跑体检（片子已出） |
-| `ff preview` | 实时预览：拖时间轴看帧，改文件即刷新 |
-| `ff cover` | 只出封面 |
-| `ff init` | 新建一个 manifest 骨架 |
+## 二、manifest
 
-## 二、manifest：一份 JSON 定义一支片子
+一份 JSON 定义一支片子：模板、色板、画幅、帧率、时长、相机关键帧、字幕时间轴、
+镜头配方卡、输出路径。
 
-```json
-{
-  "schema": "functionforge/film@1",
-  "id": "sandbox-v5",
-  "template": "codefilm/v5/film_v5.html",
-  "palette": "night",
-  "format": "v",
-  "fps": 30,
-  "duration": 18,
-  "timeline": { "camera": [...], "cues": [...], "chapters": [...] },
-  "shots": [ { "id": "s1", "dur": 3.4, "intent": "...", "captions": [...] } ],
-  "output": { "video": "...", "cover": "...", "frames": "...", "reportDir": "..." }
-}
-```
+- 时间轴是**生成的**（`tools/manifest.mjs timeline`），字幕、画面、声音共用一份时间轴。
+- manifest 同时是镜头配方卡，检查器直接拿它当卡片源。
+- 校验器会拒：缺字段、色板不认识、字幕与卡片对不上、镜头时长和与总时长不符、
+  字幕超 18 字、意图超 20 字、镜头缺必填字段。
 
-- 时间轴是**生成的**（`node tools/manifest.mjs timeline <manifest> <out.js>`），
-  所以字幕、画面、声音共用一份时间轴，不会各说各话。
-- manifest 同时是**镜头配方卡**：检查器直接拿它当卡片源，卡上写的参数
-  必须在源码里真实存在（`SCENE_PARAMS` + 源码防漂移）。
-- 校验器会拒绝：缺字段、色板不认识、字幕与卡片对不上、镜头时长和与总时长不符、
-  字幕超出 18 字。
-
-## 三、token：风格是数据，不是习惯
+## 三、设计 token
 
 ```js
-import { colorToken, typeScale, motionToken } from './tokens.js';
 colorToken('night', 'ui', 'amber');   // '#FFB35C'
 typeScale('night', 'v').mono;          // [16,18,20,22,24,32,40]
 motionToken('night', 'captionIn');     // 'enter-fade'
+spaceToken('night', 'margin');         // 56
 ```
 
-- 两套色板（paper 纸墨 / night 夜戏）× 横竖两画幅，各带字号阶
-- 颜色、字号、间距、动效全部有名字；片子只许引用，不许写字面值
-- 检查器逐文件核对：越界的色值/字号直接判失败
-- 动效卡库 11 张（进场/出场/强调/转场/错位），纯函数、帧的纯函数
+- 两套色板（paper / night）× 横竖两画幅，各带字号阶、间距阶、动效 token
+- 颜色 token 共 60 个（含地形色阶）
+- 片子只许引用，不许写字面色值；越界由 linter 判失败
+- 未知 token 抛错，不返回 undefined
 
-## 四、动效卡：和借鉴对象比，我们多了"可复算"
+## 四、动效卡
+
+11 张卡（进场 / 出场 / 强调 / 转场 / 错位），是数据不是代码：
 
 ```js
-import { motionAt } from './motion.js';
 motionAt('enter-rise', 7);  // { progress, props: { y, alpha } }
 ```
 
-卡片是数据，不是代码：改一张卡，所有用它的片子同时变。
-借鉴对象里的动效多半是写死在组件里的，改一次要翻十个文件。
+纯函数、帧的纯函数：同一帧永远同一个值。
 
-## 五、体检报告：渲完自己查
-
-```powershell
-node tools/ff.mjs check --manifest codefilm/v5/film.manifest.json
-# reports/sandbox-v5/report.json + report.md
-```
+## 五、体检报告
 
 | 检查 | 内容 |
 |---|---|
 | manifest | 契约、时长和、字幕与卡片一致性 |
-| style | 色板、字号阶、逐帧纪律（无 Math.random / 无墙钟 / 无 CSS 动画） |
-| shots | 一镜一义、字卡≤两行、参数真实存在、钩子在 12 剪法内、与源码不漂移 |
+| style | 色板、字号阶、逐帧纪律（禁未播种随机 / 墙钟 / CSS 动画） |
+| shots | 一镜一义、字卡≤两行、参数在源码里真实存在、钩子在 12 剪法内、与源码不漂移 |
 | media | 分辨率、时长、音轨、响度（mean/max dB）、黑帧段 |
 
-## 六、实时预览：改参数秒级看到
+阻断式规则合计 40 条（风格 9 + 镜头卡 16 + manifest 契约 15），另有 11 项媒体探测。
+报告写到 `reports/<id>/report.md` 与 `report.json`。
+
+## 六、实时预览
 
 ```powershell
 node tools/ff.mjs preview --manifest codefilm/v5/film.manifest.json
 # http://127.0.0.1:5173/__preview
 ```
 
-拖时间轴 = 逐帧预览（调用页面自己的虚拟时钟，和渲染器同一条路径）；
-改文件即自动刷新。
+拖时间轴＝逐帧预览（调用页面自己的虚拟时钟，与渲染器同一条路径）；改文件自动刷新。
 
 ## 七、零成本闭环
 
-| 环节 | 用什么 | 成本 |
+| 环节 | 工具 | 成本 |
 |---|---|---|
 | 建模 | agentcad-K1（自家，纯标准库） | 0 |
 | 画面 | three.js + Canvas2D，本机 Chromium | 0 |
@@ -104,21 +87,22 @@ node tools/ff.mjs preview --manifest codefilm/v5/film.manifest.json
 | 音乐床 | ffmpeg lavfi 合成 | 0 |
 | 封面 | 本机 Playwright 渲模板 | 0 |
 | 字幕对齐 | TTS 实测时长 + 标点加权插值 | 0 |
-| 检查 | 本机 node 检查器 | 0 |
+| 体检 | 本机 node 检查器 | 0 |
 
-## 八、能力对照：集合百家之长
+## 八、边界与落后项
 
-| 能力 | html-video | hyperframes | explainer-video | shotcraft | ffmpeg-skill | vhs | openmotion | **我们** |
-|---|---|---|---|---|---|---|---|---|
-| 一份 manifest 定义片子 | ✅ | 部分 | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ 模板+参数+时间轴+镜头卡一份 JSON，带契约校验 |
-| 风格 token 化 + 机器检查 | ❌ | ❌ | 模板多但无检查 | ❌ | ❌ | ❌ | ✅ | ✅ 两套色板×两画幅 + token 解析器 + linter |
-| 出片前自检报告 | ❌ | ❌ | ❌ | 卡片检查 | ✅ | ❌ | ❌ | ✅ 一份报告四道检查，红则退出码非零 |
-| 逐字级字幕对齐 | ✅ | 部分 | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ 本机实测时长插值，**不下模型** |
-| 零成本本地闭环 | 部分 | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ 画面+建模+配音+音乐+封面+检查全本机 |
-| 真实源码/真实命令可核对 | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ 右栏与终端块都是真文件 |
-| 改参数秒级预览 | ❌ | ✅ Studio | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ 拖时间轴即逐帧，存盘即刷新 |
-| 封面也是模板 | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ 同一色板字号阶，同样过检查器 |
-| 动效可复用 | ❌ | ❌ | ❌ | ✅ 卡片 | ❌ | ❌ | ✅ | ✅ 动效卡是数据，改一张全片生效 |
+按 `docs/benchmark.md` 的口径，以下几项我们**落后**：
 
-**我们的位置**：不是又一个"能出片"的库，而是把别人分散的能力合成一条**可检查的产线**——
-manifest 统一描述、token 统一风格、卡片统一镜头、检查器统一验收、报告统一交代。
+1. **渲染速度**：相对 zerochrome 的 Rust 引擎（自述 150 fps 纯渲染）与 fframes
+   （自述 30× 于 Remotion）我们差约一个数量级；与 Remotion 基线同量级、比它快约 3.6×。
+2. **冷启动**：浏览器引擎 1.7 s（热）/ 5.3 s（冷），对方 Rust 引擎单帧冷启自述 47.83 ms。
+3. **风格广度**：2 套色板 × 2 画幅 + 11 张动效卡 + 3 张生成艺术模板；
+   explainer-video 是 132 个模板、100+ 频道风格。
+4. **单帧画质上限**：WebGL 光栅 + Canvas2D，无全局光照、无路径追踪、无贴图管线；
+   达不到 Blender 级参考片的画质。
+5. **美术指导**：我们目前是一套手调夜戏配色，缺少成规模的人工风格配方。
+6. **终端本体**：真实命令输出进画面这一层还没做（vhs 那一半）。
+7. **无浏览器渲染**：kinetograph 那种不依赖浏览器的路径还没评估。
+
+这些差距不靠检查器能补：3–5 需要渲染技术栈与大量人工配方，1–2 需要换渲染后端，
+6–7 是功能缺口。
