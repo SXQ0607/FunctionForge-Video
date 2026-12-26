@@ -1,0 +1,180 @@
+{
+  "schema": "functionforge/film@2",
+  "id": "dawn-table",
+  "title": "函数锻造 · 晨光沙盘",
+  "engine": "engine/player.html",
+  "palette": "dawn",
+  "format": "v",
+  "fps": 30,
+  "duration": 10,
+  "exposure": 1.02,
+  "fog": [
+    0.03,
+    0.012,
+    0.1,
+    2.4
+  ],
+  "route": {
+    "reveal": [
+      1.6,
+      6.4
+    ]
+  },
+  "timeline": {
+    "totalKm": 6.4,
+    "title": "晨光",
+    "brand": "FUNCTIONFORGE-VIDEO",
+    "camera": [
+      {
+        "t": 0,
+        "pos": [
+          -2.4,
+          7.2,
+          13.2
+        ],
+        "look": [
+          -0.6,
+          0.2,
+          0.4
+        ],
+        "fov": 40
+      },
+      {
+        "t": 5,
+        "pos": [
+          2.6,
+          4.2,
+          9.6
+        ],
+        "look": [
+          1.2,
+          0.3,
+          1.4
+        ],
+        "fov": 42
+      },
+      {
+        "t": 10,
+        "pos": [
+          -1,
+          6,
+          11.4
+        ],
+        "look": [
+          -0.2,
+          0.4,
+          0.6
+        ],
+        "fov": 40
+      }
+    ],
+    "chapters": [
+      {
+        "at": 0,
+        "label": "DAWN"
+      },
+      {
+        "at": 0.4,
+        "label": "ROUTE"
+      },
+      {
+        "at": 0.72,
+        "label": "TITLE"
+      }
+    ],
+    "cues": [
+      {
+        "at": 1.8,
+        "until": 4.2,
+        "text": "同一套引擎，换一份 manifest"
+      },
+      {
+        "at": 6.6,
+        "until": 9.2,
+        "text": "片子是数据，不是代码"
+      }
+    ]
+  },
+  "layers": [
+    {
+      "type": "sandbox3d",
+      "params": {}
+    },
+    {
+      "type": "grade",
+      "params": {}
+    },
+    {
+      "type": "hud",
+      "params": {}
+    }
+  ],
+  "assets": {
+    "geometry": "codefilm/v5/assets/sandbox.json",
+    "route": "codefilm/v5/assets/route.json"
+  },
+  "shots": [
+    {
+      "id": "d1",
+      "name": "晨光显形",
+      "dur": 5,
+      "intent": "同一引擎换色板换机位",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "CAMERA_KEYS": "dawn"
+        }
+      },
+      "captions": [
+        "同一套引擎，换一份 manifest"
+      ],
+      "sfx": [],
+      "hooks": [
+        "首帧封面",
+        "动作切入"
+      ]
+    },
+    {
+      "id": "d2",
+      "name": "落款",
+      "dur": 5,
+      "intent": "片子是数据不是代码",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "CAMERA_KEYS": "dawn"
+        }
+      },
+      "captions": [
+        "片子是数据，不是代码"
+      ],
+      "sfx": [],
+      "hooks": [
+        "进度承诺",
+        "说设一半"
+      ]
+    }
+  ],
+  "source": [
+    "../../engine/player.js",
+    "../../engine/layers.js",
+    "../../engine/modules/scene.js",
+    "film.manifest.json"
+  ],
+  "captionsSource": "film.manifest.json",
+  "sources": [
+    "engine/player.js",
+    "engine/layers.js",
+    "engine/modules/scene.js"
+  ],
+  "output": {
+    "video": "codefilm/dawn/函数锻造_晨光_10秒.mp4",
+    "cover": "covers/函数锻造_晨光_封面.png",
+    "frames": "shots/dawn-table_frames",
+    "reportDir": "reports/dawn-table"
+  },
+  "checks": [
+    "style",
+    "shots"
+  ]
+}

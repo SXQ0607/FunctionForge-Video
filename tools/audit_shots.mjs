@@ -76,6 +76,15 @@ function fail(where, message) {
  */
 function readPageCaptions(file) {
   const text = fs.readFileSync(file, 'utf8');
+  if (file.endsWith('.json')) {
+    try {
+      const manifest = JSON.parse(text);
+      const cues = (manifest.timeline && manifest.timeline.cues) || [];
+      return cues.map((cue) => ({ t: cue.at, s: cue.text }));
+    } catch (error) {
+      return [];
+    }
+  }
   const captions = [];
   const capsBlock = /const CAPS = \[([\s\S]*?)\];/.exec(text);
   if (capsBlock) {

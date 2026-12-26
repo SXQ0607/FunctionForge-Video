@@ -109,6 +109,11 @@ export function build(options) {
     writeTimeline(manifestPath, path.resolve(root, manifest.timelineModule));
     console.log('timeline -> ' + manifest.timelineModule);
   }
+  const engine = manifest.engine || manifest.template;
+  if (!engine) {
+    console.log('manifest needs an engine page');
+    return 1;
+  }
 
   const size = frameSize(manifest.format);
   const frames = manifest.output.frames
@@ -120,7 +125,7 @@ export function build(options) {
   const renderCode = run(process.execPath, [
     path.join(root, 'tools', 'genart', 'render.mjs'),
     '--root', root,
-    '--page', '/' + manifest.template.replace(/\\/g, '/'),
+    '--page', '/' + engine.replace(/\\/g, '/'),
     '--out', frames,
     '--frames', String(frameCount),
     '--fps', String(manifest.fps),
@@ -206,7 +211,8 @@ export function check(options, manifest, manifestPath, root) {
   const file = manifestPath || path.resolve(projectRoot, options.manifest);
   const film = manifest || loadManifest(file).manifest;
   const sources = (film.sources || []).map((source) => path.resolve(projectRoot, source));
-  const template = film.template ? path.resolve(projectRoot, film.template) : '';
+  const template = (film.engine || film.template)
+    ? path.resolve(projectRoot, film.engine || film.template) : '';
   const video = film.output && film.output.video ? path.resolve(projectRoot, film.output.video) : '';
   const report = buildReport(film, { root: projectRoot, sources, template, video, manifestPath: file });
   const outDir = path.resolve(projectRoot, (film.output && film.output.reportDir) || path.join('reports', film.id));

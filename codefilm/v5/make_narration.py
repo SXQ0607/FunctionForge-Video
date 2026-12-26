@@ -32,7 +32,13 @@ WEIGHT = 2.6
 
 
 def read_cues(timeline_path: str) -> list[dict]:
-    """Read the caption cues straight out of the film timeline module."""
+    """Read the caption cues from the film manifest (the single source of truth)."""
+    if timeline_path.endswith(".json"):
+        manifest = json.load(open(timeline_path, "r", encoding="utf-8"))
+        cues = (manifest.get("timeline") or {}).get("cues") or []
+        if not cues:
+            raise SystemExit("no cues in " + timeline_path)
+        return cues
     text = open(timeline_path, "r", encoding="utf-8").read()
     block = re.search(r"export const CUES = \[(.*?)\];", text, re.S)
     if not block:
@@ -112,7 +118,9 @@ def main(argv=None) -> int:
     parser.add_argument("--root", default=os.path.dirname(os.path.abspath(__file__)))
     args = parser.parse_args(argv)
     root = args.root
-    timeline = os.path.join(root, "src", "timeline.js")
+    timeline = os.path.join(root, "film.manifest.json")
+    if not os.path.exists(timeline):
+        timeline = os.path.join(root, "src", "timeline.js")
     work = os.path.join(root, "audio", "parts")
     cues = read_cues(timeline)
 

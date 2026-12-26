@@ -35,7 +35,8 @@ functionforge-video/
 ├─ README.md                    本文件：宣言、架构、路线
 ├─ LICENSE                      MIT
 ├─ skills/code-frame-video/     技能包：风格常量 + 检查器 + 方法论 + 同类地图
-├─ codefilm/                    母本与样片源码：《主义》147 秒 / v2 舞台 / v3 三十秒样片 / **v5 沙盘片**
+├─ engine/                     **通用引擎**：manifest 驱动的图层播放器
+├─ codefilm/                    片子＝manifest＋素材：v5 沙盘片 / dawn 晨光片
 ├─ tools/                       逐帧渲染、生成艺术参数台、建模打包、镜头卡与包体检
 └─ docs/                        生态地图与融合设计
 ```
@@ -85,6 +86,22 @@ node tools/ff.mjs build --manifest codefilm/v5/film.manifest.json
 
 能力清单见 `docs/capability.md`；性能与审美的对照数字（本机实测 vs 上游自述，
 含我们落后于谁）见 `docs/benchmark.md`；逐条借鉴证据见 `docs/adoption.md`。
+
+## 架构：片子是数据，不是代码
+
+```text
+film.manifest.json   引擎 + 色板/画幅 + 图层栈 + 相机 + 字幕 + 镜头卡 + 输出
+      │
+      ├─ engine/player.html   通用播放器：读 manifest，实例化图层，一个时钟驱动全部
+      ├─ engine/layers.js     图层注册表（sandbox3d / snow / hud / grade）
+      ├─ engine/modules/      实现层：场景、材质、分级、路线、天气、版式
+      └─ tools/ff.mjs         一条命令：校验 → 生成 → 渲帧 → 编码 → 混音 → 封面 → 体检
+```
+
+**换一支片子＝换一份 manifest，不写新代码。** 现在已有两支：
+codefilm/v5/film.manifest.json（夜戏沙盘 18 秒）与 codefilm/dawn/film.manifest.json
+（晨光沙盘 10 秒，同一引擎、同一模型、不同色板机位字幕）。
+色板、材质、灯光、版式颜色全部从 token 取（paper / dawn / studio / night 四套）。
 
 ## v5 沙盘片：程序化视频的成片范式
 

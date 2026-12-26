@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const SCHEMA = 'functionforge/film@1';
+export const SCHEMA = 'functionforge/film@2';
 
 /**
  * Validate a manifest.
@@ -31,7 +31,7 @@ export function validateManifest(manifest) {
   if (manifest.schema !== SCHEMA) {
     errors.push('schema must be ' + SCHEMA + ', got ' + JSON.stringify(manifest.schema));
   }
-  for (const field of ['id', 'title', 'template', 'palette', 'format', 'fps', 'duration']) {
+  for (const field of ['id', 'title', 'palette', 'format', 'fps', 'duration', 'engine', 'layers']) {
     if (manifest[field] === undefined || manifest[field] === null || manifest[field] === '') {
       errors.push('missing field ' + field);
     }
@@ -94,6 +94,23 @@ export function validateManifest(manifest) {
   }
   if (!manifest.output || !manifest.output.video) {
     errors.push('missing output.video');
+  }
+  if (!Array.isArray(manifest.layers) || manifest.layers.length === 0) {
+    errors.push('a film needs at least one layer');
+  } else {
+    const known = ['sandbox3d', 'snow', 'hud', 'grade'];
+    for (const layer of manifest.layers) {
+      if (!layer || !layer.type) {
+        errors.push('every layer needs a type');
+        continue;
+      }
+      if (!known.includes(layer.type)) {
+        errors.push('unknown layer type: ' + layer.type + ' (known: ' + known.join(', ') + ')');
+      }
+    }
+  }
+  if (!manifest.assets || !manifest.assets.geometry) {
+    errors.push('missing assets.geometry');
   }
   return { ok: errors.length === 0, errors, warnings };
 }
@@ -292,7 +309,7 @@ export function skeletonManifest(options = {}) {
     schema: SCHEMA,
     id: options.id || 'new-film',
     title: options.title || '新片子',
-    template: options.template || 'codefilm/new/film.html',
+    engine: options.engine || 'engine/player.html',
     palette: options.palette || 'paper',
     format: options.format || 'v',
     fps: 30,
@@ -310,6 +327,8 @@ export function skeletonManifest(options = {}) {
       id: 's1', name: '开篇', dur: 6, intent: '一句话说清这支片子',
       art: { sketch: 'rain', params: {} }, captions: [], sfx: [], hooks: [],
     }],
+    layers: [{ type: 'grade', params: {} }],
+    assets: { geometry: 'assets/geometry.json' },
     output: { video: 'out/new-film.mp4', cover: 'out/new-film-cover.png' },
     checks: ['style', 'shots'],
   };

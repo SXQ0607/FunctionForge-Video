@@ -11,6 +11,48 @@
 
 import * as THREE from 'three';
 import { addPlanarUV, bakeContactShade, displaceSurface, makeSurface } from './look.js';
+import { colorToken } from '../../../skills/code-frame-video/scripts/tokens.js';
+
+/**
+ * Which palette role each part borrows its colour from.
+ * @type {Record<string, string>}
+ */
+export const PART_ROLE = {
+  bed: 'bed',
+  rim_0: 'frame', rim_1: 'frame', rim_2: 'frame', rim_3: 'frame',
+  terrace_low: 'terraceLow', terrace_mid: 'terraceMid', terrace_ridge: 'terraceRidge',
+  terrace_peak: 'terracePeak', terrace_east: 'terraceEast', terrace_east_peak: 'terraceEastPeak',
+  river: 'river', road: 'road',
+  bridge_deck: 'bridge', bridge_pier_0: 'bridge', bridge_pier_1: 'bridge',
+  village: 'village', village_roofs: 'roofs', forest: 'forest', outposts: 'outpost',
+  chips: 'chips', tufts: 'tufts', stakes: 'stakes',
+};
+
+/**
+ * Surface finish per part, independent of the palette.
+ * @type {Record<string, object>}
+ */
+export const PART_FINISH = {
+  bed: { roughness: 0.97, metalness: 0 },
+  river: { roughness: 0.12, metalness: 0.4, emissive: 'riverGlow', emissiveIntensity: 0.85 },
+  road: { roughness: 0.8, metalness: 0 },
+  outposts: { roughness: 0.55, metalness: 0.2 },
+  stakes: { roughness: 0.6, metalness: 0.2 },
+};
+
+/**
+ * Read a colour token, or undefined when the palette does not define it.
+ * @param {string} palette Palette name.
+ * @param {string} name Token name.
+ * @returns {string|undefined} Hex colour.
+ */
+function tryColor(palette, name) {
+  try {
+    return colorToken(palette, 'scene', name);
+  } catch {
+    return undefined;
+  }
+}
 
 /** Model millimetres per world unit. */
 export const MODEL_SCALE = 0.01;
@@ -19,32 +61,26 @@ export const MODEL_SCALE = 0.01;
  * Material recipe for every part of the table.
  * @type {Record<string, object>}
  */
-export const MATERIALS = {
-  bed: { color: 0x403A30, roughness: 0.97 },
-  rim_0: { color: 0x3A2C20, roughness: 0.66 },
-  rim_1: { color: 0x3A2C20, roughness: 0.66 },
-  rim_2: { color: 0x3A2C20, roughness: 0.66 },
-  rim_3: { color: 0x3A2C20, roughness: 0.66 },
-  terrace_low: { color: 0x2F3843, roughness: 0.92 },
-  terrace_mid: { color: 0x3B4653, roughness: 0.9 },
-  terrace_ridge: { color: 0x485464, roughness: 0.88 },
-  terrace_peak: { color: 0x57657A, roughness: 0.86 },
-  terrace_east: { color: 0x404B59, roughness: 0.9 },
-  terrace_east_peak: { color: 0x4E5A69, roughness: 0.88 },
-  river: { color: 0x123049, roughness: 0.12, metalness: 0.4, emissive: 0x0B2334, emissiveIntensity: 0.85 },
-  road: { color: 0x2A2F37, roughness: 0.8 },
-  bridge_deck: { color: 0x3E434C, roughness: 0.66 },
-  bridge_pier_0: { color: 0x3E434C, roughness: 0.66 },
-  bridge_pier_1: { color: 0x3E434C, roughness: 0.66 },
-  village: { color: 0xCDC1A4, roughness: 0.8 },
-  village_roofs: { color: 0x5C3A2E, roughness: 0.74 },
-  chips: { color: 0x7A8492, roughness: 0.88 },
-  tufts: { color: 0x2B4C3A, roughness: 0.9 },
-  stakes: { color: 0x8A96A2, roughness: 0.6, metalness: 0.2 },
-  forest: { color: 0x23402F, roughness: 0.9 },
-  outposts: { color: 0x8A96A2, roughness: 0.55, metalness: 0.2 },
-};
-
+/**
+ * Materials for the table, resolved from a palette.
+ * @param {string} palette Palette name.
+ * @returns {Record<string, object>} Material recipe per part.
+ */
+export function buildMaterials(palette) {
+  const materials = {};
+  for (const [part, role] of Object.entries(PART_ROLE)) {
+    const finish = PART_FINISH[part] || { roughness: 0.88, metalness: 0 };
+    const emissive = finish.emissive ? tryColor(palette, finish.emissive) : undefined;
+    materials[part] = {
+      color: colorToken(palette, 'scene', role),
+      roughness: finish.roughness,
+      metalness: finish.metalness || 0,
+      emissive: emissive || '#000000',
+      emissiveIntensity: emissive ? (finish.emissiveIntensity || 1) : 0,
+    };
+  }
+  return materials;
+}
 /**
  * Swap axes, recentre and scale one part into world space.
  * @param {object} part Manifest part.
@@ -133,7 +169,7 @@ export const PART_SURFACE = {
  * @param {object} manifest Geometry manifest from objpack.
  * @returns {{group: THREE.Group, center: {x: number, z: number}, parts: object}} Table group.
  */
-export function buildSandTable(manifest) {
+export function buildSandTable(manifest, palette) {
   const group = new THREE.Group();
   const surfaces = {};
   for (const [name, recipe] of Object.entries(SURFACES)) {
@@ -143,8 +179,9 @@ export function buildSandTable(manifest) {
   const cx = (bbox[0] + bbox[3]) / 2;
   const cz = (bbox[1] + bbox[4]) / 2;
   const parts = {};
+  const recipes = buildMaterials(palette || 'night');
   for (const [name, part] of Object.entries(manifest.parts)) {
-    const recipe = MATERIALS[name] || { color: 0x7A8492, roughness: 0.85 };
+    const recipe = recipes[name] || { color: '#7A8492', roughness: 0.85, metalness: 0, emissive: '#000000', emissiveIntensity: 0 };
     const material = new THREE.MeshStandardMaterial({
       color: recipe.color,
       roughness: recipe.roughness,
@@ -215,11 +252,12 @@ export function toWorld(x, y, z, center) {
  * @param {THREE.Scene} scene Scene to light.
  * @returns {object} Handles for animation.
  */
-export function createLights(scene) {
-  const hemi = new THREE.HemisphereLight(0x3E5F88, 0x0A0E16, 0.55);
+export function createLights(scene, palette) {
+  const name = palette || 'night';
+  const hemi = new THREE.HemisphereLight(tryColor(name, 'hemiSky'), tryColor(name, 'hemiGround'), 0.55);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xFFD8A6, 1.5);
+  const key = new THREE.DirectionalLight(tryColor(name, 'keyLight'), 1.5);
   key.position.set(-5.5, 7.2, 4.0);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -233,15 +271,15 @@ export function createLights(scene) {
   key.shadow.normalBias = 0.02;
   scene.add(key);
 
-  const fill = new THREE.DirectionalLight(0x86A9D6, 0.34);
+  const fill = new THREE.DirectionalLight(tryColor(name, 'fillLight'), 0.34);
   fill.position.set(4.6, 1.9, 2.2);
   scene.add(fill);
 
-  const rim = new THREE.DirectionalLight(0xCFE6FF, 0.62);
+  const rim = new THREE.DirectionalLight(tryColor(name, 'rimLight'), 0.62);
   rim.position.set(0.6, 2.4, -5.2);
   scene.add(rim);
 
-  const sweep = new THREE.SpotLight(0xFFE0B4, 0, 26, 0.3, 0.88, 1.25);
+  const sweep = new THREE.SpotLight(tryColor(name, 'sweepLight'), 0, 26, 0.3, 0.88, 1.25);
   sweep.position.set(-4, 7, 2);
   scene.add(sweep);
   scene.add(sweep.target);

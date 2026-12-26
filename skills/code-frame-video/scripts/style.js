@@ -58,16 +58,14 @@ export const TYPE = TYPE_TOKENS.paper.h;
 export const TYPES = TYPE_TOKENS;
 
 /** Palettes keyed by name. @type {Record<string, Record<string, string>>} */
-export const PALETTES = {
-  paper: { ...COLOR_TOKENS.paper.ui },
-  night: { ...COLOR_TOKENS.night.ui },
-};
+export const PALETTES = Object.fromEntries(
+  Object.entries(COLOR_TOKENS).map(([name, groups]) => [name, { ...groups.ui }]),
+);
 
 /** Scene colour ramps keyed by palette. @type {Record<string, Record<string, string>>} */
-export const SCENE_PALETTES = {
-  paper: { ...COLOR_TOKENS.paper.scene },
-  night: { ...COLOR_TOKENS.night.scene },
-};
+export const SCENE_PALETTES = Object.fromEntries(
+  Object.entries(COLOR_TOKENS).map(([name, groups]) => [name, { ...groups.scene }]),
+);
 
 /** Spacing tokens keyed by palette. @type {Record<string, Record<string, number>>} */
 export const SPACES = SPACE_TOKENS;

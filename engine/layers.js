@@ -1,0 +1,211 @@
+/**
+ * @file The layer registry: every visual element a film may put on screen.
+ *
+ * A film is a manifest, not a page. A layer is a typed factory with parameters
+ * and a pass: 'scene' layers feed the 3D frame, 'frame' layers draw on the 2D
+ * overlay. The player instantiates the layers a manifest declares and drives
+ * them from one clock, so a new film is a new manifest, not a new codebase.
+ *
+ * @module functionforge/engine/layers
+ */
+
+import * as THREE from 'three';
+import { buildSandTable, createLights, toWorld } from './modules/scene.js';
+import { createRoute } from './modules/route.js';
+import { createWeather } from './modules/weather.js';
+import { createHud } from './modules/hud.js';
+import { gradeFrame } from './modules/look.js';
+import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
+
+/**
+ * The 3D sand table: terrain, props and the camera rig.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function sandbox3d(params, context) {
+  const { scene, assets, THREE: T } = context;
+  const palette = context.manifest.palette || 'night';
+  const table = buildSandTable(assets.geometry, palette);
+  scene.add(table.group);
+  const lights = createLights(scene, palette);
+  const floor = new T.Mesh(
+    new T.PlaneGeometry(90, 90),
+    new T.MeshStandardMaterial({ color: colorToken(context.manifest.palette || 'night', 'scene', 'floor'), roughness: 1 }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.03;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const routePoints = assets.route.map((point) => toWorld(point[0], point[1], point[2], table.center));
+  const route = createRoute(routePoints);
+  scene.add(route.group);
+  const weather = createWeather(scene, lights);
+  return {
+    pass: 'scene',
+    update(t, state) {
+      const cam = state.cameraAt(t);
+      context.camera.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
+      context.camera.fov = cam.fov;
+      context.camera.updateProjectionMatrix();
+      context.camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
+      const fog = context.manifest.fog || [0.062, 0.019, 0.1, 3.2];
+      context.scene.fog.density = fog[0] + (fog[1] - fog[0]) * state.smooth(t, fog[2], fog[3]);
+      route.update(t, state.progress);
+      weather.update(t);
+    },
+    dispose() {
+      scene.remove(table.group);
+      scene.remove(route.group);
+    },
+  };
+}
+
+/**
+ * Snow, drawn inside the 3D scene.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function snow(params, context) {
+  const { scene, THREE: T } = context;
+  const count = params.count || 2200;
+  let state = 20260321;
+  const rand = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  const base = new Float32Array(count * 3);
+  const positions = new Float32Array(count * 3);
+  const speed = new Float32Array(count);
+  const phase = new Float32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    base[i * 3] = (rand() - 0.5) * 20;
+    base[i * 3 + 1] = rand() * 12;
+    base[i * 3 + 2] = (rand() - 0.5) * 18;
+    speed[i] = 0.25 + rand() * 0.85;
+    phase[i] = rand() * Math.PI * 2;
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const cc = canvas.getContext('2d');
+  const gradient = cc.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(255,255,255,0.95)');
+  gradient.addColorStop(0.35, 'rgba(210,230,255,0.45)');
+  gradient.addColorStop(1, 'rgba(180,210,255,0)');
+  cc.fillStyle = gradient;
+  cc.fillRect(0, 0, 64, 64);
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  const material = new T.PointsMaterial({
+    size: 0.05, map: texture,
+    color: colorToken(context.manifest.palette || 'night', 'scene', 'snow'),
+    transparent: true, opacity: 0.4,
+    depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true,
+  });
+  const points = new T.Points(geometry, material);
+  scene.add(points);
+  return {
+    pass: 'scene',
+    update(t) {
+      const storm = Math.min(1, Math.max(0, (t - 6.0) / 4.5));
+      material.opacity = 0.3 + 0.5 * storm;
+      material.size = 0.045 + 0.02 * storm;
+      for (let i = 0; i < count; i += 1) {
+        const fall = base[i * 3 + 1] - speed[i] * t;
+        positions[i * 3] = base[i * 3] + Math.sin(t * 0.45 + phase[i]) * 0.42;
+        positions[i * 3 + 1] = ((fall % 12) + 12) % 12;
+        positions[i * 3 + 2] = base[i * 3 + 2] + Math.cos(t * 0.38 + phase[i] * 1.7) * 0.34;
+      }
+      geometry.attributes.position.needsUpdate = true;
+    },
+    dispose() {
+      scene.remove(points);
+    },
+  };
+}
+
+/**
+ * The documentary overlay: frame, spine, read-outs, markers, subtitles.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function hud(params, context) {
+  const { ctx, width, height, timeline } = context;
+  const overlay = createHud({ width, height }, timeline, context.manifest.palette || 'night');
+  const markers = context.assets.markers || [];
+  return {
+    pass: 'frame',
+    update(t, state) {
+      const projected = markers.map((marker) => {
+        const world = context.project(marker);
+        const show = state.progress > marker.fraction - 0.02;
+        const fade = show ? state.smooth(t, 3.4 + marker.fraction * 6.2, 3.9 + marker.fraction * 6.2) : 0;
+        return {
+          code: marker.code,
+          label: marker.label,
+          x: world.x,
+          y: world.y,
+          visible: world.visible,
+          alpha: fade * (1 - state.smooth(t, 15.4, 16.6)),
+        };
+      });
+      overlay.draw(ctx, {
+        t,
+        frame: Math.round(t * timeline.FPS),
+        progress: state.progress,
+        markers: projected,
+        narration: context.assets.narrationWords || {},
+        shot: state.shot,
+        shots: timeline.shots || 1,
+      });
+    },
+  };
+}
+
+/**
+ * The grade: colour, split tone and bloom over the whole frame.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function grade(params, context) {
+  const { ctx, width, height, grade: gradeParams, source } = context;
+  return {
+    pass: 'frame',
+    update(t) {
+      gradeFrame(ctx, source, width, height, gradeParams, { aberration: gradeParams.aberration });
+    },
+  };
+}
+
+/**
+ * Every layer type a film may use.
+ * @type {Record<string, (params: object, context: object) => object>}
+ */
+export const LAYERS = { sandbox3d, snow, hud, grade };
+
+/**
+ * Instantiate one layer.
+ * @param {string} type Layer type.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+export function createLayer(type, params, context) {
+  const factory = LAYERS[type];
+  if (!factory) throw new Error('unknown layer type: ' + type);
+  return factory(params || {}, context);
+}
+
+/**
+ * List the layer types, for the CLI and the tests.
+ * @returns {string[]} Type names.
+ */
+export function listLayerTypes() {
+  return Object.keys(LAYERS);
+}

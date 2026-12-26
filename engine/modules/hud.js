@@ -1,6 +1,9 @@
 /**
  * @file The documentary overlay: HUD frame, markers, subtitles, title card.
  *
+ * The timeline (chapters, cues, totals) is injected, so the same overlay works
+ * for any film the manifest declares.
+ *
  * style-palette: night
  * style-format: v
  *
@@ -8,11 +11,42 @@
  * crisp and can be checked by the style auditor.
  */
 
-import { CHAPTERS, CUES, TOTAL_KM, clamp01, range, smooth, spring, FPS } from './timeline.js';
+import { clamp01, range, smooth, spring } from './timeline.js';
+import { colorToken } from '../../../skills/code-frame-video/scripts/tokens.js';
 
-const INK = 'rgba(206,220,235,';
-const DIM = 'rgba(142,162,184,';
-const AMBER = 'rgba(255,179,92,';
+/**
+ * Turn a hex colour into an rgba string with a trailing comma slot.
+ * @param {string} hex Hex colour.
+ * @returns {string} Rgba prefix, e.g. 'rgba(206,220,235,'.
+ */
+function rgba(hex) {
+  const value = parseInt(hex.slice(1), 16);
+  const r = (value >> 16) & 255;
+  const g = (value >> 8) & 255;
+  const b = value & 255;
+  return 'rgba(' + r + ',' + g + ',' + b + ',';
+}
+
+/**
+ * The three overlay inks of a palette.
+ * @param {string} palette Palette name.
+ * @returns {{ink: string, dim: string, amber: string}} Rgba prefixes.
+ */
+function inks(palette) {
+  const name = palette || 'night';
+  const pick = (primary, fallback) => {
+    try {
+      return colorToken(name, 'ui', primary);
+    } catch {
+      return colorToken(name, 'ui', fallback);
+    }
+  };
+  return {
+    ink: rgba(pick('ink', 'ink')),
+    dim: rgba(pick('dim', 'faint')),
+    amber: rgba(pick('amber', 'accent')),
+  };
+}
 const MONO = 'Consolas, "SFMono-Regular", monospace';
 const SANS = '"Microsoft YaHei", "Noto Sans SC", sans-serif';
 const SERIF = 'FilmSerif, "Noto Serif SC", serif';
@@ -22,8 +56,12 @@ const SERIF = 'FilmSerif, "Noto Serif SC", serif';
  * @param {{width: number, height: number}} size Canvas size.
  * @returns {object} Overlay handles.
  */
-export function createHud(size) {
+export function createHud(size, timeline, palette) {
   const { width: W, height: H } = size;
+  const ui = inks(palette);
+  const { CHAPTERS, CUES, TOTAL_KM, FPS } = timeline;
+  const BRAND = timeline.brand || 'FUNCTIONFORGE-VIDEO';
+  const TITLE_TEXT = timeline.title || '函数锻造';
 
   const bloomCanvas = document.createElement('canvas');
   bloomCanvas.width = Math.round(W / 4);
@@ -117,7 +155,7 @@ export function createHud(size) {
     const margin = 56;
     const arm = 54;
     ctx.save();
-    ctx.strokeStyle = DIM + (0.5 * alpha) + ')';
+    ctx.strokeStyle = ui.dim + (0.5 * alpha) + ')';
     ctx.lineWidth = 2;
     const corners = [
       [margin, margin, 1, 1],
@@ -146,16 +184,16 @@ export function createHud(size) {
     ctx.font = '400 22px ' + MONO;
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
-    ctx.fillStyle = AMBER + (0.85 * alpha) + ')';
+    ctx.fillStyle = ui.amber + (0.85 * alpha) + ')';
     ctx.fillText('2026·03·21', 84, 128);
-    ctx.fillStyle = DIM + (0.75 * alpha) + ')';
+    ctx.fillStyle = ui.dim + (0.75 * alpha) + ')';
     ctx.font = '400 18px ' + MONO;
     ctx.fillText('SANDBOX SIMULATION / BUILD 042', 84, 160);
     ctx.textAlign = 'right';
-    ctx.fillStyle = DIM + (0.75 * alpha) + ')';
-    ctx.fillText('FUNCTIONFORGE-VIDEO · 1080×1920', W - 84, 128);
+    ctx.fillStyle = ui.dim + (0.75 * alpha) + ')';
+    ctx.fillText(BRAND + ' · ' + W + '×' + H, W - 84, 128);
     ctx.fillText('30 FPS · 0 元 · 代码渲染', W - 84, 160);
-    ctx.strokeStyle = DIM + (0.35 * alpha) + ')';
+    ctx.strokeStyle = ui.dim + (0.35 * alpha) + ')';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(84, 186);
@@ -177,7 +215,7 @@ export function createHud(size) {
     const top = 250;
     const bottom = H - 300;
     ctx.save();
-    ctx.strokeStyle = DIM + (0.28 * alpha) + ')';
+    ctx.strokeStyle = ui.dim + (0.28 * alpha) + ')';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x, top);
@@ -186,7 +224,7 @@ export function createHud(size) {
     for (let i = 0; i < shots; i += 1) {
       const y = top + ((bottom - top) * (i + 0.5)) / shots;
       const active = i === shot - 1;
-      ctx.strokeStyle = (active ? AMBER : DIM) + ((active ? 0.9 : 0.35) * alpha) + ')';
+      ctx.strokeStyle = (active ? ui.amber : ui.dim) + ((active ? 0.9 : 0.35) * alpha) + ')';
       ctx.lineWidth = active ? 2 : 1;
       ctx.beginPath();
       ctx.moveTo(x - (active ? 9 : 5), y);
@@ -208,7 +246,7 @@ export function createHud(size) {
     const x1 = W - 84;
     const y = H - 150;
     ctx.save();
-    ctx.strokeStyle = DIM + (0.28 * alpha) + ')';
+    ctx.strokeStyle = ui.dim + (0.28 * alpha) + ')';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(x0, y);
@@ -225,14 +263,14 @@ export function createHud(size) {
     ctx.stroke();
     for (const chapter of CHAPTERS) {
       const x = x0 + (x1 - x0) * chapter.at;
-      ctx.strokeStyle = DIM + (0.45 * alpha) + ')';
+      ctx.strokeStyle = ui.dim + (0.45 * alpha) + ')';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x, y - 9);
       ctx.lineTo(x, y + 9);
       ctx.stroke();
       ctx.font = '400 16px ' + MONO;
-      ctx.fillStyle = DIM + (0.6 * alpha) + ')';
+      ctx.fillStyle = ui.dim + (0.6 * alpha) + ')';
       ctx.textAlign = 'center';
       ctx.fillText(chapter.label, x, y + 32);
     }
@@ -247,7 +285,7 @@ export function createHud(size) {
     ctx.fill();
     ctx.restore();
     ctx.font = '400 16px ' + MONO;
-    ctx.fillStyle = DIM + (0.7 * alpha) + ')';
+    ctx.fillStyle = ui.dim + (0.7 * alpha) + ')';
     ctx.textAlign = 'right';
     ctx.fillText(Math.round(progress * 100) + '%', x1, y - 16);
     ctx.restore();
@@ -265,25 +303,25 @@ export function createHud(size) {
     ctx.save();
     ctx.textAlign = 'left';
     ctx.font = '400 20px ' + MONO;
-    ctx.fillStyle = DIM + (0.7 * alpha) + ')';
+    ctx.fillStyle = ui.dim + (0.7 * alpha) + ')';
     ctx.fillText('FRAME', 84, H - 232);
     ctx.font = '500 32px ' + MONO;
-    ctx.fillStyle = INK + (0.9 * alpha) + ')';
+    ctx.fillStyle = ui.ink + (0.9 * alpha) + ')';
     const shown = String(Math.min(frame, 540)).padStart(4, '0');
     ctx.fillText(shown, 84, H - 194);
     ctx.font = '400 20px ' + MONO;
-    ctx.fillStyle = DIM + (0.55 * alpha) + ')';
+    ctx.fillStyle = ui.dim + (0.55 * alpha) + ')';
     ctx.fillText('/ 0540', 84 + ctx.measureText(shown).width + 70, H - 194);
 
     ctx.textAlign = 'right';
     ctx.font = '400 20px ' + MONO;
-    ctx.fillStyle = DIM + (0.7 * alpha) + ')';
+    ctx.fillStyle = ui.dim + (0.7 * alpha) + ')';
     ctx.fillText('RENDER PIPELINE', W - 84, H - 232);
     ctx.font = '400 16px ' + MONO;
-    ctx.fillStyle = DIM + (0.5 * alpha) + ')';
+    ctx.fillStyle = ui.dim + (0.5 * alpha) + ')';
     ctx.fillText('VOICE 本机合成 · 无版权素材', W - 84, H - 262);
     ctx.font = '500 40px ' + MONO;
-    ctx.fillStyle = AMBER + (0.95 * alpha) + ')';
+    ctx.fillStyle = ui.amber + (0.95 * alpha) + ')';
     const km = (TOTAL_KM * progress).toFixed(2);
     ctx.fillText(km + ' KM', W - 84, H - 192);
     ctx.restore();
@@ -301,7 +339,7 @@ export function createHud(size) {
       if (marker.x < 130 || marker.x > W - 130) continue;
       ctx.save();
       ctx.globalAlpha = marker.alpha;
-      ctx.strokeStyle = AMBER + '0.75)';
+      ctx.strokeStyle = ui.amber + '0.75)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(marker.x, marker.y);
@@ -310,14 +348,14 @@ export function createHud(size) {
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(marker.x, marker.y, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = AMBER + '0.95)';
+      ctx.fillStyle = ui.amber + '0.95)';
       ctx.fill();
       ctx.textAlign = 'left';
       ctx.font = '400 16px ' + MONO;
-      ctx.fillStyle = AMBER + '0.95)';
+      ctx.fillStyle = ui.amber + '0.95)';
       ctx.fillText(marker.code, marker.x + 30, marker.y - 44);
       ctx.font = '400 20px ' + SANS;
-      ctx.fillStyle = INK + '0.88)';
+      ctx.fillStyle = ui.ink + '0.88)';
       ctx.fillText(marker.label, marker.x + 30, marker.y - 16);
       ctx.restore();
     }
@@ -355,7 +393,7 @@ export function createHud(size) {
     plate.addColorStop(1, 'rgba(6,9,15,0)');
     ctx.fillStyle = plate;
     ctx.fillRect(W / 2 - total / 2 - 70, y - 46, total + 140, 64);
-    ctx.fillStyle = AMBER + (0.9 * alpha) + ')';
+    ctx.fillStyle = ui.amber + (0.9 * alpha) + ')';
     ctx.fillRect(W / 2 - total / 2 - 70, y - 40, 3, 44);
 
     for (let i = 0; i < cue.text.length; i += 1) {
@@ -366,12 +404,12 @@ export function createHud(size) {
       ctx.globalAlpha = alpha * charAlpha;
       ctx.fillStyle = 'rgba(8,11,16,0.72)';
       ctx.fillText(ch, x + 2, y + 3);
-      ctx.fillStyle = INK + '0.98)';
+      ctx.fillStyle = ui.ink + '0.98)';
       ctx.fillText(ch, x, y);
       x += ctx.measureText(ch).width;
     }
     ctx.globalAlpha = alpha * 0.45;
-    ctx.strokeStyle = AMBER + '0.6)';
+    ctx.strokeStyle = ui.amber + '0.6)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(W / 2 - total / 2, y + 26);
@@ -391,7 +429,7 @@ export function createHud(size) {
     const rise = spring(frame, Math.round(14.2 * FPS), FPS, 120, 16, 0.9);
     if (rise <= 0.01) return;
     const alpha = Math.min(1, rise);
-    const art = buildGold('函数锻造', 176);
+    const art = buildGold(TITLE_TEXT, 176);
     const x = W / 2 - art.width / 2;
     const y = H * 0.42 - (1 - rise) * 70;
 
@@ -421,9 +459,9 @@ export function createHud(size) {
     ctx.fillRect(0, y - 70, W, art.height + 150);
     ctx.textAlign = 'center';
     ctx.font = '400 18px ' + MONO;
-    ctx.fillStyle = AMBER + '0.85)';
+    ctx.fillStyle = ui.amber + '0.85)';
     ctx.fillText('A CODE-DRIVEN SHORT FILM', W / 2, y - 26);
-    ctx.strokeStyle = AMBER + '0.5)';
+    ctx.strokeStyle = ui.amber + '0.5)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(W / 2 - 120, y - 12);
@@ -435,10 +473,10 @@ export function createHud(size) {
     ctx.shadowBlur = 0;
     ctx.textAlign = 'center';
     ctx.font = '400 24px ' + MONO;
-    ctx.fillStyle = DIM + '0.9)';
+    ctx.fillStyle = ui.dim + '0.9)';
     ctx.fillText('FUNCTIONFORGE  ·  CODE-DRIVEN FILM', W / 2, y + art.height - 6);
     ctx.font = '400 22px ' + MONO;
-    ctx.fillStyle = AMBER + '0.85)';
+    ctx.fillStyle = ui.amber + '0.85)';
     ctx.fillText('github.com/SXQ0607/functionforge-video', W / 2, y + art.height + 52);
     ctx.restore();
   }

@@ -138,10 +138,18 @@ test('a skeleton manifest validates', () => {
 
 test('a manifest missing required fields is rejected', () => {
   const manifest = skeletonManifest();
-  delete manifest.template;
+  delete manifest.engine;
   const result = validateManifest(manifest);
   assert.equal(result.ok, false);
-  assert.ok(result.errors.some((error) => error.includes('template')));
+  assert.ok(result.errors.some((error) => error.includes('engine')));
+});
+
+test('a manifest with an unknown layer type is rejected', () => {
+  const manifest = skeletonManifest();
+  manifest.layers = [{ type: 'nope', params: {} }];
+  const result = validateManifest(manifest);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some((error) => error.includes('unknown layer type')));
 });
 
 test('cues and shot captions must agree', () => {

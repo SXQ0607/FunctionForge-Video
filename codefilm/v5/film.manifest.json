@@ -1,13 +1,25 @@
 {
-  "schema": "functionforge/film@1",
+  "schema": "functionforge/film@2",
   "id": "sandbox-v5",
   "title": "函数锻造 · 沙盘",
-  "template": "codefilm/v5/film_v5.html",
+  "engine": "engine/player.html",
   "palette": "night",
   "format": "v",
   "fps": 30,
   "duration": 18,
-  "timelineModule": "codefilm/v5/src/timeline.js",
+  "exposure": 0.94,
+  "fog": [
+    0.062,
+    0.019,
+    0.1,
+    3.2
+  ],
+  "route": {
+    "reveal": [
+      3.4,
+      9.6
+    ]
+  },
   "timeline": {
     "totalKm": 12.8,
     "camera": [
@@ -153,7 +165,34 @@
         "at": 0.82,
         "label": "SIGN OFF"
       }
-    ]
+    ],
+    "title": "函数锻造",
+    "brand": "FUNCTIONFORGE-VIDEO"
+  },
+  "layers": [
+    {
+      "type": "snow",
+      "params": {
+        "count": 2200
+      }
+    },
+    {
+      "type": "sandbox3d",
+      "params": {}
+    },
+    {
+      "type": "grade",
+      "params": {}
+    },
+    {
+      "type": "hud",
+      "params": {}
+    }
+  ],
+  "assets": {
+    "geometry": "codefilm/v5/assets/sandbox.json",
+    "route": "codefilm/v5/assets/route.json",
+    "narration": "codefilm/v5/assets/narration.json"
   },
   "shots": [
     {
@@ -313,22 +352,23 @@
     }
   ],
   "source": [
-    "film_v5.html",
-    "src/timeline.js",
-    "src/scene.js",
-    "src/route.js",
-    "src/weather.js",
-    "src/hud.js"
+    "../../engine/player.js",
+    "../../engine/layers.js",
+    "../../engine/modules/scene.js",
+    "../../engine/modules/route.js",
+    "../../engine/modules/weather.js",
+    "../../engine/modules/hud.js",
+    "film.manifest.json"
   ],
-  "captionsSource": "src/timeline.js",
+  "captionsSource": "codefilm/v5/film.manifest.json",
   "sources": [
-    "codefilm/v5/film_v5.html",
-    "codefilm/v5/src/timeline.js",
-    "codefilm/v5/src/scene.js",
-    "codefilm/v5/src/hud.js",
-    "codefilm/v5/src/route.js",
-    "codefilm/v5/src/weather.js",
-    "codefilm/v5/cover.html"
+    "engine/player.js",
+    "engine/layers.js",
+    "engine/modules/scene.js",
+    "engine/modules/look.js",
+    "engine/modules/route.js",
+    "engine/modules/weather.js",
+    "engine/modules/hud.js"
   ],
   "audio": {
     "voice": "codefilm/v5/make_narration.py",
