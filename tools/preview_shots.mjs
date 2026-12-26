@@ -69,7 +69,7 @@ function serve(root) {
   });
 }
 
-const options = { page: '', times: [], out: 'shots', width: 1080, height: 1920, root: process.cwd() };
+const options = { page: '', times: [], out: 'shots', width: 1080, height: 1920, root: process.cwd(), expectManifest: '' };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i += 1) {
   const flag = argv[i];
@@ -77,6 +77,7 @@ for (let i = 0; i < argv.length; i += 1) {
   else if (flag === '--out') { options.out = argv[i + 1]; i += 1; }
   else if (flag === '--page') { options.page = argv[i + 1]; i += 1; }
   else if (flag === '--root') { options.root = argv[i + 1]; i += 1; }
+  else if (flag === '--expect-manifest') { options.expectManifest = argv[i + 1]; i += 1; }
   else if (flag === '--width') { options.width = Number(argv[i + 1]); i += 1; }
   else if (flag === '--height') { options.height = Number(argv[i + 1]); i += 1; }
 }
@@ -106,6 +107,21 @@ try {
   await browser.close();
   server.close();
   process.exit(1);
+}
+if (options.expectManifest) {
+  const loaded = await page.evaluate(() => (window.__manifest && window.__manifest.id) || '');
+  if (loaded !== options.expectManifest) {
+    console.log('MANIFEST MISMATCH: expected ' + options.expectManifest + ', page loaded ' + (loaded || 'nothing'));
+    await browser.close();
+    server.close();
+    process.exit(1);
+  }
+  console.log('manifest ok: ' + loaded);
+  if (!options.times.length) {
+    await browser.close();
+    server.close();
+    process.exit(0);
+  }
 }
 for (const time of options.times) {
   await page.evaluate((value) => window.__setT(value), time);

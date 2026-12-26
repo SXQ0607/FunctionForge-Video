@@ -17,6 +17,8 @@
 export const COLOR_TOKENS = {
   paper: {
     ui: {
+      void: '#E9E6D9',
+      fog: '#E2DECD',
       paper: '#EDEBE0',
       art: '#F8F6EF',
       ink: '#24241C',
@@ -36,6 +38,8 @@ export const COLOR_TOKENS = {
   },
   dawn: {
     ui: {
+      void: '#EADFCB',
+      fog: '#E6D9C0',
       paper: '#F2E9DA',
       art: '#FBF5EA',
       ink: '#2B2118',
@@ -82,6 +86,7 @@ export const COLOR_TOKENS = {
   studio: {
     ui: {
       void: '#12151A',
+      fog: '#1E242C',
       panel: '#1B2027',
       ink: '#E4E9EF',
       dim: '#8B95A1',

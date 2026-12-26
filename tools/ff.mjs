@@ -115,6 +115,24 @@ export function build(options) {
     return 1;
   }
 
+  const manifestRelative = path.relative(root, manifestPath).split(path.sep).join('/');
+  const page = '/' + engine.replace(/\\/g, '/')
+    + '?manifest=/' + manifestRelative;
+
+  // Guard: the page must actually load this manifest, or we render the wrong film.
+  const verify = spawnSync(process.execPath, [
+    path.join(root, 'tools', 'preview_shots.mjs'),
+    '--root', root,
+    '--page', page,
+    '--expect-manifest', manifest.id,
+    '--out', path.join(root, 'shots', 'verify'),
+  ], { cwd: root, encoding: 'utf8' });
+  if (verify.status !== 0) {
+    console.log((verify.stdout || '') + (verify.stderr || ''));
+    console.log('manifest check failed: the page did not load ' + manifest.id);
+    return 1;
+  }
+
   const size = frameSize(manifest.format);
   const frames = manifest.output.frames
     ? path.resolve(root, manifest.output.frames)
@@ -125,7 +143,7 @@ export function build(options) {
   const renderCode = run(process.execPath, [
     path.join(root, 'tools', 'genart', 'render.mjs'),
     '--root', root,
-    '--page', '/' + engine.replace(/\\/g, '/'),
+    '--page', page,
     '--out', frames,
     '--frames', String(frameCount),
     '--fps', String(manifest.fps),

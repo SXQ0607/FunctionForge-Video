@@ -176,5 +176,9 @@
   "checks": [
     "style",
     "shots"
-  ]
+  ],
+  "audio": {
+    "voice": "codefilm/dawn/make_narration.py",
+    "bed": "codefilm/dawn/make_audio.py"
+  }
 }
