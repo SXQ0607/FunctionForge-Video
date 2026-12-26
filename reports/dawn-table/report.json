@@ -1,0 +1,37 @@
+{
+  "id": "dawn-table",
+  "title": "函数锻造 · 晨光沙盘",
+  "palette": "dawn",
+  "format": "v",
+  "fps": 30,
+  "duration": 10,
+  "status": "pass",
+  "skipped": 1,
+  "checks": [
+    {
+      "name": "manifest",
+      "status": "pass",
+      "detail": "ok",
+      "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
+    },
+    {
+      "name": "style",
+      "status": "pass",
+      "detail": "风格合规：通过（0 条提示）",
+      "output": "--- player.js [dawn] ---\n  字号:    色值: 0 种\n--- layers.js [dawn] ---\n  字号:    色值: 0 种\n--- scene.js [night] ---\n  字号:    色值: 3 种\n风格合规：通过（0 条提示）"
+    },
+    {
+      "name": "shots",
+      "status": "pass",
+      "detail": "镜头配方卡：通过",
+      "output": "镜头配方卡：通过"
+    },
+    {
+      "name": "media",
+      "status": "skip",
+      "detail": "还没有成片（codefilm\\dawn\\函数锻造_晨光_10秒.mp4），先跑 ff build",
+      "output": ""
+    }
+  ],
+  "generatedAt": "2026-12-26T18:05:22.443Z"
+}
