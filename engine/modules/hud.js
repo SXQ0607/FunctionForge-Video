@@ -62,6 +62,10 @@ export function createHud(size, timeline, palette) {
   const { CHAPTERS, CUES, TOTAL_KM, FPS } = timeline;
   const BRAND = timeline.brand || 'FUNCTIONFORGE-VIDEO';
   const TITLE_TEXT = timeline.title || '函数锻造';
+  const DATE_TEXT = timeline.date || '2026·03·21';
+  const SUBJECT_TEXT = timeline.subject || 'SANDBOX SIMULATION';
+  const BUILD_TEXT = timeline.build || 'BUILD 042';
+  const TOTAL_FRAMES = Math.round((timeline.DURATION || 18) * (timeline.FPS || 30));
 
   const bloomCanvas = document.createElement('canvas');
   bloomCanvas.width = Math.round(W / 4);
@@ -185,10 +189,10 @@ export function createHud(size, timeline, palette) {
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     ctx.fillStyle = ui.amber + (0.85 * alpha) + ')';
-    ctx.fillText('2026·03·21', 84, 128);
+    ctx.fillText(DATE_TEXT, 84, 128);
     ctx.fillStyle = ui.dim + (0.75 * alpha) + ')';
     ctx.font = '400 18px ' + MONO;
-    ctx.fillText('SANDBOX SIMULATION / BUILD 042', 84, 160);
+    ctx.fillText(SUBJECT_TEXT + ' / ' + BUILD_TEXT, 84, 160);
     ctx.textAlign = 'right';
     ctx.fillStyle = ui.dim + (0.75 * alpha) + ')';
     ctx.fillText(BRAND + ' · ' + W + '×' + H, W - 84, 128);
@@ -311,7 +315,7 @@ export function createHud(size, timeline, palette) {
     ctx.fillText(shown, 84, H - 194);
     ctx.font = '400 20px ' + MONO;
     ctx.fillStyle = ui.dim + (0.55 * alpha) + ')';
-    ctx.fillText('/ 0540', 84 + ctx.measureText(shown).width + 70, H - 194);
+    ctx.fillText('/ ' + String(TOTAL_FRAMES).padStart(4, '0'), 84 + ctx.measureText(shown).width + 70, H - 194);
 
     ctx.textAlign = 'right';
     ctx.font = '400 20px ' + MONO;
