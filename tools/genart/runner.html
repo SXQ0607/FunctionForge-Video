@@ -23,7 +23,7 @@
   const canvas = document.getElementById('stage');
   const context = canvas.getContext('2d');
 
-  const module = await import('./templates/' + name + '.js');
+  const module = await import('../../engine/modules/genart/' + name + '.js');
   const sketch = module.createSketch(overrides);
 
   window.SKETCH_SIZE = (width, height) => {

@@ -24,6 +24,7 @@ const { EASINGS, MOTION_CARDS, ease, listMotionCards, motionAt, motionCard } =
 const { validateManifest, renderTimelineModule, skeletonManifest, jsString } =
   await load('tools/manifest.mjs');
 const { parseArgs, frameSize } = await load('tools/ff.mjs');
+const { TEMPLATES, createGenart, listTemplates } = await load('engine/modules/genart/index.js');
 
 const tests = [];
 const failures = [];
@@ -206,6 +207,34 @@ test('the cli parses flags', () => {
 test('frame size follows the format', () => {
   assert.deepEqual(frameSize('v'), { width: 1080, height: 1920 });
   assert.deepEqual(frameSize('h'), { width: 1920, height: 1080 });
+});
+
+/* ---------- generative art ---------- */
+
+test('the sketch registry lists three sketches', () => {
+  const names = listTemplates().map((entry) => entry.name).sort();
+  assert.deepEqual(names, ['blossom', 'rain', 'swallow']);
+});
+
+test('every sketch declares its art direction parameters', () => {
+  for (const entry of listTemplates()) {
+    assert.ok(entry.params.length > 3, entry.name + ' has too few parameters');
+  }
+});
+
+test('a sketch can be created with overrides', () => {
+  const sketch = createGenart('rain', { DENSITY: 12 });
+  assert.equal(typeof sketch.draw, 'function');
+});
+
+test('sketches are frame-pure: no wall clock, no unseeded random', () => {
+  for (const name of Object.keys(TEMPLATES)) {
+    const file = path.join(root, 'engine', 'modules', 'genart', name + '.js');
+    const source = fs.readFileSync(file, 'utf8');
+    assert.ok(!/Math\.random\(/.test(source), name + ' uses Math.random');
+    assert.ok(!/Date\.now\(/.test(source), name + ' reads the wall clock');
+    assert.ok(!/performance\.now\(/.test(source), name + ' reads performance.now');
+  }
 });
 
 /* ---------- the shipped film ---------- */

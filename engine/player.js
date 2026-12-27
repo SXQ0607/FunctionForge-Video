@@ -55,7 +55,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 async function loadAsset(path) {
   if (!path) return null;
   const response = await fetch('/' + path.replace(/^\/+/, ''));
-  if (!response.ok) throw new Error('cannot load asset: ' + path);
+  if (!response.ok) return null;
   return response.json();
 }
 

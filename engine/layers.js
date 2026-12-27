@@ -16,6 +16,7 @@ import { createWeather } from './modules/weather.js';
 import { createHud } from './modules/hud.js';
 import { gradeFrame } from './modules/look.js';
 import { drawTerminal } from './modules/terminal.js';
+import { createGenart } from './modules/genart/index.js';
 import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
 
 /**
@@ -26,6 +27,9 @@ import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
  */
 function sandbox3d(params, context) {
   const { scene, assets, THREE: T } = context;
+  if (!assets.geometry) {
+    return { pass: 'scene', update() {}, dispose() {} };
+  }
   const palette = context.manifest.palette || 'night';
   const table = buildSandTable(assets.geometry, palette);
   scene.add(table.group);
@@ -187,6 +191,36 @@ function terminal(params, context) {
 }
 
 /**
+ * A generative-art sketch: pure 2D, drawn straight onto the overlay.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function genart(params, context) {
+  const { ctx, width, height, timeline, manifest } = context;
+  const palette = manifest.palette || 'night';
+  const overrides = Object.assign({}, params.params || {});
+  for (const [key, role] of Object.entries(params.colors || {})) {
+    overrides[key] = colorToken(palette, 'ui', role);
+  }
+  const sketch = createGenart(params.template || 'rain', overrides);
+  const fps = timeline.FPS || 30;
+  const start = params.startAt || 0;
+  const end = params.endAt === undefined ? Infinity : params.endAt;
+  return {
+    pass: 'frame',
+    update(t) {
+      if (t < start || t > end) return;
+      ctx.save();
+      ctx.globalAlpha = params.opacity === undefined ? 1 : params.opacity;
+      if (params.blend) ctx.globalCompositeOperation = params.blend;
+      sketch.draw(ctx, Math.round((t - start) * fps), width, height);
+      ctx.restore();
+    },
+  };
+}
+
+/**
  * The grade: colour, split tone and bloom over the frame.
  * @param {object} params Layer parameters.
  * @param {object} context Player context.
@@ -206,7 +240,7 @@ function grade(params, context) {
  * Every layer type a film may use.
  * @type {Record<string, (params: object, context: object) => object>}
  */
-export const LAYERS = { sandbox3d, snow, hud, grade, terminal };
+export const LAYERS = { sandbox3d, snow, hud, grade, terminal, genart };
 
 /**
  * Instantiate one layer.

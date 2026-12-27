@@ -66,6 +66,8 @@ export function createHud(size, timeline, palette) {
   const SUBJECT_TEXT = timeline.subject || 'SANDBOX SIMULATION';
   const BUILD_TEXT = timeline.build || 'BUILD 042';
   const TOTAL_FRAMES = Math.round((timeline.DURATION || 18) * (timeline.FPS || 30));
+  const DISTANCE_LABEL = timeline.distanceLabel || 'RENDER PIPELINE';
+  const DISTANCE_UNIT = timeline.distanceUnit || 'KM';
 
   const bloomCanvas = document.createElement('canvas');
   bloomCanvas.width = Math.round(W / 4);
@@ -320,14 +322,14 @@ export function createHud(size, timeline, palette) {
     ctx.textAlign = 'right';
     ctx.font = '400 20px ' + MONO;
     ctx.fillStyle = ui.dim + (0.7 * alpha) + ')';
-    ctx.fillText('RENDER PIPELINE', W - 84, H - 232);
+    ctx.fillText(DISTANCE_LABEL, W - 84, H - 232);
     ctx.font = '400 16px ' + MONO;
     ctx.fillStyle = ui.dim + (0.5 * alpha) + ')';
     ctx.fillText('VOICE 本机合成 · 无版权素材', W - 84, H - 262);
     ctx.font = '500 40px ' + MONO;
     ctx.fillStyle = ui.amber + (0.95 * alpha) + ')';
     const km = (TOTAL_KM * progress).toFixed(2);
-    ctx.fillText(km + ' KM', W - 84, H - 192);
+    ctx.fillText(km + ' ' + DISTANCE_UNIT, W - 84, H - 192);
     ctx.restore();
   }
 

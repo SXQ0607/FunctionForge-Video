@@ -1,0 +1,37 @@
+{
+  "id": "rain-01",
+  "title": "函数锻造 · 雨帘",
+  "palette": "night",
+  "format": "v",
+  "fps": 30,
+  "duration": 8,
+  "status": "pass",
+  "skipped": 1,
+  "checks": [
+    {
+      "name": "manifest",
+      "status": "pass",
+      "detail": "ok",
+      "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
+    },
+    {
+      "name": "style",
+      "status": "pass",
+      "detail": "风格合规：通过（0 条提示）",
+      "output": "--- player.js [night] ---\n  字号:    色值: 0 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- index.js [night] ---\n  字号:    色值: 0 种\n风格合规：通过（0 条提示）"
+    },
+    {
+      "name": "shots",
+      "status": "pass",
+      "detail": "镜头配方卡：通过",
+      "output": "镜头配方卡：通过"
+    },
+    {
+      "name": "media",
+      "status": "skip",
+      "detail": "还没有成片（codefilm\\rain\\函数锻造_雨帘_8秒.mp4），先跑 ff build",
+      "output": ""
+    }
+  ],
+  "generatedAt": "2026-12-27T17:31:43.780Z"
+}

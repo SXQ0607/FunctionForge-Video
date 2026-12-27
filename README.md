@@ -30,9 +30,9 @@ film.manifest.json      一支片子的全部描述：引擎 / 色板 / 图层�
       └─ tools/ff.mjs        产线 CLI：按 manifest 声明的阶段依次执行
 ```
 
-**换一支片子＝换一份 manifest，不写新代码。** 仓库里已有两支跑在同一引擎上：
-`codefilm/v5/`（夜戏沙盘 18 秒）与 `codefilm/dawn/`（晨光沙盘 10 秒），
-后者没有任何专属代码，只有一份 manifest。
+**换一支片子＝换一份 manifest，不写新代码。** 仓库里已有三支跑在同一引擎上：
+`codefilm/v5/`（3D 夜戏沙盘 18 秒）、`codefilm/dawn/`（同一模型换色板换机位 10 秒）、
+`codefilm/rain/`（纯 2D 生成艺术 8 秒）。后两支没有任何专属代码，只有一份 manifest。
 
 ## 目录
 
@@ -40,6 +40,7 @@ film.manifest.json      一支片子的全部描述：引擎 / 色板 / 图层�
 engine/                通用引擎（播放器、图层、模块、封面模板、manifest schema）
 codefilm/v5/           片子：manifest + 素材 + 本机口播脚本
 codefilm/dawn/         另一支片子：只换 manifest
+codefilm/rain/         第三支：纯 2D 生成艺术（雨帘），同样零专属代码
 skills/code-frame-video/
   scripts/tokens.js    设计 token：四套色板 × 横竖画幅，各带字号阶/间距/动效/分级
   scripts/motion.js    动效卡：11 张，纯函数
