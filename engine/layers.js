@@ -15,6 +15,7 @@ import { createRoute } from './modules/route.js';
 import { createWeather } from './modules/weather.js';
 import { createHud } from './modules/hud.js';
 import { gradeFrame } from './modules/look.js';
+import { drawTerminal } from './modules/terminal.js';
 import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
 
 /**
@@ -168,7 +169,25 @@ function hud(params, context) {
 }
 
 /**
- * The grade: colour, split tone and bloom over the whole frame.
+ * The terminal body: real command output, typed out, inside the frame.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function terminal(params, context) {
+  const { ctx, width, height } = context;
+  const data = context.assets.terminal;
+  const palette = context.manifest.palette || 'night';
+  return {
+    pass: 'frame',
+    update(t) {
+      drawTerminal(ctx, data, params, t, palette, width, height);
+    },
+  };
+}
+
+/**
+ * The grade: colour, split tone and bloom over the frame.
  * @param {object} params Layer parameters.
  * @param {object} context Player context.
  * @returns {object} Layer handle.
@@ -187,7 +206,7 @@ function grade(params, context) {
  * Every layer type a film may use.
  * @type {Record<string, (params: object, context: object) => object>}
  */
-export const LAYERS = { sandbox3d, snow, hud, grade };
+export const LAYERS = { sandbox3d, snow, hud, grade, terminal };
 
 /**
  * Instantiate one layer.

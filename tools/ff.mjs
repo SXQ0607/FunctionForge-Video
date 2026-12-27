@@ -20,7 +20,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { findFfmpeg, findPython } from './ffbin.mjs';
-import { loadManifest, validateManifest, writeTimeline } from './manifest.mjs';
+import { loadManifest } from './manifest.mjs';
+import { DEFAULT_STAGES, listStages, runStages } from './stages.mjs';
 import { buildReport, writeReport } from './report.mjs';
 
 /**
@@ -37,6 +38,7 @@ export function parseArgs(argv) {
     else if (flag === '--port') { options.port = Number(argv[i + 1]); i += 1; }
     else if (flag === '--skip-audio') options.skipAudio = true;
     else if (flag === '--skip-cover') options.skipCover = true;
+    else if (flag === '--stages') { options.stages = (argv[i + 1] || '').split(',').filter(Boolean); i += 1; }
   }
   return options;
 }
@@ -105,115 +107,21 @@ export function build(options) {
   console.log('film ' + manifest.id + ' · ' + manifest.title
     + ' · ' + manifest.palette + '/' + manifest.format + ' · ' + manifest.duration + 's');
 
-  if (manifest.timelineModule) {
-    writeTimeline(manifestPath, path.resolve(root, manifest.timelineModule));
-    console.log('timeline -> ' + manifest.timelineModule);
+  const names = options.stages && options.stages.length
+    ? options.stages
+    : (manifest.stages && manifest.stages.length ? manifest.stages : DEFAULT_STAGES);
+  const code = runStages(names, {
+    root,
+    manifest,
+    manifestPath,
+    options,
+    say: (message) => console.log(message),
+  });
+  if (code !== 0) {
+    console.log('build stopped at stage failure');
+    return code;
   }
-  const engine = manifest.engine || manifest.template;
-  if (!engine) {
-    console.log('manifest needs an engine page');
-    return 1;
-  }
-
-  const manifestRelative = path.relative(root, manifestPath).split(path.sep).join('/');
-  const page = '/' + engine.replace(/\\/g, '/')
-    + '?manifest=/' + manifestRelative;
-
-  // Guard: the page must actually load this manifest, or we render the wrong film.
-  const verify = spawnSync(process.execPath, [
-    path.join(root, 'tools', 'preview_shots.mjs'),
-    '--root', root,
-    '--page', page,
-    '--expect-manifest', manifest.id,
-    '--out', path.join(root, 'shots', 'verify'),
-  ], { cwd: root, encoding: 'utf8' });
-  if (verify.status !== 0) {
-    console.log((verify.stdout || '') + (verify.stderr || ''));
-    console.log('manifest check failed: the page did not load ' + manifest.id);
-    return 1;
-  }
-
-  const size = frameSize(manifest.format);
-  const frames = manifest.output.frames
-    ? path.resolve(root, manifest.output.frames)
-    : path.join(root, 'shots', manifest.id + '_frames');
-  fs.mkdirSync(frames, { recursive: true });
-  const frameCount = Math.round(manifest.duration * manifest.fps);
-  console.log('render ' + frameCount + ' frames at ' + size.width + 'x' + size.height);
-  const renderCode = run(process.execPath, [
-    path.join(root, 'tools', 'genart', 'render.mjs'),
-    '--root', root,
-    '--page', page,
-    '--out', frames,
-    '--frames', String(frameCount),
-    '--fps', String(manifest.fps),
-    '--width', String(size.width),
-    '--height', String(size.height),
-    '--capture', 'fast',
-  ], root);
-  if (renderCode !== 0) {
-    console.log('render failed');
-    return renderCode;
-  }
-
-  const ffmpeg = findFfmpeg();
-  const video = path.resolve(root, manifest.output.video);
-  fs.mkdirSync(path.dirname(video), { recursive: true });
-  const encode = run(ffmpeg, [
-    '-hide_banner', '-loglevel', 'error', '-y',
-    '-framerate', String(manifest.fps),
-    '-i', path.join(frames, 'f_%05d.jpg'),
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
-    video,
-  ], root);
-  if (encode !== 0) {
-    console.log('encode failed');
-    return encode;
-  }
-  console.log('video -> ' + manifest.output.video);
-
-  if (manifest.audio && !options.skipAudio) {
-    const python = findPython();
-    if (manifest.audio.voice) {
-      const voiceScript = path.resolve(root, manifest.audio.voice);
-      if (fs.existsSync(voiceScript)) {
-        const code = run(python, [voiceScript, '--root', path.dirname(voiceScript)], root);
-        if (code !== 0) console.log('voice synthesis failed, continuing without voice');
-      }
-    }
-    if (manifest.audio.bed) {
-      const bedScript = path.resolve(root, manifest.audio.bed);
-      if (fs.existsSync(bedScript)) {
-        const code = run(python, [bedScript, '--video', manifest.output.video], root);
-        if (code !== 0) console.log('audio mix failed');
-      }
-    }
-  }
-
-  if (manifest.cover && manifest.output.cover && !options.skipCover) {
-    const cover = path.resolve(root, manifest.output.cover);
-    fs.mkdirSync(path.dirname(cover), { recursive: true });
-    let background = manifest.cover.background ? path.resolve(root, manifest.cover.background) : '';
-    if (!background && fs.existsSync(video)) {
-      background = path.join(path.dirname(video), manifest.id + '_cover_bg.png');
-      run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(manifest.cover.at || 2.4),
-        '-i', video, '-frames:v', '1', background], root);
-    }
-    const code = run(process.execPath, [
-      path.join(root, 'tools', 'make_cover.mjs'),
-      '--root', root,
-      '--bg', background,
-      '--out', manifest.output.cover,
-      '--title', manifest.cover.title || manifest.title,
-      '--sub', manifest.cover.sub || '',
-      '--template', manifest.cover.template || '/codefilm/v5/cover.html',
-      '--width', String(manifest.cover.width || 1080),
-      '--height', String(manifest.cover.height || 1440),
-    ], root);
-    if (code === 0) console.log('cover -> ' + manifest.output.cover);
-  }
-
-  return check(options, manifest, manifestPath, root);
+  return 0;
 }
 
 /**
@@ -261,6 +169,10 @@ async function main() {
   if (options.command === 'preview') {
     const { startPreview } = await import('./preview_server.mjs');
     startPreview(root, options.manifest, options.port);
+    return;
+  }
+  if (options.command === 'stages') {
+    for (const stage of listStages()) console.log('  ' + stage.name.padEnd(10) + stage.description);
     return;
   }
   if (options.command === 'init') {

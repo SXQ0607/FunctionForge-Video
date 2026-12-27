@@ -1,0 +1,32 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: unit tests
+        run: node tools/test_pipeline.mjs
+      - name: manifest contract
+        run: |
+          node tools/manifest.mjs validate codefilm/v5/film.manifest.json
+          node tools/manifest.mjs validate codefilm/dawn/film.manifest.json
+      - name: style and shot cards
+        run: |
+          node skills/code-frame-video/scripts/audit_style.mjs --palette=night codefilm/v5/film.manifest.json
+          node tools/audit_shots.mjs codefilm/v5/film.manifest.json codefilm/v5/film.manifest.json --palette=night
+      - name: check both films
+        run: |
+          node tools/ff.mjs check --manifest codefilm/v5/film.manifest.json
+          node tools/ff.mjs check --manifest codefilm/dawn/film.manifest.json

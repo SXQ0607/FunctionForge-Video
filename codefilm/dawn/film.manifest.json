@@ -183,5 +183,22 @@
   "audio": {
     "voice": "codefilm/dawn/make_narration.py",
     "bed": "codefilm/dawn/make_audio.py"
+  },
+  "stages": [
+    "validate",
+    "timeline",
+    "voice",
+    "render",
+    "encode",
+    "mix",
+    "check"
+  ],
+  "cover": {
+    "template": "/engine/cover.html",
+    "at": 2.4,
+    "title": "函数锻造 · 晨光",
+    "sub": "画面是代码算出来的",
+    "width": 1080,
+    "height": 1440
   }
 }

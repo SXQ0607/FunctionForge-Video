@@ -188,6 +188,14 @@
       "params": {}
     },
     {
+      "type": "terminal",
+      "params": {
+        "startAt": 12.2,
+        "y": 1180,
+        "fontSize": 19
+      }
+    },
+    {
       "type": "hud",
       "params": {}
     }
@@ -195,7 +203,8 @@
   "assets": {
     "geometry": "codefilm/v5/assets/sandbox.json",
     "route": "codefilm/v5/assets/route.json",
-    "narration": "codefilm/v5/assets/narration.json"
+    "narration": "codefilm/v5/assets/narration.json",
+    "terminal": "codefilm/v5/assets/terminal.json"
   },
   "shots": [
     {
@@ -378,7 +387,7 @@
     "bed": "codefilm/v5/make_audio.py"
   },
   "cover": {
-    "template": "/codefilm/v5/cover.html",
+    "template": "/engine/cover.html",
     "at": 2.4,
     "title": "函数锻造",
     "sub": "画面是代码算出来的",
@@ -394,5 +403,27 @@
   "checks": [
     "style",
     "shots"
-  ]
+  ],
+  "stages": [
+    "validate",
+    "timeline",
+    "terminal",
+    "voice",
+    "render",
+    "encode",
+    "mix",
+    "cover",
+    "check"
+  ],
+  "terminal": {
+    "command": [
+      "node",
+      "tools/manifest.mjs",
+      "validate",
+      "codefilm/v5/film.manifest.json"
+    ],
+    "asset": "codefilm/v5/assets/terminal.json",
+    "title": "$ node tools/manifest.mjs validate",
+    "maxLines": 12
+  }
 }

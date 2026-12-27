@@ -98,7 +98,7 @@ export function validateManifest(manifest) {
   if (!Array.isArray(manifest.layers) || manifest.layers.length === 0) {
     errors.push('a film needs at least one layer');
   } else {
-    const known = ['sandbox3d', 'snow', 'hud', 'grade'];
+    const known = ['sandbox3d', 'snow', 'hud', 'grade', 'terminal'];
     for (const layer of manifest.layers) {
       if (!layer || !layer.type) {
         errors.push('every layer needs a type');
@@ -111,6 +111,9 @@ export function validateManifest(manifest) {
   }
   if (!manifest.assets || !manifest.assets.geometry) {
     errors.push('missing assets.geometry');
+  }
+  if (manifest.stages !== undefined && !Array.isArray(manifest.stages)) {
+    errors.push('stages must be a list of stage names');
   }
   return { ok: errors.length === 0, errors, warnings };
 }

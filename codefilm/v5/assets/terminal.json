@@ -1,0 +1,12 @@
+{
+  "command": "node tools/manifest.mjs validate codefilm/v5/film.manifest.json",
+  "title": "$ node tools/manifest.mjs validate",
+  "exitCode": 0,
+  "lines": [
+    "{",
+    "  \"ok\": true,",
+    "  \"errors\": [],",
+    "  \"warnings\": []",
+    "}"
+  ]
+}

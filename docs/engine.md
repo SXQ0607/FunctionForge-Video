@@ -1,0 +1,105 @@
+# 引擎契约
+
+## 一、manifest 字段
+
+```jsonc
+{
+  "schema": "functionforge/film@2",
+  "id": "sandbox-v5",              // 唯一标识，体检与缓存都以它为准
+  "title": "函数锻造 · 沙盘",
+  "engine": "engine/player.html",  // 播放器页面
+  "palette": "night",              // paper / dawn / studio / night
+  "format": "v",                   // h = 1920x1080，v = 1080x1920
+  "fps": 30,
+  "duration": 18,
+  "exposure": 0.94,                // 色调映射曝光
+  "fog": [0.062, 0.019, 0.1, 3.2], // 起止密度 + 过渡时间窗
+  "route": { "reveal": [3.4, 9.6] }, // 辉光路线的推进时间窗
+  "timeline": {
+    "camera": [{ "t": 0, "pos": [x,y,z], "look": [x,y,z], "fov": 40 }],
+    "cues":   [{ "at": 8.6, "until": 11.2, "text": "每一帧，都是算出来的" }],
+    "chapters": [{ "at": 0, "label": "REVEAL" }],
+    "date": "2026·03·26", "subject": "SANDBOX SIMULATION",
+    "build": "BUILD 042", "title": "函数锻造", "brand": "FUNCTIONFORGE-VIDEO",
+    "totalKm": 12.8
+  },
+  "layers": [
+    { "type": "snow", "params": { "count": 2200 } },
+    { "type": "sandbox3d", "params": {} },
+    { "type": "grade", "params": {} },
+    { "type": "terminal", "params": { "startAt": 12.2 } },
+    { "type": "hud", "params": {} }
+  ],
+  "assets": { "geometry": "...", "route": "...", "narration": "...", "terminal": "..." },
+  "shots": [{ "id": "s1", "name": "...", "dur": 3.4, "intent": "...", "captions": [...] }],
+  "stages": ["validate", "timeline", "terminal", "voice", "render", "encode", "mix", "cover", "check"],
+  "audio": { "voice": "codefilm/v5/make_narration.py", "bed": "codefilm/v5/make_audio.py" },
+  "terminal": { "command": ["node", "tools/manifest.mjs", "validate", "..."], "asset": "..." },
+  "cover": { "template": "/engine/cover.html", "at": 2.4, "title": "...", "sub": "..." },
+  "output": { "video": "...", "cover": "...", "frames": "...", "reportDir": "..." },
+  "checks": ["style", "shots"]
+}
+```
+
+校验器：`node tools/manifest.mjs validate <manifest>`
+
+## 二、图层 API
+
+图层是一个工厂：`(params, context) => { pass, update(t, state) }`。
+
+- `pass: 'scene'` 的图层在渲染 3D 之前更新（雪、沙盘）
+- `pass: 'frame'` 的图层在 3D 之后、覆盖层上绘制（分级、版式、终端）
+
+```js
+// engine/layers.js
+function myLayer(params, context) {
+  const { ctx, width, height, manifest } = context;
+  return {
+    pass: 'frame',
+    update(t, state) {
+      // state: { t, frame, progress, shot, cameraAt, smooth, range, lerp }
+    },
+  };
+}
+export const LAYERS = { ..., myLayer };
+```
+
+context 提供：`THREE / scene / camera / renderer / ctx / width / height / manifest / timeline /
+grade / source / assets / cameraAt(t) / smooth / range / lerp / project(marker)`。
+
+## 三、阶段 API
+
+阶段是 manifest 里声明的一段流水线。`tools/stages.mjs`：
+
+```js
+export const STAGES = {
+  myStage: { name: 'myStage', description: '干什么的', run(ctx) { /* 返回 0 成功 */ } },
+};
+```
+
+ctx：`{ root, manifest, manifestPath, options, say(msg) }`。
+manifest 里写 `"stages": ["validate", "myStage", "render", ...]` 即可，CLI 不需要改。
+
+内置阶段：validate / timeline / terminal / voice / render / encode / mix / cover / check。
+
+## 四、播放器契约
+
+播放器对渲染器暴露：
+
+| 成员 | 作用 |
+|---|---|
+| `window.__setT(t)` | 把时间轴推到 t 秒，返回该帧（渲染器逐帧调用） |
+| `window.__manifest` | 当前 manifest（体检用；渲染前校验身份，防止渲错片子） |
+| `window.__ready` | 资源就绪标志 |
+
+画布约定：`#gl` 是 WebGL，`#c` 是 2D 覆盖层且带 `data-capture="1"`（渲染器只抓这一层）。
+
+## 五、扩展点
+
+| 想加什么 | 改哪里 |
+|---|---|
+| 一种新的画面元素 | `engine/layers.js` 加一个图层工厂 + manifest 里加一行 |
+| 一个新的生产步骤 | `tools/stages.mjs` 加一个阶段 + manifest 的 `stages` 里加一行 |
+| 一套新配色 | `skills/code-frame-video/scripts/tokens.js` 加色板与场景角色色 |
+| 一种新动效 | `skills/code-frame-video/scripts/motion.js` 加一张卡 |
+| 一个新模板 | `codefilm/<name>/film.manifest.json` + 素材 |
