@@ -98,7 +98,7 @@ export function validateManifest(manifest) {
   if (!Array.isArray(manifest.layers) || manifest.layers.length === 0) {
     errors.push('a film needs at least one layer');
   } else {
-    const known = ['sandbox3d', 'snow', 'hud', 'grade', 'terminal', 'genart'];
+    const known = ['sandbox3d', 'snow', 'hud', 'grade', 'terminal', 'genart', 'field', 'data'];
     for (const layer of manifest.layers) {
       if (!layer || !layer.type) {
         errors.push('every layer needs a type');

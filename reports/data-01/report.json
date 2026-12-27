@@ -5,14 +5,14 @@
   "format": "v",
   "fps": 30,
   "duration": 12,
-  "status": "fail",
+  "status": "pass",
   "skipped": 1,
   "checks": [
     {
       "name": "manifest",
-      "status": "fail",
-      "detail": "}",
-      "output": "{\n  \"ok\": false,\n  \"errors\": [\n    \"unknown layer type: field (known: sandbox3d, snow, hud, grade, terminal, genart)\",\n    \"unknown layer type: field (known: sandbox3d, snow, hud, grade, terminal, genart)\",\n    \"unknown layer type: data (known: sandbox3d, snow, hud, grade, terminal, genart)\",\n    \"unknown layer type: data (known: sandbox3d, snow, hud, grade, terminal, genart)\"\n  ],\n  \"warnings\": []\n}"
+      "status": "pass",
+      "detail": "ok",
+      "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
     },
     {
       "name": "style",
@@ -33,5 +33,5 @@
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-27T17:37:58.385Z"
+  "generatedAt": "2026-12-27T17:38:27.745Z"
 }
