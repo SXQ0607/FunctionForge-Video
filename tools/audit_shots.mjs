@@ -26,8 +26,8 @@ const HOOKS = [
   '点名观众', '说设一半', '进度承诺', '评论开场',
 ];
 
-/** Generative-art templates a card may use. */
-const SKETCHES = ['rain', 'blossom', 'swallow'];
+/** Generative-art templates and engine layers a card may use. */
+const SKETCHES = ['rain', 'blossom', 'swallow', 'data', 'field', 'sandbox'];
 
 /** Numeric art parameters each template understands. */
 const TEMPLATE_PARAMS = {
@@ -38,6 +38,8 @@ const TEMPLATE_PARAMS = {
     'BLOOM_CHANCE', 'SWAY_AMPLITUDE', 'SWAY_FREQUENCY', 'PETALS', 'PETAL_COLOR', 'SEED'],
   swallow: ['FLOCK_SIZE', 'BIRD_COLOR', 'BIRD_SCALE', 'SPEED_MIN', 'SPEED_MAX', 'WING_FLAP',
     'GLIDE', 'ARC', 'STAGGER', 'HEIGHT', 'SEED'],
+  data: ['kind', 'value', 'max', 'decimals', 'unit', 'series', 'rect', 'fontSize', 'caption'],
+  field: ['kind', 'density', 'angle', 'spacing', 'scroll', 'speed', 'radius', 'size', 'opacity'],
 };
 
 /**

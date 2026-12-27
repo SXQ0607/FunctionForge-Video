@@ -17,6 +17,8 @@ import { createHud } from './modules/hud.js';
 import { gradeFrame } from './modules/look.js';
 import { drawTerminal } from './modules/terminal.js';
 import { createGenart } from './modules/genart/index.js';
+import { createPrimitive } from './modules/genart/factory.js';
+import { drawData } from './modules/data.js';
 import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
 
 /**
@@ -221,6 +223,54 @@ function genart(params, context) {
 }
 
 /**
+ * A primitive from the factory: one small picture family, fully parameterised.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function field(params, context) {
+  const { ctx, width, height, timeline, manifest } = context;
+  const palette = manifest.palette || 'night';
+  const overrides = Object.assign({}, params.params || {});
+  if (params.color) overrides.color = colorToken(palette, 'ui', params.color);
+  const draw = createPrimitive(params.kind || 'grid', overrides);
+  const fps = timeline.FPS || 30;
+  const start = params.startAt || 0;
+  const end = params.endAt === undefined ? Infinity : params.endAt;
+  return {
+    pass: 'frame',
+    update(t) {
+      if (t < start || t > end) return;
+      ctx.save();
+      ctx.globalAlpha = params.opacity === undefined ? 1 : params.opacity;
+      if (params.blend) ctx.globalCompositeOperation = params.blend;
+      draw(ctx, Math.round((t - start) * fps), width, height);
+      ctx.restore();
+    },
+  };
+}
+
+/**
+ * A data visual: figure, bars or line, driven by the manifest.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function data(params, context) {
+  const { ctx, width, height, manifest } = context;
+  const palette = manifest.palette || 'night';
+  const start = params.startAt || 0;
+  const end = params.endAt === undefined ? Infinity : params.endAt;
+  return {
+    pass: 'frame',
+    update(t) {
+      if (t < start || t > end) return;
+      drawData(ctx, params.spec, params, t, palette, width, height);
+    },
+  };
+}
+
+/**
  * The grade: colour, split tone and bloom over the frame.
  * @param {object} params Layer parameters.
  * @param {object} context Player context.
@@ -240,7 +290,7 @@ function grade(params, context) {
  * Every layer type a film may use.
  * @type {Record<string, (params: object, context: object) => object>}
  */
-export const LAYERS = { sandbox3d, snow, hud, grade, terminal, genart };
+export const LAYERS = { sandbox3d, snow, hud, grade, terminal, genart, field, data };
 
 /**
  * Instantiate one layer.

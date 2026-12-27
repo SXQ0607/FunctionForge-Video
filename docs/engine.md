@@ -67,6 +67,48 @@ export const LAYERS = { ..., myLayer };
 context 提供：`THREE / scene / camera / renderer / ctx / width / height / manifest / timeline /
 grade / source / assets / cameraAt(t) / smooth / range / lerp / project(marker)`。
 
+## 二之三、图元工厂（模板库怎么长大）
+
+`engine/modules/genart/factory.js` 里是 13 个**图元族**，每个都是一个小函数加一组默认值：
+
+| 族 | 类别 | 可调参数 |
+|---|---|---|
+| rain / snow / dust / stars | 背景粒子 | density、size、speed、angle、sway、seed |
+| grid / scanlines / halftone | 结构纹理 | spacing、radius、width、scroll |
+| bokeh | 柔焦 | density、radius、speed |
+| sweep / orbit / pulse / waveform / marquee | 运动元素 | speed、width、count、radius、text |
+
+用法：
+
+```json
+{ "type": "field", "params": {
+    "kind": "halftone",
+    "params": { "spacing": 22, "radius": 4 },
+    "color": "dim",
+    "opacity": 0.4 } }
+```
+
+写一个新图元＝写一个小函数＝**模板库按参数长出来**，而不是再手写一整张模板。
+所有图元同样是帧的纯函数（测试里有守卫）。
+
+## 二之四、数据图层
+
+`engine/modules/data.js`：数字、柱、折线都从 manifest 的 spec 出来，
+按真实时钟滚动（数字会数上去），坐标轴与标签用同一套色板。
+
+```json
+{ "type": "data", "params": {
+    "spec": {
+      "kind": "bars",
+      "max": 25,
+      "series": [{ "label": "本机", "value": 21.2 }, { "label": "上游基线", "value": 4.9 }],
+      "rect": { "x": 90, "y": 940, "w": 900, "h": 420 }
+    },
+    "startAt": 5.8, "duration": 1.8, "endAt": 11.4 } }
+```
+
+`kind` 取 `figure`（大数字）、`bars`（柱）、`line`（折线）。
+
 ## 三、阶段 API
 
 阶段是 manifest 里声明的一段流水线。`tools/stages.mjs`：

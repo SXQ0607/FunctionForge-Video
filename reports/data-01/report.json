@@ -1,0 +1,37 @@
+{
+  "id": "data-01",
+  "title": "函数锻造 · 数据卡",
+  "palette": "night",
+  "format": "v",
+  "fps": 30,
+  "duration": 12,
+  "status": "fail",
+  "skipped": 1,
+  "checks": [
+    {
+      "name": "manifest",
+      "status": "fail",
+      "detail": "}",
+      "output": "{\n  \"ok\": false,\n  \"errors\": [\n    \"unknown layer type: field (known: sandbox3d, snow, hud, grade, terminal, genart)\",\n    \"unknown layer type: field (known: sandbox3d, snow, hud, grade, terminal, genart)\",\n    \"unknown layer type: data (known: sandbox3d, snow, hud, grade, terminal, genart)\",\n    \"unknown layer type: data (known: sandbox3d, snow, hud, grade, terminal, genart)\"\n  ],\n  \"warnings\": []\n}"
+    },
+    {
+      "name": "style",
+      "status": "pass",
+      "detail": "风格合规：通过（0 条提示）",
+      "output": "--- player.js [night] ---\n  字号:    色值: 0 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- data.js [night] ---\n  字号: 20, 22, 24, 32   色值: 0 种\n--- factory.js [night] ---\n  字号:    色值: 0 种\n风格合规：通过（0 条提示）"
+    },
+    {
+      "name": "shots",
+      "status": "pass",
+      "detail": "镜头配方卡：通过",
+      "output": "镜头配方卡：通过"
+    },
+    {
+      "name": "media",
+      "status": "skip",
+      "detail": "还没有成片（codefilm\\data\\函数锻造_数据卡_12秒.mp4），先跑 ff build",
+      "output": ""
+    }
+  ],
+  "generatedAt": "2026-12-27T17:37:58.385Z"
+}

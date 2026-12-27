@@ -1,0 +1,447 @@
+/**
+ * @file The primitive factory: many small, parameterised pictures from one file.
+ *
+ * A hand-drawn sketch is one picture. A primitive is a *family* of pictures:
+ * rain with any density, any angle, any length. Because every primitive is a
+ * pure function of the frame, the library grows by writing one small function
+ * instead of one whole template.
+ *
+ * @module functionforge/engine/genart/factory
+ */
+
+/**
+ * Deterministic pseudo random generator.
+ * @param {number} seed Seed value.
+ * @returns {() => number} Generator returning 0..1.
+ */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Draw wind blown streaks.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function rain(ctx, frame, width, height, p) {
+  const rand = mulberry32(p.seed || 11);
+  const angle = (p.angle || 0) * Math.PI / 180;
+  const speed = p.speed === undefined ? 9 : p.speed;
+  const length = p.length || 90;
+  const count = Math.round((p.density || 120) * (width * height) / (1080 * 1920));
+  ctx.save();
+  ctx.strokeStyle = p.color;
+  ctx.globalAlpha = p.opacity === undefined ? 0.55 : p.opacity;
+  ctx.lineWidth = p.width || 1.6;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < count; i += 1) {
+    const x = rand() * width;
+    const y0 = rand() * height;
+    const phase = rand();
+    const y = ((y0 + frame * speed * (0.6 + phase * 0.8)) % (height + length * 2)) - length;
+    const dx = Math.sin(angle) * length;
+    const dy = Math.cos(angle) * length;
+    const gradient = ctx.createLinearGradient(x, y, x + dx, y + dy);
+    gradient.addColorStop(0, 'rgba(0,0,0,0)');
+    gradient.addColorStop(0.5, p.color);
+    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.strokeStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + dx, y + dy);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * Draw drifting flakes.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function snow(ctx, frame, width, height, p) {
+  const rand = mulberry32(p.seed || 23);
+  const count = Math.round((p.density || 90) * (width * height) / (1080 * 1920));
+  const size = p.size || 3;
+  ctx.save();
+  ctx.fillStyle = p.color;
+  for (let i = 0; i < count; i += 1) {
+    const x = rand() * width;
+    const y = rand() * height;
+    const phase = rand() * Math.PI * 2;
+    const fall = (p.speed === undefined ? 1.2 : p.speed);
+    const py = ((y + frame * fall * (0.5 + rand() * 0.4)) % (height + 40)) - 20;
+    const px = x + Math.sin(frame * 0.02 + phase) * (p.sway || 18);
+    ctx.globalAlpha = (p.opacity === undefined ? 0.7 : p.opacity) * (0.4 + 0.6 * rand());
+    ctx.beginPath();
+    ctx.arc(px, py, size * (0.5 + rand()), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Draw slow airborne motes.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function dust(ctx, frame, width, height, p) {
+  const rand = mulberry32(p.seed || 37);
+  const count = Math.round((p.density || 160) * (width * height) / (1080 * 1920));
+  ctx.save();
+  ctx.fillStyle = p.color;
+  for (let i = 0; i < count; i += 1) {
+    const x = rand() * width;
+    const y = rand() * height;
+    const drift = (p.speed === undefined ? 0.35 : p.speed);
+    const py = ((y - frame * drift * (0.3 + rand())) % height + height) % height;
+    const px = x + Math.sin(frame * 0.008 + i) * 10;
+    ctx.globalAlpha = (p.opacity === undefined ? 0.35 : p.opacity) * (0.3 + 0.7 * rand());
+    ctx.beginPath();
+    ctx.arc(px, py, (p.size || 1.6) * (0.4 + rand()), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Draw a twinkling star field.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function stars(ctx, frame, width, height, p) {
+  const rand = mulberry32(p.seed || 53);
+  const count = Math.round((p.density || 140) * (width * height) / (1080 * 1920));
+  ctx.save();
+  ctx.fillStyle = p.color;
+  for (let i = 0; i < count; i += 1) {
+    const x = rand() * width;
+    const y = rand() * height;
+    const phase = rand() * Math.PI * 2;
+    const twinkle = 0.45 + 0.55 * Math.abs(Math.sin(frame * 0.03 + phase));
+    ctx.globalAlpha = (p.opacity === undefined ? 0.8 : p.opacity) * twinkle;
+    ctx.beginPath();
+    ctx.arc(x, y, (p.size || 1.4) * (0.5 + rand()), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Draw a technical grid.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function grid(ctx, frame, width, height, p) {
+  const spacing = p.spacing || 60;
+  const offset = (p.scroll ? frame * (p.speed || 0.6) : 0) % spacing;
+  ctx.save();
+  ctx.strokeStyle = p.color;
+  ctx.globalAlpha = p.opacity === undefined ? 0.16 : p.opacity;
+  ctx.lineWidth = p.width || 1;
+  ctx.beginPath();
+  for (let x = -spacing + offset; x < width + spacing; x += spacing) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+  }
+  for (let y = -spacing + offset; y < height + spacing; y += spacing) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draw scan lines.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function scanlines(ctx, frame, width, height, p) {
+  const spacing = p.spacing || 4;
+  const offset = (frame * (p.speed || 0)) % spacing;
+  ctx.save();
+  ctx.strokeStyle = p.color;
+  ctx.globalAlpha = p.opacity === undefined ? 0.1 : p.opacity;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let y = offset; y < height; y += spacing) {
+    ctx.moveTo(0, y + 0.5);
+    ctx.lineTo(width, y + 0.5);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draw a halftone dot matrix.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function halftone(ctx, frame, width, height, p) {
+  const spacing = p.spacing || 18;
+  const radius = p.radius || 3;
+  ctx.save();
+  ctx.fillStyle = p.color;
+  ctx.globalAlpha = p.opacity === undefined ? 0.25 : p.opacity;
+  for (let y = spacing / 2; y < height; y += spacing) {
+    for (let x = spacing / 2; x < width; x += spacing) {
+      const wave = 0.5 + 0.5 * Math.sin(frame * 0.03 + (x + y) * 0.01);
+      ctx.beginPath();
+      ctx.arc(x, y, radius * wave, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * Draw soft out of focus circles.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function bokeh(ctx, frame, width, height, p) {
+  const rand = mulberry32(p.seed || 71);
+  const count = p.density || 12;
+  ctx.save();
+  for (let i = 0; i < count; i += 1) {
+    const x = rand() * width;
+    const y = rand() * height;
+    const radius = (p.radius || 60) * (0.4 + rand());
+    const drift = (p.speed === undefined ? 0.25 : p.speed);
+    const px = x + Math.sin(frame * 0.01 + i) * 30;
+    const py = ((y - frame * drift) % height + height) % height;
+    const gradient = ctx.createRadialGradient(px, py, 0, px, py, radius);
+    gradient.addColorStop(0, p.color);
+    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = (p.opacity === undefined ? 0.18 : p.opacity);
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Draw a light bar sweeping across the frame.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function sweep(ctx, frame, width, height, p) {
+  const speed = p.speed === undefined ? 1.2 : p.speed;
+  const barWidth = p.width || 160;
+  const period = width + barWidth * 2;
+  const x = ((frame * speed) % period) - barWidth;
+  const gradient = ctx.createLinearGradient(x, 0, x + barWidth, 0);
+  gradient.addColorStop(0, 'rgba(0,0,0,0)');
+  gradient.addColorStop(0.5, p.color);
+  gradient.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save();
+  ctx.globalAlpha = p.opacity === undefined ? 0.22 : p.opacity;
+  ctx.fillStyle = gradient;
+  ctx.fillRect(x, 0, barWidth, height);
+  ctx.restore();
+}
+
+/**
+ * Draw a ring of orbiting dots.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function orbit(ctx, frame, width, height, p) {
+  const cx = p.cx === undefined ? width / 2 : p.cx;
+  const cy = p.cy === undefined ? height / 2 : p.cy;
+  const radius = p.radius || 180;
+  const count = p.count || 18;
+  const speed = p.speed === undefined ? 0.6 : p.speed;
+  ctx.save();
+  ctx.fillStyle = p.color;
+  for (let i = 0; i < count; i += 1) {
+    const angle = frame * speed * 0.01 + (i / count) * Math.PI * 2;
+    const px = cx + Math.cos(angle) * radius;
+    const py = cy + Math.sin(angle) * radius * 0.6;
+    ctx.globalAlpha = (p.opacity === undefined ? 0.7 : p.opacity) * (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(angle * 2)));
+    ctx.beginPath();
+    ctx.arc(px, py, p.size || 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Draw expanding rings.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function pulse(ctx, frame, width, height, p) {
+  const cx = p.cx === undefined ? width / 2 : p.cx;
+  const cy = p.cy === undefined ? height / 2 : p.cy;
+  const count = p.count || 4;
+  const speed = p.speed === undefined ? 1.4 : p.speed;
+  ctx.save();
+  ctx.strokeStyle = p.color;
+  ctx.lineWidth = p.width || 2;
+  for (let i = 0; i < count; i += 1) {
+    const phase = ((frame * speed * 0.01 + i / count) % 1);
+    ctx.globalAlpha = (p.opacity === undefined ? 0.5 : p.opacity) * (1 - phase);
+    ctx.beginPath();
+    ctx.arc(cx, cy, phase * (p.radius || 300), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * Draw a waveform.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function waveform(ctx, frame, width, height, p) {
+  const base = p.y === undefined ? height / 2 : p.y;
+  const amplitude = p.amplitude || 60;
+  const frequency = p.frequency || 0.02;
+  const speed = p.speed === undefined ? 1 : p.speed;
+  ctx.save();
+  ctx.strokeStyle = p.color;
+  ctx.globalAlpha = p.opacity === undefined ? 0.8 : p.opacity;
+  ctx.lineWidth = p.width || 2;
+  ctx.beginPath();
+  for (let x = 0; x <= width; x += 3) {
+    const y = base + Math.sin(x * frequency + frame * speed * 0.05) * amplitude
+      + Math.sin(x * frequency * 2.7 + frame * speed * 0.03) * amplitude * 0.4;
+    if (x === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draw a scrolling text strip.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function marquee(ctx, frame, width, height, p) {
+  const text = p.text || 'FUNCTIONFORGE · CODE-DRIVEN FILM';
+  const fontSize = p.fontSize || 28;
+  const speed = p.speed === undefined ? 1.6 : p.speed;
+  ctx.save();
+  ctx.font = '400 ' + fontSize + 'px Consolas, monospace';
+  ctx.fillStyle = p.color;
+  ctx.globalAlpha = p.opacity === undefined ? 0.5 : p.opacity;
+  const step = ctx.measureText(text + '   ').width;
+  const offset = (frame * speed) % step;
+  const y = p.y === undefined ? height / 2 : p.y;
+  ctx.textBaseline = 'middle';
+  for (let x = -offset - step; x < width + step; x += step) {
+    ctx.fillText(text + '   ', x, y);
+  }
+  ctx.restore();
+}
+
+/**
+ * Every primitive the factory can draw.
+ * @type {Record<string, {draw: Function, defaults: object, label: string}>}
+ */
+export const PRIMITIVES = {
+  rain: { draw: rain, defaults: { density: 120, angle: 9, length: 90, speed: 9, width: 1.6 }, label: '雨丝' },
+  snow: { draw: snow, defaults: { density: 90, size: 3, speed: 1.2, sway: 18 }, label: '雪' },
+  dust: { draw: dust, defaults: { density: 160, size: 1.6, speed: 0.35 }, label: '浮尘' },
+  stars: { draw: stars, defaults: { density: 140, size: 1.4 }, label: '星点' },
+  grid: { draw: grid, defaults: { spacing: 60, width: 1 }, label: '网格' },
+  scanlines: { draw: scanlines, defaults: { spacing: 4 }, label: '扫描线' },
+  halftone: { draw: halftone, defaults: { spacing: 18, radius: 3 }, label: '半调网点' },
+  bokeh: { draw: bokeh, defaults: { density: 12, radius: 60, speed: 0.25 }, label: '散景' },
+  sweep: { draw: sweep, defaults: { width: 160, speed: 1.2 }, label: '扫光' },
+  orbit: { draw: orbit, defaults: { radius: 180, count: 18, speed: 0.6, size: 3 }, label: '环绕点' },
+  pulse: { draw: pulse, defaults: { count: 4, speed: 1.4, radius: 300, width: 2 }, label: '扩散环' },
+  waveform: { draw: waveform, defaults: { amplitude: 60, frequency: 0.02, speed: 1, width: 2 }, label: '波形' },
+  marquee: { draw: marquee, defaults: { fontSize: 28, speed: 1.6 }, label: '走字' },
+};
+
+/**
+ * Create a primitive draw function with defaults applied.
+ * @param {string} kind Primitive name.
+ * @param {object} params Overrides.
+ * @returns {Function} Draw function.
+ */
+export function createPrimitive(kind, params) {
+  const primitive = PRIMITIVES[kind];
+  if (!primitive) throw new Error('unknown primitive: ' + kind);
+  const merged = Object.assign({}, primitive.defaults, params || {});
+  return function draw(ctx, frame, width, height) {
+    primitive.draw(ctx, frame, width, height, merged);
+  };
+}
+
+/**
+ * List the primitives, for the CLI and the tests.
+ * @returns {{name: string, label: string, params: string[]}[]} Primitive list.
+ */
+export function listPrimitives() {
+  return Object.entries(PRIMITIVES).map(([name, primitive]) => ({
+    name,
+    label: primitive.label,
+    params: Object.keys(primitive.defaults),
+  }));
+}

@@ -25,6 +25,8 @@ const { validateManifest, renderTimelineModule, skeletonManifest, jsString } =
   await load('tools/manifest.mjs');
 const { parseArgs, frameSize } = await load('tools/ff.mjs');
 const { TEMPLATES, createGenart, listTemplates } = await load('engine/modules/genart/index.js');
+const { PRIMITIVES, createPrimitive, listPrimitives } = await load('engine/modules/genart/factory.js');
+const { formatNumber } = await load('engine/modules/data.js');
 
 const tests = [];
 const failures = [];
@@ -235,6 +237,32 @@ test('sketches are frame-pure: no wall clock, no unseeded random', () => {
     assert.ok(!/Date\.now\(/.test(source), name + ' reads the wall clock');
     assert.ok(!/performance\.now\(/.test(source), name + ' reads performance.now');
   }
+});
+
+test('the factory exposes a family of picture primitives', () => {
+  const primitives = listPrimitives();
+  assert.ok(primitives.length >= 12, 'expected at least twelve primitives');
+  for (const primitive of primitives) {
+    assert.ok(primitive.label.length > 0, primitive.name + ' has no label');
+    assert.ok(primitive.params.length > 0, primitive.name + ' has no parameters');
+  }
+});
+
+test('a primitive can be created with overrides', () => {
+  const draw = createPrimitive('grid', { spacing: 40 });
+  assert.equal(typeof draw, 'function');
+});
+
+test('primitives are frame-pure', () => {
+  const source = fs.readFileSync(path.join(root, 'engine', 'modules', 'genart', 'factory.js'), 'utf8');
+  assert.ok(!/Math\.random\(/.test(source), 'the factory uses Math.random');
+  assert.ok(!/Date\.now\(/.test(source), 'the factory reads the wall clock');
+  assert.ok(!/performance\.now\(/.test(source), 'the factory reads performance.now');
+});
+
+test('data numbers are formatted with the requested precision', () => {
+  assert.equal(formatNumber(21.234, 1), '21.2');
+  assert.equal(formatNumber(4.9, 0), '5');
 });
 
 /* ---------- the shipped film ---------- */
