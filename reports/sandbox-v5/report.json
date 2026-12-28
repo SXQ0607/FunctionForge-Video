@@ -27,11 +27,17 @@
       "output": "note  no film source given, caption cross-check skipped\n镜头配方卡：通过"
     },
     {
+      "name": "layout",
+      "status": "pass",
+      "detail": "构图与排版合规",
+      "output": ""
+    },
+    {
       "name": "media",
       "status": "skip",
       "detail": "还没有成片（codefilm\\v5\\函数锻造_沙盘_18秒.mp4），先跑 ff build",
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-28T16:54:54.775Z"
+  "generatedAt": "2026-12-28T17:00:57.924Z"
 }

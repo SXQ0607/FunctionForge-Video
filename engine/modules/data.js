@@ -8,7 +8,7 @@
  * @module functionforge/engine/data
  */
 
-import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
+import { categoricalPalette, colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
 
 /**
  * Resolve a palette role into a colour.
@@ -55,6 +55,23 @@ export function drawData(ctx, spec, params, t, palette, width, height) {
   const accent = role(palette, params.accentRole || 'amber', 'accent');
   const mono = 'Consolas, "Microsoft YaHei", monospace';
   const serif = 'FilmSerif, "Noto Serif SC", serif';
+  const ramp = categoricalPalette(spec.palette || 'okabeIto', true);
+  /**
+   * Colour of one series: an explicit role wins, otherwise the categorical ramp.
+   * @param {number} index Series index.
+   * @returns {string} Hex colour.
+   */
+  const seriesColor = (index) => {
+    const named = (spec.colors || [])[index];
+    if (named) {
+      try {
+        return colorToken(palette, 'ui', named);
+      } catch {
+        return ramp[index % ramp.length];
+      }
+    }
+    return ramp[index % ramp.length];
+  };
 
   if (spec.kind === 'figure') {
     const value = (spec.value || 0) * eased;
@@ -93,9 +110,10 @@ export function drawData(ctx, spec, params, t, palette, width, height) {
       const barHeight = (rect.h * (item.value / max)) * eased;
       const x = rect.x + gap + i * (barWidth + gap);
       const y = rect.y + rect.h - barHeight;
+      const base = seriesColor(i);
       const gradient = ctx.createLinearGradient(0, y, 0, rect.y + rect.h);
-      gradient.addColorStop(0, accent);
-      gradient.addColorStop(1, 'rgba(255,255,255,0.12)');
+      gradient.addColorStop(0, base);
+      gradient.addColorStop(1, base + '22');
       ctx.fillStyle = gradient;
       ctx.fillRect(x, y, barWidth, barHeight);
       ctx.font = '500 32px ' + mono;
@@ -146,7 +164,7 @@ export function drawData(ctx, spec, params, t, palette, width, height) {
     for (const point of points) {
       ctx.beginPath();
       ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = accent;
+      ctx.fillStyle = seriesColor(points.indexOf(point));
       ctx.fill();
       ctx.font = '400 22px ' + mono;
       ctx.fillStyle = dim;

@@ -28,6 +28,7 @@ const { TEMPLATES, createGenart, listTemplates } = await load('engine/modules/ge
 const { PRIMITIVES, createPrimitive, listPrimitives } = await load('engine/modules/genart/factory.js');
 const { formatNumber } = await load('engine/modules/data.js');
 const { validateScenePlan, resolveScenePlan, SURFACES } = await load('engine/modules/plan.js');
+const { auditLayout } = await load('tools/audit_layout.mjs');
 
 const tests = [];
 const failures = [];
@@ -292,6 +293,39 @@ test('a scene plan with an unknown light colour is rejected', () => {
 
 test('the surface library has at least ten recipes', () => {
   assert.ok(Object.keys(SURFACES).length >= 10);
+});
+
+test('a film without a composition is rejected', () => {
+  const problems = auditLayout(skeletonManifest());
+  assert.ok(problems.some((problem) => problem.includes('composition')));
+});
+
+test('a subject outside the safe area is rejected', () => {
+  const manifest = skeletonManifest();
+  manifest.composition = { focus: { x: 0, y: 0, w: 1080, h: 300 }, whitespace: 0.5 };
+  const problems = auditLayout(manifest);
+  assert.ok(problems.some((problem) => problem.includes('safe area')));
+});
+
+test('a subject that fills the frame is rejected', () => {
+  const manifest = skeletonManifest();
+  manifest.composition = { focus: { x: 0, y: 0, w: 1080, h: 1920 }, whitespace: 0.5 };
+  const problems = auditLayout(manifest);
+  assert.ok(problems.some((problem) => problem.includes('covers')));
+});
+
+test('too little whitespace is rejected', () => {
+  const manifest = skeletonManifest();
+  manifest.composition = { focus: { x: 108, y: 288, w: 864, h: 500 }, whitespace: 0.2 };
+  const problems = auditLayout(manifest);
+  assert.ok(problems.some((problem) => problem.includes('whitespace')));
+});
+
+test('a caption longer than a Chinese line is rejected', () => {
+  const manifest = skeletonManifest();
+  manifest.timeline.cues = [{ at: 1, until: 2, text: '一'.repeat(45) }];
+  const problems = auditLayout(manifest);
+  assert.ok(problems.some((problem) => problem.includes('character line limit')));
 });
 
 /* ---------- the shipped film ---------- */

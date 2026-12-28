@@ -27,11 +27,17 @@
       "output": "镜头配方卡：通过"
     },
     {
+      "name": "layout",
+      "status": "pass",
+      "detail": "构图与排版合规",
+      "output": ""
+    },
+    {
       "name": "media",
       "status": "skip",
       "detail": "还没有成片（codefilm\\data\\函数锻造_数据卡_12秒.mp4），先跑 ff build",
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-28T16:54:56.438Z"
+  "generatedAt": "2026-12-28T17:00:59.707Z"
 }

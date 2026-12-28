@@ -27,11 +27,17 @@
       "output": "镜头配方卡：通过"
     },
     {
+      "name": "layout",
+      "status": "pass",
+      "detail": "构图与排版合规",
+      "output": ""
+    },
+    {
       "name": "media",
       "status": "skip",
       "detail": "还没有成片（codefilm\\winter\\函数锻造_雪原_10秒.mp4），先跑 ff build",
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-28T16:54:57.558Z"
+  "generatedAt": "2026-12-28T17:01:00.268Z"
 }

@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { findFfmpeg } from './ffbin.mjs';
+import { auditLayout } from './audit_layout.mjs';
 
 /**
  * Run a command and capture its output.
@@ -121,6 +122,16 @@ export function buildReport(manifest, options) {
     const args = [path.join(root, 'tools', 'audit_shots.mjs'), manifestPath,
       options.template, '--palette=' + (manifest.palette || 'paper')];
     checks.push(runChecker({ name: 'shots', command: process.execPath, args, cwd: root }));
+  }
+
+  if (manifest.checks && manifest.checks.includes('layout')) {
+    const problems = auditLayout(manifest);
+    checks.push({
+      name: 'layout',
+      status: problems.length ? 'fail' : 'pass',
+      detail: problems.length ? problems.join(' | ') : '构图与排版合规',
+      output: problems.join('\n'),
+    });
   }
 
   if (options.video && fs.existsSync(options.video)) {

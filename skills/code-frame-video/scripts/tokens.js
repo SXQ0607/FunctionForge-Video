@@ -363,7 +363,7 @@ export const TYPE_ROLES = {
       hero: { size: 168, weight: 300, family: 'serif', line: 1.05, tracking: 0 },
       title: { size: 54, weight: 400, family: 'serif', line: 1.3, tracking: 0 },
       subtitle: { size: 40, weight: 400, family: 'sans', line: 1.4, tracking: 0 },
-      body: { size: 24, weight: 400, family: 'sans', line: 1.4, tracking: 0 },
+      body: { size: 24, weight: 400, family: 'sans', line: 1.6, tracking: 0 },
       caption: { size: 22, weight: 400, family: 'mono', line: 1.45, tracking: 0 },
       label: { size: 15, weight: 400, family: 'mono', line: 1.45, tracking: 0.1 },
       code: { size: 14, weight: 400, family: 'mono', line: 1.45, tracking: 0 },
@@ -383,12 +383,73 @@ export const TYPE_ROLES = {
       hero: { size: 176, weight: 600, family: 'serif', line: 1.05, tracking: 0 },
       title: { size: 40, weight: 400, family: 'serif', line: 1.3, tracking: 0 },
       subtitle: { size: 72, weight: 400, family: 'sans', line: 1.4, tracking: 0 },
-      body: { size: 32, weight: 400, family: 'sans', line: 1.4, tracking: 0 },
+      body: { size: 32, weight: 400, family: 'sans', line: 1.6, tracking: 0 },
       caption: { size: 22, weight: 400, family: 'mono', line: 1.45, tracking: 0 },
       label: { size: 18, weight: 400, family: 'mono', line: 1.45, tracking: 0.1 },
       code: { size: 20, weight: 400, family: 'mono', line: 1.45, tracking: 0 },
     },
   },
+};
+
+/**
+ * Categorical palettes for data: distinct hues for unordered groups.
+ * Okabe-Ito is the colour-vision-deficiency safe standard; Set2 is the
+ * pastel alternative; Tableau 10 is the professional look but clashes for
+ * deuteranopes at nine or ten series.
+ * @type {Record<string, string[]>}
+ */
+export const CATEGORICAL = {
+  okabeIto: ['#E69F00', '#56B4E9', '#009E73', '#F0E442', '#0072B2', '#D55E00', '#CC79A7', '#1A1A1A'],
+  okabeItoDark: ['#E69F00', '#56B4E9', '#009E73', '#F0E442', '#0072B2', '#D55E00', '#CC79A7', '#D9D9D9'],
+  set2: ['#66C2A5', '#FC8D62', '#8DA0CB', '#E78AC3', '#A6D854', '#FFD92F', '#E5C494', '#B3B3B3'],
+  tableau: ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#BAB0AC'],
+};
+
+/**
+ * Sequential ramps for ordered magnitudes.
+ * @type {Record<string, string[]>}
+ */
+export const SEQUENTIAL = {
+  viridis: ['#440154', '#3B528B', '#21908C', '#5DC863', '#FDE725'],
+  cividis: ['#002051', '#3F5B75', '#8E8E52', '#CBBE2D', '#FDEA45'],
+  blues: ['#EFF3FF', '#BDD7E7', '#6BAED6', '#3182BD', '#08519C'],
+};
+
+/**
+ * Diverging ramps for values around a meaningful zero.
+ * @type {Record<string, string[]>}
+ */
+export const DIVERGING = {
+  rdBu: ['#B2182B', '#F7F7F7', '#2166AC'],
+  brBG: ['#8C510A', '#F5F5F5', '#01665E'],
+};
+
+/**
+ * Typographic rules for Chinese text.
+ * Body at least 16 px, line height 1.6 to 1.8, no more than 40 characters a
+ * line, and a dozen text styles at most.
+ * @type {object}
+ */
+export const TYPOGRAPHY_RULES = {
+  minBodyPx: 16,
+  cjkLineHeightMin: 1.6,
+  cjkLineHeightMax: 1.8,
+  cjkMaxCharsPerLine: 40,
+  maxTextStyles: 12,
+  numericTabular: true,
+  noItalicForCJK: true,
+};
+
+/**
+ * Layout rules: a twelve column grid, a rhythm unit, and room to breathe.
+ * @type {object}
+ */
+export const LAYOUT_RULES = {
+  columns: 12,
+  gutter: 24,
+  baseline: 8,
+  minWhitespaceRatio: 0.4,
+  maxDominantRatio: 0.6,
 };
 
 /**
@@ -555,6 +616,18 @@ export function motionToken(palette, name) {
 export function typeRoles(palette, format) {
   const roles = TYPE_ROLES[palette] || TYPE_ROLES.night;
   return roles[format] || roles.v;
+}
+
+/**
+ * Resolve a categorical palette for a background.
+ * @param {string} name Palette name.
+ * @param {boolean} dark Whether the frame is dark.
+ * @returns {string[]} Hex colours.
+ */
+export function categoricalPalette(name, dark) {
+  const key = dark && name === 'okabeIto' ? 'okabeItoDark' : name;
+  const palette = CATEGORICAL[key] || CATEGORICAL.okabeIto;
+  return palette;
 }
 
 /**

@@ -169,6 +169,16 @@
   },
   "checks": [
     "style",
-    "shots"
-  ]
+    "shots",
+    "layout"
+  ],
+  "composition": {
+    "focus": {
+      "x": 108,
+      "y": 500,
+      "w": 864,
+      "h": 800
+    },
+    "whitespace": 0.42
+  }
 }
