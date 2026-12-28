@@ -210,7 +210,9 @@
       "art": {
         "sketch": "sandbox",
         "params": {
-          "CAMERA_KEYS": "winter"
+          "kind": "plan",
+          "roles": "terraceSnow",
+          "relief": "terrace_low"
         }
       },
       "captions": [
@@ -230,7 +232,8 @@
       "art": {
         "sketch": "sandbox",
         "params": {
-          "uProgress": "winter"
+          "kind": "route",
+          "uProgress": "reveal"
         }
       },
       "captions": [],
@@ -243,7 +246,9 @@
   "source": [
     "../../engine/player.js",
     "../../engine/layers.js",
-    "../../engine/modules/scene.js"
+    "../../engine/modules/scene.js",
+    "../../engine/modules/camera.js",
+    "../../engine/modules/route.js"
   ],
   "captionsSource": "film.manifest.json",
   "sources": [

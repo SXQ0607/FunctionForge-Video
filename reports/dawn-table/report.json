@@ -5,7 +5,7 @@
   "format": "v",
   "fps": 30,
   "duration": 10,
-  "status": "fail",
+  "status": "pass",
   "skipped": 1,
   "checks": [
     {
@@ -16,9 +16,9 @@
     },
     {
       "name": "style",
-      "status": "fail",
-      "detail": "FAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:109  色值 #7A8492 不在 dawn 色板内 | FAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:159  色值 #3E5F88 不在 dawn 色板内 | FAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:160  色值 #0A0E16 不在 dawn 色板内 | FAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:166  色值 #FFD8A6 不在 dawn 色板内 | FAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:183  色值 #86A9D6 不在 dawn 色板内 | FAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:188  色值 #CFE6FF 不在 dawn 色板内 | FAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:194  色值 #FFE0B4 不在 dawn 色板内 | 7 条风格问题",
-      "output": "--- layers.js [dawn] ---\n  字号:    色值: 0 种\n--- scene.js [dawn] ---\n  字号:    色值: 8 种\nFAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:109  色值 #7A8492 不在 dawn 色板内\nFAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:159  色值 #3E5F88 不在 dawn 色板内\nFAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:160  色值 #0A0E16 不在 dawn 色板内\nFAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:166  色值 #FFD8A6 不在 dawn 色板内\nFAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:183  色值 #86A9D6 不在 dawn 色板内\nFAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:188  色值 #CFE6FF 不在 dawn 色板内\nFAIL  C:\\Users\\S\\.minimax\\sessions\\mvs_77d849b718f34963a787745eec7c9f2c\\workspace\\dist\\functionforge-video\\engine\\modules\\scene.js:194  色值 #FFE0B4 不在 dawn 色板内\n7 条风格问题"
+      "status": "pass",
+      "detail": "风格合规：通过（0 条提示）",
+      "output": "--- player.js [dawn] ---\n  字号:    色值: 0 种\n--- layers.js [dawn] ---\n  字号:    色值: 0 种\n--- scene.js [dawn] ---\n  字号:    色值: 1 种\n风格合规：通过（0 条提示）"
     },
     {
       "name": "shots",
@@ -33,5 +33,5 @@
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-28T16:47:59.806Z"
+  "generatedAt": "2026-12-28T16:48:48.067Z"
 }

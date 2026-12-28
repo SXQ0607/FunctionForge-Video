@@ -32,6 +32,20 @@ function tryColor(palette, name) {
 }
 
 /**
+ * Read a colour token that every palette must have.
+ * @param {string} palette Palette name.
+ * @param {string} name Token name.
+ * @returns {string} Hex colour.
+ */
+function requireColor(palette, name) {
+  const value = tryColor(palette, name);
+  if (!value) {
+    throw new Error('palette ' + palette + ' has no scene colour ' + name);
+  }
+  return value;
+}
+
+/**
  * Materials for a scene, resolved from the plan and the palette.
  * @param {object} plan Resolved plan.
  * @returns {Record<string, object>} Material recipe per part.
@@ -106,7 +120,10 @@ export function buildSandTable(manifest, palette, plan) {
   const recipes = buildMaterials(resolved);
   const parts = {};
   for (const [name, part] of Object.entries(manifest.parts)) {
-    const recipe = recipes[name] || { color: '#7A8492', roughness: 0.85, metalness: 0, emissive: '#000000', emissiveIntensity: 0 };
+    const recipe = recipes[name] || {
+    color: requireColor(palette, 'fallback'), roughness: 0.85, metalness: 0,
+    emissive: '#000000', emissiveIntensity: 0,
+  };
     const material = new THREE.MeshStandardMaterial({
       color: recipe.color,
       roughness: recipe.roughness,
@@ -156,14 +173,14 @@ export function createLights(scene, palette, plan) {
   const name = palette || 'night';
   const hemiSpec = rig.hemi || LIGHT_RIG.hemi;
   const hemi = new THREE.HemisphereLight(
-    tryColor(name, hemiSpec.sky) || '#3E5F88',
-    tryColor(name, hemiSpec.ground) || '#0A0E16',
+    requireColor(name, hemiSpec.sky),
+    requireColor(name, hemiSpec.ground),
     hemiSpec.intensity === undefined ? 0.55 : hemiSpec.intensity,
   );
   scene.add(hemi);
 
   const keySpec = rig.key || LIGHT_RIG.key;
-  const key = new THREE.DirectionalLight(tryColor(name, keySpec.color) || '#FFD8A6', keySpec.intensity);
+  const key = new THREE.DirectionalLight(requireColor(name, keySpec.color), keySpec.intensity);
   key.position.set(keySpec.position[0], keySpec.position[1], keySpec.position[2]);
   if (keySpec.shadow !== false) {
     key.castShadow = true;
@@ -180,18 +197,18 @@ export function createLights(scene, palette, plan) {
   scene.add(key);
 
   const fillSpec = rig.fill || LIGHT_RIG.fill;
-  const fill = new THREE.DirectionalLight(tryColor(name, fillSpec.color) || '#86A9D6', fillSpec.intensity);
+  const fill = new THREE.DirectionalLight(requireColor(name, fillSpec.color), fillSpec.intensity);
   fill.position.set(fillSpec.position[0], fillSpec.position[1], fillSpec.position[2]);
   scene.add(fill);
 
   const rimSpec = rig.rim || LIGHT_RIG.rim;
-  const rim = new THREE.DirectionalLight(tryColor(name, rimSpec.color) || '#CFE6FF', rimSpec.intensity);
+  const rim = new THREE.DirectionalLight(requireColor(name, rimSpec.color), rimSpec.intensity);
   rim.position.set(rimSpec.position[0], rimSpec.position[1], rimSpec.position[2]);
   scene.add(rim);
 
   const sweepSpec = rig.sweep || LIGHT_RIG.sweep;
   const sweep = new THREE.SpotLight(
-    tryColor(name, sweepSpec.color) || '#FFE0B4',
+    requireColor(name, sweepSpec.color),
     0, 26, sweepSpec.angle, sweepSpec.penumbra, sweepSpec.decay,
   );
   sweep.position.set(0, sweepSpec.height, 1.6);

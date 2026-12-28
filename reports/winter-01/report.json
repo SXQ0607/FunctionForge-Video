@@ -10,21 +10,21 @@
   "checks": [
     {
       "name": "manifest",
-      "status": "fail",
-      "detail": "}",
-      "output": "  \"errors\": [\n    \"scene: part bed wants role frost, which palette night does not have\",\n    \"scene: part terrace_low wants role terraceSnow, which palette night does not have\",\n    \"scene: part terrace_mid wants role terraceSnow, which palette night does not have\",\n    \"scene: part terrace_ridge wants role terraceSnow, which palette night does not have\",\n    \"scene: part terrace_peak wants role terraceSnow, which palette night does not have\",\n    \"scene: part terrace_east wants role terraceSnow, which palette night does not have\",\n    \"scene: part terrace_east_peak wants role terraceSnow, which palette night does not have\",\n    \"scene: part chips wants role frost, which palette night does not have\"\n  ],\n  \"warnings\": []\n}"
+      "status": "pass",
+      "detail": "ok",
+      "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
     },
     {
       "name": "style",
       "status": "pass",
       "detail": "风格合规：通过（0 条提示）",
-      "output": "--- player.js [night] ---\n  字号:    色值: 0 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- scene.js [night] ---\n  字号:    色值: 8 种\n风格合规：通过（0 条提示）"
+      "output": "--- player.js [night] ---\n  字号:    色值: 0 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- scene.js [night] ---\n  字号:    色值: 1 种\n风格合规：通过（0 条提示）"
     },
     {
       "name": "shots",
       "status": "fail",
-      "detail": "FAIL  shot w1 (雪原) - art parameter CAMERA_KEYS is not read by the film source | FAIL  shot w2 (路线推进) - art parameter uProgress is not read by the film source | 2 处问题",
-      "output": "FAIL  shot w1 (雪原) - art parameter CAMERA_KEYS is not read by the film source\nFAIL  shot w2 (路线推进) - art parameter uProgress is not read by the film source\n2 处问题"
+      "detail": "FAIL  shot w1 (雪原) - art parameter kind does not exist on sandbox | FAIL  shot w1 (雪原) - art parameter roles does not exist on sandbox | FAIL  shot w1 (雪原) - art parameter relief does not exist on sandbox | FAIL  shot w2 (路线推进) - art parameter kind does not exist on sandbox | 4 处问题",
+      "output": "FAIL  shot w1 (雪原) - art parameter kind does not exist on sandbox\nFAIL  shot w1 (雪原) - art parameter roles does not exist on sandbox\nFAIL  shot w1 (雪原) - art parameter relief does not exist on sandbox\nFAIL  shot w2 (路线推进) - art parameter kind does not exist on sandbox\n4 处问题"
     },
     {
       "name": "media",
@@ -33,5 +33,5 @@
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-28T16:48:01.589Z"
+  "generatedAt": "2026-12-28T16:48:49.893Z"
 }
