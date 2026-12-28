@@ -51,7 +51,9 @@ const SCENE_PARAMS = [
   'fog.density', 'snowMaterial.opacity', 'farMaterial.opacity',
   'toneMappingExposure', 'shadowMap.enabled', 'preserveDrawingBuffer',
   'roles', 'relief', 'surfaces', 'lights', 'reveal', 'kind',
-];cters per caption line, and per shot. */
+];
+
+/** Maximum characters per caption line, and per shot. */
 const LINE_MAX = 18;
 const LINES_MAX = 2;
 

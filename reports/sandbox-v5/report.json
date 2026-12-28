@@ -5,7 +5,7 @@
   "format": "v",
   "fps": 30,
   "duration": 18,
-  "status": "fail",
+  "status": "pass",
   "skipped": 1,
   "checks": [
     {
@@ -22,9 +22,9 @@
     },
     {
       "name": "shots",
-      "status": "fail",
-      "detail": "Node.js v24.15.0",
-      "output": "SyntaxError: Unexpected identifier 'per'\n    at compileSourceTextModule (node:internal/modules/esm/utils:318:16)\n    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:90:18)\n    at #translate (node:internal/modules/esm/loader:451:20)\n    at afterLoad (node:internal/modules/esm/loader:507:29)\n    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:512:12)\n    at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:555:36)\n    at afterResolve (node:internal/modules/esm/loader:603:52)\n    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:609:12)\n    at node:internal/modules/esm/loader:628:32\n    at TracingChannel.tracePromise (node:diagnostics_channel:362:14)\nNode.js v24.15.0"
+      "status": "pass",
+      "detail": "镜头配方卡：通过",
+      "output": "note  no film source given, caption cross-check skipped\n镜头配方卡：通过"
     },
     {
       "name": "media",
@@ -33,5 +33,5 @@
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-28T16:49:10.073Z"
+  "generatedAt": "2026-12-28T16:49:38.478Z"
 }
