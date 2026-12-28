@@ -12,7 +12,6 @@
 import * as THREE from 'three';
 import { buildSandTable, createLights, toWorld } from './modules/scene.js';
 import { createRoute } from './modules/route.js';
-import { createWeather } from './modules/weather.js';
 import { createHud } from './modules/hud.js';
 import { gradeFrame } from './modules/look.js';
 import { drawTerminal } from './modules/terminal.js';
@@ -22,48 +21,77 @@ import { drawData } from './modules/data.js';
 import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
 
 /**
- * The 3D sand table: terrain, props and the camera rig.
+ * A 3D scene: a model plus a plan that says what every part wears.
  * @param {object} params Layer parameters.
  * @param {object} context Player context.
  * @returns {object} Layer handle.
  */
-function sandbox3d(params, context) {
-  const { scene, assets, THREE: T } = context;
+function scene3d(params, context) {
+  const { scene, assets, manifest, THREE: T } = context;
   if (!assets.geometry) {
     return { pass: 'scene', update() {}, dispose() {} };
   }
-  const palette = context.manifest.palette || 'night';
-  const table = buildSandTable(assets.geometry, palette);
+  const palette = manifest.palette || 'night';
+  const plan = manifest.scene || params.plan || {};
+  const table = buildSandTable(assets.geometry, palette, plan);
   scene.add(table.group);
-  const lights = createLights(scene, palette);
+  const lights = createLights(scene, palette, plan);
   const floor = new T.Mesh(
     new T.PlaneGeometry(90, 90),
-    new T.MeshStandardMaterial({ color: colorToken(context.manifest.palette || 'night', 'scene', 'floor'), roughness: 1 }),
+    new T.MeshStandardMaterial({
+      color: colorToken(palette, 'scene', 'floor'), roughness: 1,
+    }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.03;
   floor.receiveShadow = true;
   scene.add(floor);
-  const routePoints = assets.route.map((point) => toWorld(point[0], point[1], point[2], table.center));
-  const route = createRoute(routePoints);
-  scene.add(route.group);
-  const weather = createWeather(scene, lights);
+  const rig = plan.lights || {};
+  const sweepSpec = rig.sweep || {};
   return {
     pass: 'scene',
+    lights,
     update(t, state) {
-      const cam = state.cameraAt(t);
-      context.camera.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
-      context.camera.fov = cam.fov;
-      context.camera.updateProjectionMatrix();
-      context.camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
-      const fog = context.manifest.fog || [0.062, 0.019, 0.1, 3.2];
-      context.scene.fog.density = fog[0] + (fog[1] - fog[0]) * state.smooth(t, fog[2], fog[3]);
-      route.update(t, state.progress);
-      weather.update(t);
+      const envelope = Math.min(1, Math.max(0, (t - 0.8) / 1.6))
+        * (1 - Math.max(0, (t - 16.2) / 1.6));
+      const sweepX = Math.sin(t * 0.34) * 5.6;
+      const sweepZ = 1.6 + Math.cos(t * 0.21) * 2.8;
+      lights.sweep.position.set(sweepX, sweepSpec.height === undefined ? 7.2 : sweepSpec.height, sweepZ + 1.6);
+      lights.sweep.target.position.set(sweepX * 0.8, 0.1, sweepZ * 0.8);
+      lights.sweep.target.updateMatrixWorld();
+      lights.sweep.intensity = (sweepSpec.intensity === undefined ? 2.3 : sweepSpec.intensity)
+        * envelope * (0.9 + 0.1 * Math.sin(t * 5.3));
     },
     dispose() {
       scene.remove(table.group);
-      scene.remove(route.group);
+      scene.remove(floor);
+    },
+  };
+}
+
+/**
+ * The glowing route: a tube along a path, revealed over time.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function route(params, context) {
+  const { scene, assets, manifest } = context;
+  if (!assets.route || !assets.route.length || !context.center) {
+    return { pass: 'scene', update() {}, dispose() {} };
+  }
+  const points = assets.route.map((point) => toWorld(point[0], point[1], point[2], context.center));
+  const glow = createRoute(points);
+  scene.add(glow.group);
+  const reveal = params.reveal || (manifest.route && manifest.route.reveal) || [0, 1];
+  return {
+    pass: 'scene',
+    update(t, state) {
+      const progress = state.smooth(t, reveal[0], reveal[1]);
+      glow.update(t, progress);
+    },
+    dispose() {
+      scene.remove(glow.group);
     },
   };
 }
@@ -290,7 +318,7 @@ function grade(params, context) {
  * Every layer type a film may use.
  * @type {Record<string, (params: object, context: object) => object>}
  */
-export const LAYERS = { sandbox3d, snow, hud, grade, terminal, genart, field, data };
+export const LAYERS = { scene3d, route, snow, hud, grade, terminal, genart, field, data };
 
 /**
  * Instantiate one layer.

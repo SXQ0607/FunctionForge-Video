@@ -180,8 +180,17 @@
       }
     },
     {
-      "type": "sandbox3d",
+      "type": "scene3d",
       "params": {}
+    },
+    {
+      "type": "route",
+      "params": {
+        "reveal": [
+          3.4,
+          9.6
+        ]
+      }
     },
     {
       "type": "grade",
@@ -425,5 +434,109 @@
     "asset": "codefilm/v5/assets/terminal.json",
     "title": "$ node tools/manifest.mjs validate",
     "maxLines": 12
+  },
+  "scene": {
+    "roles": {
+      "bed": "bed",
+      "rim_0": "frame",
+      "rim_1": "frame",
+      "rim_2": "frame",
+      "rim_3": "frame",
+      "terrace_low": "terraceLow",
+      "terrace_mid": "terraceMid",
+      "terrace_ridge": "terraceRidge",
+      "terrace_peak": "terracePeak",
+      "terrace_east": "terraceEast",
+      "terrace_east_peak": "terraceEastPeak",
+      "river": "river",
+      "road": "road",
+      "bridge_deck": "bridge",
+      "bridge_pier_0": "bridge",
+      "bridge_pier_1": "bridge",
+      "village": "village",
+      "village_roofs": "roofs",
+      "forest": "forest",
+      "outposts": "outpost",
+      "chips": "chips",
+      "tufts": "tufts",
+      "stakes": "stakes"
+    },
+    "surfaces": {
+      "bed": "sand",
+      "rim_0": "wood",
+      "rim_1": "wood",
+      "rim_2": "wood",
+      "rim_3": "wood",
+      "terrace_low": "rock",
+      "terrace_mid": "rock",
+      "terrace_ridge": "rock",
+      "terrace_peak": "rock",
+      "terrace_east": "rock",
+      "terrace_east_peak": "rock",
+      "river": "water",
+      "road": "asphalt",
+      "bridge_deck": "metal",
+      "bridge_pier_0": "metal",
+      "bridge_pier_1": "metal",
+      "village": "plaster",
+      "village_roofs": "roof",
+      "forest": "foliage",
+      "outposts": "metal",
+      "chips": "rock",
+      "tufts": "foliage",
+      "stakes": "metal"
+    },
+    "relief": {
+      "bed": 0,
+      "terrace_low": 9,
+      "terrace_mid": 6,
+      "terrace_ridge": 4,
+      "terrace_peak": 2.5,
+      "terrace_east": 6,
+      "terrace_east_peak": 3
+    },
+    "lights": {
+      "hemi": {
+        "sky": "hemiSky",
+        "ground": "hemiGround",
+        "intensity": 0.55
+      },
+      "key": {
+        "color": "keyLight",
+        "intensity": 1.5,
+        "position": [
+          -5.5,
+          7.2,
+          4
+        ],
+        "shadow": true
+      },
+      "fill": {
+        "color": "fillLight",
+        "intensity": 0.34,
+        "position": [
+          4.6,
+          1.9,
+          2.2
+        ]
+      },
+      "rim": {
+        "color": "rimLight",
+        "intensity": 0.62,
+        "position": [
+          0.6,
+          2.4,
+          -5.2
+        ]
+      },
+      "sweep": {
+        "color": "sweepLight",
+        "intensity": 2.3,
+        "angle": 0.3,
+        "penumbra": 0.88,
+        "decay": 1.25,
+        "height": 7.2
+      }
+    }
   }
 }

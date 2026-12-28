@@ -14,6 +14,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { validateScenePlan } from '../engine/modules/plan.js';
 
 export const SCHEMA = 'functionforge/film@2';
 
@@ -98,7 +99,7 @@ export function validateManifest(manifest) {
   if (!Array.isArray(manifest.layers) || manifest.layers.length === 0) {
     errors.push('a film needs at least one layer');
   } else {
-    const known = ['sandbox3d', 'snow', 'hud', 'grade', 'terminal', 'genart', 'field', 'data'];
+    const known = ['scene3d', 'route', 'snow', 'hud', 'grade', 'terminal', 'genart', 'field', 'data'];
     for (const layer of manifest.layers) {
       if (!layer || !layer.type) {
         errors.push('every layer needs a type');
@@ -109,7 +110,7 @@ export function validateManifest(manifest) {
       }
     }
   }
-  const usesScene = (manifest.layers || []).some((layer) => layer && layer.type === 'sandbox3d');
+  const usesScene = (manifest.layers || []).some((layer) => layer && layer.type === 'scene3d');
   if (!manifest.assets) {
     errors.push('missing assets');
   } else if (usesScene && !manifest.assets.geometry) {
@@ -117,6 +118,11 @@ export function validateManifest(manifest) {
   }
   if (manifest.stages !== undefined && !Array.isArray(manifest.stages)) {
     errors.push('stages must be a list of stage names');
+  }
+  if (manifest.scene) {
+    for (const problem of validateScenePlan(manifest.scene, manifest.palette || 'paper')) {
+      errors.push('scene: ' + problem);
+    }
   }
   return { ok: errors.length === 0, errors, warnings };
 }

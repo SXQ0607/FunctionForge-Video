@@ -104,6 +104,7 @@ const context = {
   THREE, scene, camera, renderer, ctx, width: WIDTH, height: HEIGHT,
   manifest, timeline, grade: gradeToken(manifest.palette), source: glCanvas,
   assets: { geometry, route: routePoints, markers, narrationWords, terminal: terminalData },
+  center,
   cameraAt: (t) => cameraAt(cameraKeys, t),
   smooth, range, lerp,
   /**
@@ -139,6 +140,13 @@ function drawFrame(t) {
     if (t >= cameraKeys[i].t) shot = i + 1;
   }
   const state = { t, frame: Math.round(t * timeline.FPS), progress, shot, cameraAt: context.cameraAt, smooth, range, lerp };
+  const cam = cameraAt(cameraKeys, t);
+  camera.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
+  camera.fov = cam.fov;
+  camera.updateProjectionMatrix();
+  camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
+  const fog = manifest.fog || [0.062, 0.019, 0.1, 3.2];
+  scene.fog.density = fog[0] + (fog[1] - fog[0]) * smooth(t, fog[2], fog[3]);
   for (const layer of sceneLayers) layer.update(t, state);
   if (sceneLayers.length) renderer.render(scene, camera);
   ctx.clearRect(0, 0, WIDTH, HEIGHT);

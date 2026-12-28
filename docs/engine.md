@@ -67,6 +67,36 @@ export const LAYERS = { ..., myLayer };
 context 提供：`THREE / scene / camera / renderer / ctx / width / height / manifest / timeline /
 grade / source / assets / cameraAt(t) / smooth / range / lerp / project(marker)`。
 
+## 二之二之二、场景描述：3D 侧也按数据长
+
+3D 不再硬编码。manifest 里的 `scene` 段是一份**场景描述**：
+
+```json
+{
+  "scene": {
+    "roles":    { "terrace_low": "terraceSnow", "bed": "frost" },
+    "surfaces": { "terrace_low": "snow", "bed": "snow" },
+    "relief":   { "terrace_low": 14 },
+    "finish":   { "river": { "roughness": 0.12, "emissive": "riverGlow" } },
+    "lights": {
+      "key":   { "color": "keyLight", "intensity": 2.2, "position": [-4.4, 8.4, 3.2] },
+      "sweep": { "color": "sweepLight", "intensity": 3.1, "angle": 0.34 }
+    }
+  }
+}
+```
+
+- `roles`：每个部件借哪个**色板角色**（terraceSnow / frost / terraceLow…）
+- `surfaces`：每个部件穿哪套**程序化表面**（snow / rock / sand / wood…）
+- `relief`：每个部件被噪声推开多少（有起伏，不是平板）
+- `lights`：光位、强度、光色、扫光的锥角
+
+校验器会拒：角色不在色板里、表面不存在、光色不存在（`validateScenePlan`）。
+换成另一个模型，只要给一份新的描述就行。
+
+仓库里 `codefilm/winter/` 就是同一个模型的**雪原变体**：换了角色、换了表面、
+换了起伏、换了光位——**一份 manifest，零代码**。
+
 ## 二之三、图元工厂（模板库怎么长大）
 
 `engine/modules/genart/factory.js` 里是 13 个**图元族**，每个都是一个小函数加一组默认值：

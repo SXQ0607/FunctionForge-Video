@@ -27,6 +27,7 @@ const { parseArgs, frameSize } = await load('tools/ff.mjs');
 const { TEMPLATES, createGenart, listTemplates } = await load('engine/modules/genart/index.js');
 const { PRIMITIVES, createPrimitive, listPrimitives } = await load('engine/modules/genart/factory.js');
 const { formatNumber } = await load('engine/modules/data.js');
+const { validateScenePlan, resolveScenePlan, SURFACES } = await load('engine/modules/plan.js');
 
 const tests = [];
 const failures = [];
@@ -263,6 +264,33 @@ test('primitives are frame-pure', () => {
 test('data numbers are formatted with the requested precision', () => {
   assert.equal(formatNumber(21.234, 1), '21.2');
   assert.equal(formatNumber(4.9, 0), '5');
+});
+
+test('a scene plan resolves against the defaults', () => {
+  const plan = resolveScenePlan({ roles: { bed: 'frost' } }, 'night');
+  assert.equal(plan.roles.bed, 'frost');
+  assert.equal(plan.roles.terrace_low, 'terraceLow');
+  assert.ok(plan.lights.key);
+});
+
+test('a scene plan with an unknown role is rejected', () => {
+  const problems = validateScenePlan({ roles: { bed: 'nope' } }, 'night');
+  assert.equal(problems.length, 1);
+  assert.ok(problems[0].includes('nope'));
+});
+
+test('a scene plan with an unknown surface is rejected', () => {
+  const problems = validateScenePlan({ surfaces: { bed: 'nope' } }, 'night');
+  assert.equal(problems.length, 1);
+});
+
+test('a scene plan with an unknown light colour is rejected', () => {
+  const problems = validateScenePlan({ lights: { key: { color: 'nope' } } }, 'night');
+  assert.equal(problems.length, 1);
+});
+
+test('the surface library has at least ten recipes', () => {
+  assert.ok(Object.keys(SURFACES).length >= 10);
 });
 
 /* ---------- the shipped film ---------- */
