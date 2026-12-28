@@ -48,13 +48,10 @@ const TEMPLATE_PARAMS = {
  */
 const SCENE_PARAMS = [
   'CAMERA_KEYS', 'CUES', 'CHAPTERS', 'uProgress', 'uTime', 'uGain',
-  'fog.density', 'snowMaterial.opacity', 'snowMaterial.size', 'farMaterial.opacity',
-  'toneMappingExposure', 'shadowMap.enabled', 'preserveDrawingBuffer', 'data-capture',
-  'applyBloom', 'drawTitle', 'postOverlay', 'MATERIALS', 'toWorld',
-  'createLights', 'createWeather', 'createRoute', 'buildSandTable',
-];
-
-/** Maximum characters per caption line, and per shot. */
+  'fog.density', 'snowMaterial.opacity', 'farMaterial.opacity',
+  'toneMappingExposure', 'shadowMap.enabled', 'preserveDrawingBuffer',
+  'roles', 'relief', 'surfaces', 'lights', 'reveal', 'kind',
+];cters per caption line, and per shot. */
 const LINE_MAX = 18;
 const LINES_MAX = 2;
 
