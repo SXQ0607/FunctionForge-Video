@@ -74,7 +74,7 @@ function audit(file, fallbackPalette) {
     fail(file, 1, 'unknown palette "' + palette + '" (known: ' + Object.keys(PALETTES).join(', ') + ')');
   }
   const scale = typeScale(PALETTES[palette] ? palette : fallbackPalette, format);
-  const allowedSizes = new Set([...scale.serif, ...scale.mono]);
+  const allowedSizes = new Set([...scale.serif, ...(scale.sans || []), ...scale.mono]);
   const paletteColors = Object.values(PALETTES[palette] || {});
   const sceneColors = Object.values(SCENE_PALETTES[palette] || {});
   const allowedColors = new Set(
@@ -98,6 +98,7 @@ function audit(file, fallbackPalette) {
       if (!allowedSizes.has(size)) {
         fail(file, index + 1, '字号 ' + size + 'px 不在字号阶内（'
           + palette + '/' + format + '：衬线 ' + scale.serif.join('/')
+          + '，黑体 ' + (scale.sans || []).join('/')
           + '，等宽 ' + scale.mono.join('/') + '）');
       }
     }

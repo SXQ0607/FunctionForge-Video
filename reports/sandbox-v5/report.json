@@ -18,7 +18,7 @@
       "name": "style",
       "status": "pass",
       "detail": "风格合规：通过（0 条提示）",
-      "output": "  字号:    色值: 0 种\n--- scene.js [night] ---\n  字号:    色值: 1 种\n--- look.js [night] ---\n  字号:    色值: 0 种\n--- route.js [night] ---\n  字号:    色值: 5 种\n--- weather.js [night] ---\n  字号:    色值: 4 种\n--- hud.js [night] ---\n  字号: 16, 18, 20, 22, 24, 32, 40   色值: 7 种\n风格合规：通过（0 条提示）"
+      "output": "  字号:    色值: 0 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- scene.js [night] ---\n  字号:    色值: 1 种\n--- look.js [night] ---\n  字号:    色值: 0 种\n--- route.js [night] ---\n  字号:    色值: 5 种\n--- hud.js [night] ---\n  字号: 16, 18, 20, 22, 24, 32, 40   色值: 7 种\n风格合规：通过（0 条提示）"
     },
     {
       "name": "shots",
@@ -33,5 +33,5 @@
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-28T16:49:38.478Z"
+  "generatedAt": "2026-12-28T16:54:54.775Z"
 }

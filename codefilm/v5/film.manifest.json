@@ -377,7 +377,6 @@
     "../../engine/layers.js",
     "../../engine/modules/scene.js",
     "../../engine/modules/route.js",
-    "../../engine/modules/weather.js",
     "../../engine/modules/hud.js",
     "film.manifest.json"
   ],
@@ -388,7 +387,6 @@
     "engine/modules/scene.js",
     "engine/modules/look.js",
     "engine/modules/route.js",
-    "engine/modules/weather.js",
     "engine/modules/hud.js"
   ],
   "audio": {

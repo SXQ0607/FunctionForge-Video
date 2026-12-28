@@ -12,7 +12,7 @@
  */
 
 import { clamp01, range, smooth, spring } from './timeline.js';
-import { colorToken } from '../../../skills/code-frame-video/scripts/tokens.js';
+import { colorToken, safeArea, typeRoles } from '../../../skills/code-frame-video/scripts/tokens.js';
 
 /**
  * Turn a hex colour into an rgba string with a trailing comma slot.
@@ -66,6 +66,23 @@ export function createHud(size, timeline, palette) {
   const SUBJECT_TEXT = timeline.subject || 'SANDBOX SIMULATION';
   const BUILD_TEXT = timeline.build || 'BUILD 042';
   const TOTAL_FRAMES = Math.round((timeline.DURATION || 18) * (timeline.FPS || 30));
+  const FORMAT = H > W ? 'v' : 'h';
+  const ROLES = typeRoles(palette || 'night', FORMAT);
+  const SAFE = safeArea(FORMAT);
+  const SAFE_TOP = Math.round(H * SAFE.top);
+  const SAFE_BOTTOM = Math.round(H * (1 - SAFE.bottom));
+  const SAFE_LEFT = Math.round(W * SAFE.left);
+  const SAFE_RIGHT = Math.round(W * (1 - SAFE.right));
+  /**
+   * Font declaration for a type role.
+   * @param {string} role Role name.
+   * @returns {string} Css font shorthand.
+   */
+  const fontOf = (role) => {
+    const spec = ROLES[role] || ROLES.label;
+    const family = spec.family === 'serif' ? SERIF : (spec.family === 'sans' ? SANS : MONO);
+    return spec.weight + ' ' + spec.size + 'px ' + family;
+  };
   const DISTANCE_LABEL = timeline.distanceLabel || 'RENDER PIPELINE';
   const DISTANCE_UNIT = timeline.distanceUnit || 'KM';
 
@@ -191,19 +208,19 @@ export function createHud(size, timeline, palette) {
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     ctx.fillStyle = ui.amber + (0.85 * alpha) + ')';
-    ctx.fillText(DATE_TEXT, 84, 128);
+    ctx.fillText(DATE_TEXT, SAFE_LEFT + 28, SAFE_TOP + 28);
     ctx.fillStyle = ui.dim + (0.75 * alpha) + ')';
     ctx.font = '400 18px ' + MONO;
-    ctx.fillText(SUBJECT_TEXT + ' / ' + BUILD_TEXT, 84, 160);
+    ctx.fillText(SUBJECT_TEXT + ' / ' + BUILD_TEXT, SAFE_LEFT + 28, SAFE_TOP + 60);
     ctx.textAlign = 'right';
     ctx.fillStyle = ui.dim + (0.75 * alpha) + ')';
-    ctx.fillText(BRAND + ' · ' + W + '×' + H, W - 84, 128);
-    ctx.fillText('30 FPS · 0 元 · 代码渲染', W - 84, 160);
+    ctx.fillText(BRAND + ' · ' + W + '×' + H, SAFE_RIGHT - 28, SAFE_TOP + 28);
+    ctx.fillText('30 FPS · 0 元 · 代码渲染', SAFE_RIGHT - 28, SAFE_TOP + 60);
     ctx.strokeStyle = ui.dim + (0.35 * alpha) + ')';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(84, 186);
-    ctx.lineTo(W - 84, 186);
+    ctx.moveTo(SAFE_LEFT + 28, SAFE_TOP + 82);
+    ctx.lineTo(SAFE_RIGHT - 28, SAFE_TOP + 82);
     ctx.stroke();
     ctx.restore();
   }
@@ -217,9 +234,9 @@ export function createHud(size, timeline, palette) {
    * @returns {void}
    */
   function drawSpine(ctx, alpha, shot, shots) {
-    const x = 38;
-    const top = 250;
-    const bottom = H - 300;
+    const x = SAFE_LEFT - 18;
+    const top = SAFE_TOP + 40;
+    const bottom = SAFE_BOTTOM - 40;
     ctx.save();
     ctx.strokeStyle = ui.dim + (0.28 * alpha) + ')';
     ctx.lineWidth = 1;
@@ -250,7 +267,7 @@ export function createHud(size, timeline, palette) {
   function drawRail(ctx, progress, alpha) {
     const x0 = 84;
     const x1 = W - 84;
-    const y = H - 150;
+    const y = SAFE_BOTTOM - 26;
     ctx.save();
     ctx.strokeStyle = ui.dim + (0.28 * alpha) + ')';
     ctx.lineWidth = 3;
@@ -278,7 +295,7 @@ export function createHud(size, timeline, palette) {
       ctx.font = '400 16px ' + MONO;
       ctx.fillStyle = ui.dim + (0.6 * alpha) + ')';
       ctx.textAlign = 'center';
-      ctx.fillText(chapter.label, x, y + 32);
+      ctx.fillText(chapter.label, x, y - 16);
     }
     const headX = x0 + (x1 - x0) * progress;
     ctx.fillStyle = 'rgba(255,226,180,' + (0.95 * alpha) + ')';
@@ -293,7 +310,7 @@ export function createHud(size, timeline, palette) {
     ctx.font = '400 16px ' + MONO;
     ctx.fillStyle = ui.dim + (0.7 * alpha) + ')';
     ctx.textAlign = 'right';
-    ctx.fillText(Math.round(progress * 100) + '%', x1, y - 16);
+    ctx.fillText(Math.round(progress * 100) + '%', x1, y - 44);
     ctx.restore();
   }
 
@@ -310,14 +327,14 @@ export function createHud(size, timeline, palette) {
     ctx.textAlign = 'left';
     ctx.font = '400 20px ' + MONO;
     ctx.fillStyle = ui.dim + (0.7 * alpha) + ')';
-    ctx.fillText('FRAME', 84, H - 232);
+    ctx.fillText('FRAME', SAFE_LEFT + 28, SAFE_BOTTOM - 78);
     ctx.font = '500 32px ' + MONO;
     ctx.fillStyle = ui.ink + (0.9 * alpha) + ')';
     const shown = String(Math.min(frame, 540)).padStart(4, '0');
-    ctx.fillText(shown, 84, H - 194);
+    ctx.fillText(shown, SAFE_LEFT + 28, SAFE_BOTTOM - 40);
     ctx.font = '400 20px ' + MONO;
     ctx.fillStyle = ui.dim + (0.55 * alpha) + ')';
-    ctx.fillText('/ ' + String(TOTAL_FRAMES).padStart(4, '0'), 84 + ctx.measureText(shown).width + 70, H - 194);
+    ctx.fillText('/ ' + String(TOTAL_FRAMES).padStart(4, '0'), SAFE_LEFT + 28 + ctx.measureText(shown).width + 24, SAFE_BOTTOM - 40);
 
     ctx.textAlign = 'right';
     ctx.font = '400 20px ' + MONO;
@@ -325,11 +342,11 @@ export function createHud(size, timeline, palette) {
     ctx.fillText(DISTANCE_LABEL, W - 84, H - 232);
     ctx.font = '400 16px ' + MONO;
     ctx.fillStyle = ui.dim + (0.5 * alpha) + ')';
-    ctx.fillText('VOICE 本机合成 · 无版权素材', W - 84, H - 262);
+    ctx.fillText('VOICE 本机合成 · 无版权素材', SAFE_RIGHT - 28, SAFE_BOTTOM - 108);
     ctx.font = '500 40px ' + MONO;
     ctx.fillStyle = ui.amber + (0.95 * alpha) + ')';
     const km = (TOTAL_KM * progress).toFixed(2);
-    ctx.fillText(km + ' ' + DISTANCE_UNIT, W - 84, H - 192);
+    ctx.fillText(km + ' ' + DISTANCE_UNIT, SAFE_RIGHT - 28, SAFE_BOTTOM - 40);
     ctx.restore();
   }
 
@@ -388,10 +405,10 @@ export function createHud(size, timeline, palette) {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.textAlign = 'center';
-    ctx.font = '400 40px ' + SANS;
+    ctx.font = fontOf('subtitle');
     const total = ctx.measureText(cue.text).width;
     let x = W / 2 - total / 2;
-    const y = H - 268;
+    const y = SAFE_BOTTOM - 158;
     const plate = ctx.createLinearGradient(W / 2 - total / 2 - 70, 0, W / 2 + total / 2 + 70, 0);
     plate.addColorStop(0, 'rgba(6,9,15,0)');
     plate.addColorStop(0.16, 'rgba(6,9,15,0.72)');

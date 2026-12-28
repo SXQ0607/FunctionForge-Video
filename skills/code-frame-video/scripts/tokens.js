@@ -34,6 +34,137 @@ export const COLOR_TOKENS = {
       ground: '#D8D2C6',
       key: '#FFF2DF',
       fill: '#DFE8F5',
+      bed: '#D6CFC0',
+      frame: '#C8B79C',
+      terraceLow: '#E2DCCC',
+      terraceMid: '#D8D0BE',
+      terraceRidge: '#CDC3AD',
+      terracePeak: '#E6DECE',
+      terraceEast: '#DAD2C0',
+      terraceEastPeak: '#E0D8C6',
+      river: '#A9C3D0',
+      road: '#C2BCAE',
+      bridge: '#B9BFC4',
+      village: '#F3EDE0',
+      roofs: '#B4492C',
+      forest: '#9AA88C',
+      outpost: '#C6CBD0',
+      chips: '#D2CBC0',
+      tufts: '#9AA88C',
+      stakes: '#B0B6BB',
+      contour: '#B4492C',
+      rimLight: '#F7E9D6',
+      hemiSky: '#DFE8F5',
+      hemiGround: '#C8B79C',
+      haze: '#EFE3D2',
+      snow: '#FFFFFF',
+      snowWarm: '#F4E9D8',
+      sweepLight: '#FFF2DF',
+      floor: '#DED8CA',
+      riverGlow: '#8FAFC0',
+      fallback: '#C2BCAE',
+      terraceSnow: '#FFFFFF',
+      frost: '#F3EDE0',
+    },
+  },
+  dunhuang: {
+    ui: {
+      void: '#241811',
+      fog: '#2A1F19',
+      panel: '#3A2A21',
+      ink: '#F0F0F4',
+      dim: '#C6B49E',
+      faint: '#9C836C',
+      line: '#5A4433',
+      accent: '#FF461F',
+      accent2: '#D6A01D',
+      soft: '#1685A9',
+      dark: '#140D09',
+    },
+    scene: {
+      bed: '#5D3F23',
+      frame: '#422C23',
+      terraceLow: '#955539',
+      terraceMid: '#A8703F',
+      terraceRidge: '#C08B4A',
+      terracePeak: '#D6A01D',
+      terraceEast: '#8C5A3C',
+      terraceEastPeak: '#B08340',
+      river: '#1685A9',
+      road: '#5D3F23',
+      bridge: '#5FAE9C',
+      village: '#E2D8CD',
+      roofs: '#FF461F',
+      forest: '#2C9678',
+      outpost: '#FBB929',
+      chips: '#E2D8CD',
+      tufts: '#2C9678',
+      stakes: '#FFC90C',
+      contour: '#E8B647',
+      keyLight: '#E2D8CD',
+      fillLight: '#1685A9',
+      rimLight: '#FF461F',
+      hemiSky: '#1685A9',
+      hemiGround: '#5D3F23',
+      haze: '#D6A01D',
+      snow: '#F0F0F4',
+      snowWarm: '#E8B647',
+      sweepLight: '#FBB929',
+      floor: '#241811',
+      riverGlow: '#0E3A52',
+      fallback: '#955539',
+      terraceSnow: '#F0F0F4',
+      frost: '#E2D8CD',
+    },
+  },
+  cinema: {
+    ui: {
+      void: '#06131A',
+      fog: '#0A1A24',
+      panel: '#0E2029',
+      ink: '#EAF2F6',
+      dim: '#9FB6C0',
+      faint: '#6E8791',
+      line: '#1E3946',
+      accent: '#FF8C3C',
+      accent2: '#FFB765',
+      soft: '#2E7E8C',
+      dark: '#030B10',
+    },
+    scene: {
+      bed: '#2A3A42',
+      frame: '#1A262C',
+      terraceLow: '#35474F',
+      terraceMid: '#3F545D',
+      terraceRidge: '#4B6470',
+      terracePeak: '#5A7886',
+      terraceEast: '#3A4E57',
+      terraceEastPeak: '#47606C',
+      river: '#1F5F73',
+      road: '#26333A',
+      bridge: '#7E929C',
+      village: '#D9CFC2',
+      roofs: '#A85B3C',
+      forest: '#24503F',
+      outpost: '#9AAAB4',
+      chips: '#7E929C',
+      tufts: '#24503F',
+      stakes: '#C6D2D8',
+      contour: '#FF8C3C',
+      keyLight: '#FFD3A0',
+      fillLight: '#4E8FA8',
+      rimLight: '#FFB765',
+      hemiSky: '#2E6E85',
+      hemiGround: '#14222A',
+      haze: '#FFB765',
+      snow: '#EAF2F6',
+      snowWarm: '#FFD3A0',
+      sweepLight: '#FFC98A',
+      floor: '#041016',
+      riverGlow: '#0E3A4C',
+      fallback: '#6E8791',
+      terraceSnow: '#EAF2F6',
+      frost: '#C6D2D8',
     },
   },
   dawn: {
@@ -201,18 +332,81 @@ export const COLOR_TOKENS = {
  */
 export const TYPE_TOKENS = {
   paper: {
-    h: { serif: [30, 40, 54, 66, 168], mono: [11, 12, 13, 16] },
-    v: { serif: [46, 214], mono: [13, 14, 15, 16, 22, 24] },
+    h: { serif: [30, 40, 54, 66, 168], sans: [30, 40, 54], mono: [11, 12, 13, 16] },
+    v: { serif: [46, 214], sans: [40, 24], mono: [13, 14, 15, 16, 22, 24] },
   },
   dawn: {
-    v: { serif: [40, 176], mono: [16, 18, 20, 22, 24, 32, 40] },
+    v: { serif: [40, 176], sans: [32, 72], mono: [16, 18, 20, 22, 24, 32, 40] },
   },
   studio: {
-    v: { serif: [40, 176], mono: [16, 18, 20, 22, 24, 32, 40] },
+    v: { serif: [40, 176], sans: [32, 72], mono: [16, 18, 20, 22, 24, 32, 40] },
   },
   night: {
-    v: { serif: [40, 176], mono: [16, 18, 20, 22, 24, 32, 40] },
+    v: { serif: [40, 176], sans: [32, 72], mono: [16, 18, 20, 22, 24, 32, 40] },
   },
+  dunhuang: {
+    v: { serif: [40, 176], sans: [32, 72], mono: [16, 18, 20, 22, 24, 32, 40] },
+  },
+  cinema: {
+    v: { serif: [40, 176], sans: [32, 72], mono: [16, 18, 20, 22, 24, 32, 40] },
+  },
+};
+
+/**
+ * Type roles: what each kind of text means, not just how big it is.
+ * Sizes come from each palette's scale so the linter stays honest.
+ * @type {Record<string, Record<string, object>>}
+ */
+export const TYPE_ROLES = {
+  paper: {
+    h: {
+      hero: { size: 168, weight: 300, family: 'serif', line: 1.05, tracking: 0 },
+      title: { size: 54, weight: 400, family: 'serif', line: 1.3, tracking: 0 },
+      subtitle: { size: 40, weight: 400, family: 'sans', line: 1.4, tracking: 0 },
+      body: { size: 24, weight: 400, family: 'sans', line: 1.4, tracking: 0 },
+      caption: { size: 22, weight: 400, family: 'mono', line: 1.45, tracking: 0 },
+      label: { size: 15, weight: 400, family: 'mono', line: 1.45, tracking: 0.1 },
+      code: { size: 14, weight: 400, family: 'mono', line: 1.45, tracking: 0 },
+    },
+    v: {
+      hero: { size: 214, weight: 600, family: 'serif', line: 1.05, tracking: 0 },
+      title: { size: 46, weight: 400, family: 'serif', line: 1.3, tracking: 0 },
+      subtitle: { size: 40, weight: 400, family: 'sans', line: 1.4, tracking: 0 },
+      body: { size: 24, weight: 400, family: 'sans', line: 1.4, tracking: 0 },
+      caption: { size: 22, weight: 400, family: 'mono', line: 1.45, tracking: 0 },
+      label: { size: 15, weight: 400, family: 'mono', line: 1.45, tracking: 0.1 },
+      code: { size: 14, weight: 400, family: 'mono', line: 1.45, tracking: 0 },
+    },
+  },
+  night: {
+    v: {
+      hero: { size: 176, weight: 600, family: 'serif', line: 1.05, tracking: 0 },
+      title: { size: 40, weight: 400, family: 'serif', line: 1.3, tracking: 0 },
+      subtitle: { size: 72, weight: 400, family: 'sans', line: 1.4, tracking: 0 },
+      body: { size: 32, weight: 400, family: 'sans', line: 1.4, tracking: 0 },
+      caption: { size: 22, weight: 400, family: 'mono', line: 1.45, tracking: 0 },
+      label: { size: 18, weight: 400, family: 'mono', line: 1.45, tracking: 0.1 },
+      code: { size: 20, weight: 400, family: 'mono', line: 1.45, tracking: 0 },
+    },
+  },
+};
+
+/**
+ * Safe areas: where a short-video platform's UI will not cover the picture.
+ * The 10/15 rule: sides 10 percent, top and bottom 15 percent.
+ * @type {Record<string, {top: number, bottom: number, left: number, right: number}>}
+ */
+export const SAFE_AREAS = {
+  v: { top: 0.15, bottom: 0.15, left: 0.1, right: 0.1 },
+  h: { top: 0.1, bottom: 0.22, left: 0.08, right: 0.08 },
+};
+
+/**
+ * Motion duration ladder, in frames at 30 fps.
+ * @type {Record<string, number>}
+ */
+export const DURATIONS = {
+  instant: 2, fast: 4, base: 6, slow: 12, slower: 18, slowest: 24,
 };
 
 /**
@@ -221,6 +415,8 @@ export const TYPE_TOKENS = {
  */
 export const SPACE_TOKENS = {
   paper: { margin: 72, gutter: 24, rail: 40, bar: 3 },
+  dunhuang: { margin: 56, gutter: 28, rail: 54, bar: 3 },
+  cinema: { margin: 60, gutter: 28, rail: 54, bar: 3 },
   dawn: { margin: 56, gutter: 28, rail: 54, bar: 3 },
   studio: { margin: 60, gutter: 30, rail: 60, bar: 2 },
   night: { margin: 56, gutter: 28, rail: 54, bar: 3 },
@@ -231,6 +427,8 @@ export const SPACE_TOKENS = {
  * @type {Record<string, Record<string, string>>}
  */
 export const GRADE_TOKENS = {
+  dunhuang: { saturate: 1.1, contrast: 1.05, brightness: 1.0, shadowTint: 0.08, highlightTint: 0.12, bloomStrength: 0.3, bloomThreshold: 0.7, aberration: 0.06 },
+  cinema: { saturate: 1.05, contrast: 1.05, brightness: 1.0, shadowTint: 0.18, highlightTint: 0.14, bloomStrength: 0.3, bloomThreshold: 0.7, aberration: 0.08 },
   paper: { saturate: 1.02, contrast: 1.04, brightness: 1.0, shadowTint: 0.06, highlightTint: 0.05, bloomStrength: 0.22, bloomThreshold: 0.78, aberration: 0 },
   dawn: { saturate: 1.06, contrast: 1.03, brightness: 1.02, shadowTint: 0.04, highlightTint: 0.1, bloomStrength: 0.28, bloomThreshold: 0.72, aberration: 0 },
   studio: { saturate: 0.98, contrast: 1.06, brightness: 1.0, shadowTint: 0.04, highlightTint: 0.03, bloomStrength: 0.24, bloomThreshold: 0.76, aberration: 0 },
@@ -242,6 +440,20 @@ export const GRADE_TOKENS = {
  * @type {Record<string, Record<string, string>>}
  */
 export const MOTION_TOKENS = {
+  dunhuang: {
+    captionIn: 'enter-rise',
+    captionOut: 'exit-fade',
+    titleIn: 'enter-mask',
+    accent: 'emphasis-pulse',
+    transition: 'transition-wipe',
+  },
+  cinema: {
+    captionIn: 'enter-fade',
+    captionOut: 'exit-fade',
+    titleIn: 'enter-mask',
+    accent: 'emphasis-glow',
+    transition: 'transition-fade',
+  },
   paper: {
     captionIn: 'enter-rise',
     captionOut: 'exit-fade',
@@ -334,6 +546,26 @@ export function motionToken(palette, name) {
  * @param {string} palette Palette name.
  * @returns {{group: string, name: string, value: string|number}[]} Flat token list.
  */
+/**
+ * Resolve the type roles of a palette and format.
+ * @param {string} palette Palette name.
+ * @param {string} format Format key, h or v.
+ * @returns {object} Role definitions.
+ */
+export function typeRoles(palette, format) {
+  const roles = TYPE_ROLES[palette] || TYPE_ROLES.night;
+  return roles[format] || roles.v;
+}
+
+/**
+ * Resolve the safe area of a format.
+ * @param {string} format Format key, h or v.
+ * @returns {{top: number, bottom: number, left: number, right: number}} Safe area fractions.
+ */
+export function safeArea(format) {
+  return SAFE_AREAS[format] || SAFE_AREAS.v;
+}
+
 /**
  * Resolve the grade of a palette.
  * @param {string} palette Palette name.

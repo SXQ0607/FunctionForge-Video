@@ -1,0 +1,210 @@
+{
+  "schema": "functionforge/film@2",
+  "id": "dunhuang-01",
+  "title": "函数锻造 · 敦煌色沙盘",
+  "engine": "engine/player.html",
+  "palette": "dunhuang",
+  "format": "v",
+  "fps": 30,
+  "duration": 12,
+  "exposure": 1,
+  "fog": [
+    0.045,
+    0.016,
+    0.1,
+    3
+  ],
+  "route": {
+    "reveal": [
+      2,
+      7
+    ]
+  },
+  "timeline": {
+    "totalKm": 9.2,
+    "distanceLabel": "PIGMENT",
+    "distanceUnit": "MINERALS",
+    "title": "敦煌色",
+    "subject": "MINERAL PALETTE",
+    "build": "BUILD 047",
+    "date": "2026·03·29",
+    "brand": "FUNCTIONFORGE-VIDEO",
+    "camera": [
+      {
+        "t": 0,
+        "pos": [
+          -3,
+          9,
+          13.8
+        ],
+        "look": [
+          -0.8,
+          0.3,
+          0.6
+        ],
+        "fov": 40
+      },
+      {
+        "t": 6,
+        "pos": [
+          2.8,
+          4.8,
+          9
+        ],
+        "look": [
+          1.4,
+          0.4,
+          1.2
+        ],
+        "fov": 44
+      },
+      {
+        "t": 12,
+        "pos": [
+          -1.2,
+          7,
+          11.4
+        ],
+        "look": [
+          -0.2,
+          0.4,
+          0.6
+        ],
+        "fov": 40
+      }
+    ],
+    "chapters": [
+      {
+        "at": 0,
+        "label": "MURAL"
+      },
+      {
+        "at": 0.45,
+        "label": "ROUTE"
+      }
+    ],
+    "cues": [
+      {
+        "at": 2.2,
+        "until": 5.6,
+        "text": "颜色也是矿物质的"
+      },
+      {
+        "at": 8.2,
+        "until": 11.2,
+        "text": "三色以内，其余留白"
+      }
+    ]
+  },
+  "layers": [
+    {
+      "type": "field",
+      "params": {
+        "kind": "dust",
+        "params": {
+          "density": 120,
+          "size": 2.2
+        },
+        "color": "accent2",
+        "opacity": 0.5
+      }
+    },
+    {
+      "type": "scene3d",
+      "params": {}
+    },
+    {
+      "type": "route",
+      "params": {
+        "reveal": [
+          2,
+          7
+        ]
+      }
+    },
+    {
+      "type": "grade",
+      "params": {}
+    },
+    {
+      "type": "hud",
+      "params": {}
+    }
+  ],
+  "assets": {
+    "geometry": "codefilm/v5/assets/sandbox.json",
+    "route": "codefilm/v5/assets/route.json"
+  },
+  "shots": [
+    {
+      "id": "g1",
+      "name": "矿物色",
+      "dur": 6,
+      "intent": "让颜色有出处",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "kind": "plan",
+          "roles": "terraceLow"
+        }
+      },
+      "captions": [
+        "颜色也是矿物质的"
+      ],
+      "sfx": [],
+      "hooks": [
+        "首帧封面",
+        "动作切入"
+      ]
+    },
+    {
+      "id": "g2",
+      "name": "留白",
+      "dur": 6,
+      "intent": "少一点颜色多一点空白",
+      "art": {
+        "sketch": "sandbox",
+        "params": {
+          "kind": "route",
+          "uProgress": "reveal"
+        }
+      },
+      "captions": [
+        "三色以内，其余留白"
+      ],
+      "sfx": [],
+      "hooks": [
+        "进度承诺"
+      ]
+    }
+  ],
+  "source": [
+    "../../engine/player.js",
+    "../../engine/layers.js",
+    "../../engine/modules/scene.js",
+    "../../engine/modules/camera.js",
+    "../../engine/modules/route.js"
+  ],
+  "captionsSource": "film.manifest.json",
+  "sources": [
+    "engine/player.js",
+    "engine/layers.js",
+    "engine/modules/scene.js",
+    "engine/modules/hud.js"
+  ],
+  "stages": [
+    "validate",
+    "render",
+    "encode",
+    "check"
+  ],
+  "output": {
+    "video": "codefilm/dunhuang/函数锻造_敦煌色_12秒.mp4",
+    "frames": "shots/dunhuang-01_frames",
+    "reportDir": "reports/dunhuang-01"
+  },
+  "checks": [
+    "style",
+    "shots"
+  ]
+}

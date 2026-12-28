@@ -1,0 +1,37 @@
+{
+  "id": "dunhuang-01",
+  "title": "函数锻造 · 敦煌色沙盘",
+  "palette": "dunhuang",
+  "format": "v",
+  "fps": 30,
+  "duration": 12,
+  "status": "pass",
+  "skipped": 1,
+  "checks": [
+    {
+      "name": "manifest",
+      "status": "pass",
+      "detail": "ok",
+      "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
+    },
+    {
+      "name": "style",
+      "status": "pass",
+      "detail": "风格合规：通过（0 条提示）",
+      "output": "--- player.js [dunhuang] ---\n  字号:    色值: 0 种\n--- layers.js [dunhuang] ---\n  字号:    色值: 0 种\n--- scene.js [dunhuang] ---\n  字号:    色值: 1 种\n--- hud.js [night] ---\n  字号: 16, 18, 20, 22, 24, 32, 40   色值: 7 种\n风格合规：通过（0 条提示）"
+    },
+    {
+      "name": "shots",
+      "status": "pass",
+      "detail": "镜头配方卡：通过",
+      "output": "镜头配方卡：通过"
+    },
+    {
+      "name": "media",
+      "status": "skip",
+      "detail": "还没有成片（codefilm\\dunhuang\\函数锻造_敦煌色_12秒.mp4），先跑 ff build",
+      "output": ""
+    }
+  ],
+  "generatedAt": "2026-12-28T16:57:01.824Z"
+}

@@ -40,11 +40,11 @@ export const EASINGS = {
  */
 export const MOTION_CARDS = {
   'enter-rise': {
-    id: 'enter-rise', kind: 'entrance', dur: 14, easing: 'outCubic',
+    id: 'enter-rise', kind: 'entrance', dur: 12, easing: 'outCubic',
     props: { y: [28, 0], alpha: [0, 1] },
   },
   'enter-fade': {
-    id: 'enter-fade', kind: 'entrance', dur: 10, easing: 'outCubic',
+    id: 'enter-fade', kind: 'entrance', dur: 6, easing: 'outCubic',
     props: { alpha: [0, 1] },
   },
   'enter-mask': {
@@ -52,15 +52,15 @@ export const MOTION_CARDS = {
     props: { alpha: [0, 1], mask: [0, 1] },
   },
   'enter-slide': {
-    id: 'enter-slide', kind: 'entrance', dur: 16, easing: 'outBack',
+    id: 'enter-slide', kind: 'entrance', dur: 12, easing: 'outBack',
     props: { x: [-48, 0], alpha: [0, 1] },
   },
   'exit-fade': {
-    id: 'exit-fade', kind: 'exit', dur: 8, easing: 'inCubic',
+    id: 'exit-fade', kind: 'exit', dur: 6, easing: 'inCubic',
     props: { alpha: [1, 0] },
   },
   'exit-drop': {
-    id: 'exit-drop', kind: 'exit', dur: 10, easing: 'inCubic',
+    id: 'exit-drop', kind: 'exit', dur: 6, easing: 'inCubic',
     props: { y: [0, 22], alpha: [1, 0] },
   },
   'emphasis-pulse': {
@@ -68,7 +68,7 @@ export const MOTION_CARDS = {
     props: { scale: [1, 1.08], alpha: [1, 1] },
   },
   'emphasis-glow': {
-    id: 'emphasis-glow', kind: 'emphasis', dur: 16, easing: 'inOutCubic',
+    id: 'emphasis-glow', kind: 'emphasis', dur: 18, easing: 'inOutCubic',
     props: { glow: [0, 1] },
   },
   'transition-wipe': {
@@ -76,11 +76,11 @@ export const MOTION_CARDS = {
     props: { wipe: [0, 1] },
   },
   'transition-fade': {
-    id: 'transition-fade', kind: 'transition', dur: 10, easing: 'inOutCubic',
+    id: 'transition-fade', kind: 'transition', dur: 6, easing: 'inOutCubic',
     props: { alpha: [0, 1] },
   },
   'stagger-step': {
-    id: 'stagger-step', kind: 'stagger', dur: 8, easing: 'outCubic',
+    id: 'stagger-step', kind: 'stagger', dur: 6, easing: 'outCubic',
     props: { alpha: [0, 1], y: [12, 0] },
   },
 };
