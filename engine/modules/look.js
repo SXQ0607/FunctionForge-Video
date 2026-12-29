@@ -12,6 +12,7 @@
  */
 
 import * as THREE from 'three';
+import { computeBoxUV, computePlanarUV } from './uv.js';
 
 /**
  * Deterministic value noise, seeded.
@@ -208,16 +209,31 @@ export function addPlanarUV(geometry, repeatU = 1, repeatV = 1) {
   const position = geometry.getAttribute('position');
   if (!position) return;
   geometry.computeBoundingBox();
-  const bb = geometry.boundingBox;
-  const spanX = Math.max(1e-6, bb.max.x - bb.min.x);
-  const spanZ = Math.max(1e-6, bb.max.z - bb.min.z);
-  const uv = new Float32Array(position.count * 2);
-  for (let i = 0; i < position.count; i += 1) {
-    // Normalise to [0..repeat] across the part. Previously (pos_mm / 100) * repeat
-    // tiled the 256px texture ~50-90 times per object, turning grain into aliasing.
-    uv[i * 2] = ((position.getX(i) - bb.min.x) / spanX) * repeatU;
-    uv[i * 2 + 1] = ((position.getZ(i) - bb.min.z) / spanZ) * repeatV;
-  }
+  const uv = computePlanarUV(position.array, position.count, repeatU, repeatV);
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
+/**
+ * Box (triplanar-style) UVs: project each vertex along its dominant normal
+ * axis onto the two other axes, tiled in world units.
+ *
+ * Planar UV in XZ is fine for the sand table (nearly flat terraces) but
+ * stretches any vertical face: a wall's whole height collapses onto a single
+ * UV row, so the texture reads as vertical stripes. Box mapping picks XZ for
+ * up/down faces, XY for front/back, ZY for left/right — the standard cheap
+ * stand-in when there is no authored UV set (imported GLB/OBJ models).
+ *
+ * @param {THREE.BufferGeometry} geometry Geometry to map.
+ * @param {number} [repeatU] Tiles across the largest part extent in U.
+ * @param {number} [repeatV] Tiles across the largest part extent in V.
+ * @param {number} [scale] World units per model unit (0.01 for millimetre assets).
+ * @returns {void}
+ */
+export function addBoxUV(geometry, repeatU = 1, repeatV = 1, scale = 0.01) {
+  const position = geometry.getAttribute('position');
+  if (!position) return;
+  const normal = geometry.getAttribute('normal');
+  const uv = computeBoxUV(position.array, normal ? normal.array : null, position.count, repeatU, repeatV, scale);
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 

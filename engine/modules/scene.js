@@ -11,7 +11,7 @@
  */
 
 import * as THREE from 'three';
-import { addPlanarUV, bakeContactShade, displaceSurface, makeSurface } from './look.js';
+import { addBoxUV, addPlanarUV, bakeContactShade, displaceSurface, makeSurface } from './look.js';
 import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
 import {
   LIGHT_RIG, PART_FINISH, PART_RELIEF, PART_ROLE, PART_SURFACE, SURFACES, resolveScenePlan,
@@ -136,7 +136,15 @@ export function buildSandTable(manifest, palette, plan) {
     if (surfaceName && SURFACES[surfaceName]) {
       const surface = surfaces[surfaceName];
       const repeat = SURFACES[surfaceName].repeat;
-      addPlanarUV(geometry, repeat[0], repeat[1]);
+      // Imported assets arrived without an authored UV set (OBJ/GLB never
+      // carries one through obj2asset); planar XZ collapses vertical walls
+      // into vertical stripes, so they get box (triplanar-style) mapping.
+      // The generated sand table keeps its existing planar mapping.
+      if (manifest.imported) {
+        addBoxUV(geometry, repeat[0], repeat[1]);
+      } else {
+        addPlanarUV(geometry, repeat[0], repeat[1]);
+      }
       material.map = surface.map;
       material.normalMap = surface.normalMap;
       material.roughnessMap = surface.roughnessMap;

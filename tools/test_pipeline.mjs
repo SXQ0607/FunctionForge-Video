@@ -1039,6 +1039,50 @@ test('glb: obj2asset accepts a .glb file and writes the same flat asset contract
   void mod;
 });
 
+/* ---------- UV projection (planar + box) ---------- */
+
+const uvLib = await load('engine/modules/uv.js');
+
+test('uv: planar UV puts the whole XZ extent into [0..repeat]', () => {
+  // Two corners of a 10x10 mm part.
+  const positions = [0, 0, 0, 10, 0, 10];
+  const uv = uvLib.computePlanarUV(positions, 2, 2, 3);
+  assert.deepEqual(Array.from(uv), [0, 0, 2, 3]);
+  // Z (height) does not contribute to V in planar mapping.
+  const uvHi = uvLib.computePlanarUV([0, 0, 0, 10, 99, 10], 2, 1, 1);
+  assert.equal(uvHi[1], 0);
+  assert.equal(uvHi[3], 1);
+});
+
+test('uv: box UV gives a wall a real V span (planar would collapse it)', () => {
+  // After makeGeometry the geometry is Y-up: a wall is x (width) × y (height),
+  // facing ±z. Its planar XZ projection collapses the whole height to one row.
+  const positions = [0, 0, 0, 10, 0, 0, 10, 10, 0, 0, 10, 0];
+  const normals = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1];
+  const uv = uvLib.computeBoxUV(positions, normals, 4, 1, 1, 1);
+  const vTopLeft = uv[5];   // vertex 2: (10, 10, 0)
+  const vBottom = uv[3];    // vertex 1: (10, 0, 0)
+  assert.ok(Math.abs(vTopLeft - vBottom) > 0.01, 'wall height must move V: ' + vBottom + ' → ' + vTopLeft);
+  // Planar XZ would keep V constant along the wall: prove the difference.
+  const planar = uvLib.computePlanarUV(positions, 4, 1, 1);
+  assert.equal(planar[1], planar[3], 'planar collapses the wall onto one V row');
+});
+
+test('uv: box UV picks the dominant normal axis per vertex', () => {
+  // A floor quad (normal +y): u,v come from x,z.
+  const floorPos = [0, 5, 0, 10, 5, 0, 10, 5, 10];
+  const floorNrm = [0, 1, 0, 0, 1, 0, 0, 1, 0];
+  const uvFloor = uvLib.computeBoxUV(floorPos, floorNrm, 3, 1, 1, 1);
+  // u = x/tile, v = z/tile
+  assert.ok(Math.abs(uvFloor[0] - uvFloor[2]) > 0.01);
+  assert.ok(Math.abs(uvFloor[1] - uvFloor[5]) > 0.01);
+  // A side quad (normal +x): u,v come from z,y.
+  const sidePos = [0, 0, 0, 0, 0, 10, 0, 10, 10];
+  const sideNrm = [1, 0, 0, 1, 0, 0, 1, 0, 0];
+  const uvSide = uvLib.computeBoxUV(sidePos, sideNrm, 3, 1, 1, 1);
+  assert.ok(Math.abs(uvSide[1] - uvSide[5]) > 0.01, 'y moves V on a +x face');
+});
+
 /* ---------- run ---------- */
 
 async function runAll() {

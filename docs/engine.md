@@ -281,6 +281,16 @@ node tools/obj2asset.mjs --in model.glb --out codefilm/x/assets/model.json
 `tools/obj2asset.mjs` 现在同时收 `.obj` 与 `.glb`（按扩展名分派）；实测把一个 240 三角的
 GLB 经 CLI 导入 → `scene3d` 成功渲染（见 `tools/test_pipeline.mjs` 的 glb 四项）。
 
+### 三平面 UV（无 UV 模型的贴图）
+
+导入的 GLB/OBJ 没有 UV。此前一律用平面 XZ 投影，垂直墙面整个高度压成一行 → 贴图变竖条。
+现在 `manifest.imported` 的资源走 **box（triplanar）映射**：每个顶点按法线主分量选投影面
+（朝上/下用 XZ，朝左/右用 ZY，朝前/后用 XY），按世界米平铺。
+
+- `engine/modules/uv.js`：纯函数 `computePlanarUV` / `computeBoxUV`（不依赖 three，可单测）
+- `engine/modules/look.js`：`addPlanarUV` / `addBoxUV` 两个 THREE 包装
+- `engine/modules/scene.js`：`manifest.imported` 走 box，自生沙盘保持 planar
+
 ## 三、阶段 API
 
 阶段是 manifest 里声明的一段流水线。`tools/stages.mjs`：
