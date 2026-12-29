@@ -239,6 +239,13 @@ node tools/visual_review.mjs --manifest ... --compare shots/old.png   # 左右 A
 `t<秒>_report.json`（像素指标 + 每个文字盒的重叠/越界/对比度），以及汇总 `review.json`。
 `--compare <旧图>` 额外生成 `compare_t<秒>.jpg`（BEFORE | AFTER 并排）。
 
+### agentcad-K1 OBJ 直通
+
+`node tools/obj2asset.mjs --in <model.obj> --out codefilm/x/assets/model.json --part bracket --up z --scale 1`
+
+agentcad 导出的 OBJ 是毫米、Z-up（Y 是高度轴的反向），用 `--up z --scale 1` 保持毫米即可，引擎的 mm→m 换算在 scene.js。
+实测：`D:/projects/agentcad-K1/out/bracket/bracket.obj`（3156 顶点 / 1052 三角）→ 导入 → scene3d 渲染成功。
+
 ## 三、阶段 API
 
 阶段是 manifest 里声明的一段流水线。`tools/stages.mjs`：
