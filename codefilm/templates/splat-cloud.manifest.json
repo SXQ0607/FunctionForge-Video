@@ -1,0 +1,140 @@
+{
+  "schema": "functionforge/film@2",
+  "id": "splat-cloud",
+  "title": "新片子",
+  "engine": "engine/player.html",
+  "palette": "night",
+  "format": "v",
+  "fps": 30,
+  "duration": 8,
+  "timeline": {
+    "totalKm": 0,
+    "title": "新片子",
+    "distanceLabel": "",
+    "camera": [
+      {
+        "t": 0,
+        "pos": [
+          1,
+          13.5,
+          18
+        ],
+        "look": [
+          0,
+          -0.6,
+          0.4
+        ],
+        "fov": 40
+      },
+      {
+        "t": 8,
+        "pos": [
+          2,
+          12.4,
+          16.6
+        ],
+        "look": [
+          0,
+          -0.6,
+          0.4
+        ],
+        "fov": 40
+      }
+    ],
+    "chapters": [
+      {
+        "at": 0,
+        "label": "SHOT"
+      }
+    ],
+    "cues": [
+      {
+        "at": 1.2,
+        "until": 6.4,
+        "text": "一句话说清这一镜"
+      }
+    ]
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "name": "点云",
+      "dur": 8,
+      "intent": "一句话说清这一镜",
+      "art": {
+        "sketch": "rain",
+        "params": {}
+      },
+      "captions": [
+        "一句话说清这一镜"
+      ],
+      "sfx": [],
+      "hooks": [
+        "首帧封面",
+        "动作切入",
+        "进度承诺"
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "params": {
+        "kind": "wash",
+        "params": {
+          "count": 3,
+          "radius": 0.6,
+          "seed": 91
+        },
+        "color": "amber",
+        "opacity": 0.42
+      }
+    },
+    {
+      "type": "splat",
+      "params": {
+        "stride": 1,
+        "scale": 0.045,
+        "alpha": 0.8,
+        "downsample": 2
+      }
+    },
+    {
+      "type": "grade",
+      "params": {}
+    },
+    {
+      "type": "hud",
+      "params": {}
+    }
+  ],
+  "composition": {
+    "focus": {
+      "x": 110,
+      "y": 560,
+      "w": 860,
+      "h": 700
+    },
+    "whitespace": 0.46
+  },
+  "assets": {
+    "geometry": "codefilm/v5/assets/sandbox.json"
+  },
+  "output": {
+    "video": "out/splat-cloud.mp4",
+    "cover": "covers/splat-cloud.png",
+    "frames": "shots/splat-cloud_frames",
+    "reportDir": "reports/splat-cloud"
+  },
+  "stages": [
+    "validate",
+    "render",
+    "encode",
+    "check"
+  ],
+  "checks": [
+    "shots",
+    "layout",
+    "visual"
+  ]
+}

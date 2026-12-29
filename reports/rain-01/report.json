@@ -36,7 +36,7 @@
       "name": "visual",
       "status": "pass",
       "detail": "VISUAL OK · 6/6 帧通过",
-      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.71,\"lumaP10\":19,\"lumaP50\":23,\"lumaP90\":64,\"pixels\":129600}\n  [PASS] t=2.2s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.28,\"lumaP10\":18,\"lumaP50\":23,\"lumaP90\":62,\"pixels\":129600}\n  [PASS] t=3.4s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":34.41,\"lumaP10\":18,\"lumaP50\":23,\"lumaP90\":69,\"pixels\":129600}\n  [PASS] t=4.6s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":34.38,\"lumaP10\":19,\"lumaP50\":23,\"lumaP90\":69,\"pixels\":129600}\n  [PASS] t=5.8s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.85,\"lumaP10\":19,\"lumaP50\":23,\"lumaP90\":65,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":34.27,\"lumaP10\":19,\"lumaP50\":23,\"lumaP90\":68,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":32.68,\"lumaP10\":18,\"lumaP50\":21,\"lumaP90\":60,\"pixels\":129600}\n  [PASS] t=2.2s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":32.28,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":57,\"pixels\":129600}\n  [PASS] t=3.4s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.39,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":64,\"pixels\":129600}\n  [PASS] t=4.6s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.41,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":65,\"pixels\":129600}\n  [PASS] t=5.8s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":32.86,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":61,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.36,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":66,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
     },
     {
       "name": "media",
@@ -45,5 +45,5 @@
       "output": "{\"file\":\"codefilm\\\\rain\\\\函数锻造_雨帘_8秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":8,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":true,\"meanVolume\":-34.1,\"maxVolume\":-7.7,\"blackSegments\":0,\"midFrameMeanLuma\":35.3}"
     }
   ],
-  "generatedAt": "2026-12-29T08:18:59.586Z"
+  "generatedAt": "2026-12-29T08:43:03.346Z"
 }

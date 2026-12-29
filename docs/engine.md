@@ -204,6 +204,40 @@ node tools/pathtrace.mjs --manifest codefilm/v5/film.manifest.json `
 - `opacity` 单层不透明度（0.06–0.09 可见但不压文字对比度；超过 0.12 顶栏小字会掉到 4.5:1 以下）
 - `y` / `height` 雾层堆叠的底高与总厚度
 
+## 二之九、镜头母版库（一次锁死的构图，AI 只填文案）
+
+母版不是小图元，是一整镜：色板、图层栈、安全区焦点框、留白比例、字幕节奏都已定死。
+调用方只填文案/数值/主体，不许改动构图。
+
+```powershell
+node tools/shot_templates.mjs list
+node tools/shot_templates.mjs apply data-figure codefilm/my/film.manifest.json --copy "本机实测" --value 21.2 --unit FPS
+```
+
+| 母版 | 用途 |
+|---|---|
+| dark-subtitle | 深底空镜 + 一条字幕 |
+| data-figure | 单个大数字数据卡 |
+| data-bars | 双柱对比卡 |
+| math-grid | 深底网格知识卡 |
+| 3d-push | 无 HUD 3D 慢推（含光柱 + 雾） |
+| paper-big-title | 浅底衬线大标题（dawn） |
+| fluid-mist | 流体染料空镜 |
+| splat-cloud | 模型的高斯泼溅点云 |
+
+八个母版的 manifest 样例在 `codefilm/templates/`，全部通过 `ff check` 的 manifest/shots/layout/visual。
+
+## 二之十、一键看图包（visual_review）
+
+```powershell
+node tools/visual_review.mjs --manifest codefilm/v5/film.manifest.json --shots 3,9 --out shots/review_v5
+node tools/visual_review.mjs --manifest ... --compare shots/old.png   # 左右 A/B 对比图
+```
+
+每个采样点产出 3 张图 + 1 份 JSON：`t<秒>_grid.jpg`（安全区 + 三分线网格）、
+`t<秒>_sub.jpg`（字幕区放大 1.6x）、`t<秒>_data.jpg`（主体区放大 1.6x）、
+`t<秒>_report.json`（像素指标 + 每个文字盒的重叠/越界/对比度），以及汇总 `review.json`。
+`--compare <旧图>` 额外生成 `compare_t<秒>.jpg`（BEFORE | AFTER 并排）。
 
 ## 三、阶段 API
 

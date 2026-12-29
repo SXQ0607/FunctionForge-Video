@@ -1,0 +1,132 @@
+{
+  "schema": "functionforge/film@2",
+  "id": "paper-big-title",
+  "title": "新片子",
+  "engine": "engine/player.html",
+  "palette": "dawn",
+  "format": "v",
+  "fps": 30,
+  "duration": 8,
+  "timeline": {
+    "totalKm": 0,
+    "title": "大标题",
+    "distanceLabel": "",
+    "camera": [
+      {
+        "t": 0,
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "look": [
+          0,
+          0,
+          0
+        ],
+        "fov": 40
+      },
+      {
+        "t": 8,
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "look": [
+          0,
+          0,
+          0
+        ],
+        "fov": 40
+      }
+    ],
+    "chapters": [
+      {
+        "at": 0,
+        "label": "SHOT"
+      }
+    ],
+    "cues": [
+      {
+        "at": 1.2,
+        "until": 6.2,
+        "text": "一句话说清这一镜"
+      }
+    ],
+    "titleAt": 0.6
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "name": "大标题",
+      "dur": 8,
+      "intent": "一句话说清这一镜",
+      "art": {
+        "sketch": "rain",
+        "params": {}
+      },
+      "captions": [
+        "一句话说清这一镜"
+      ],
+      "sfx": [],
+      "hooks": [
+        "首帧封面",
+        "动作切入",
+        "进度承诺"
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "params": {
+        "kind": "wash",
+        "params": {
+          "count": 3,
+          "radius": 0.6,
+          "seed": 17
+        },
+        "color": "soft",
+        "opacity": 0.5
+      }
+    },
+    {
+      "type": "grade",
+      "params": {}
+    },
+    {
+      "type": "hud",
+      "params": {
+        "titleCard": true
+      }
+    }
+  ],
+  "composition": {
+    "focus": {
+      "x": 120,
+      "y": 560,
+      "w": 840,
+      "h": 560
+    },
+    "whitespace": 0.52
+  },
+  "assets": {},
+  "output": {
+    "video": "out/paper-big-title.mp4",
+    "cover": "covers/paper-big-title.png",
+    "frames": "shots/paper-big-title_frames",
+    "reportDir": "reports/paper-big-title"
+  },
+  "stages": [
+    "validate",
+    "render",
+    "encode",
+    "check"
+  ],
+  "checks": [
+    "shots",
+    "layout",
+    "visual"
+  ]
+}

@@ -36,7 +36,7 @@
       "name": "visual",
       "status": "pass",
       "detail": "VISUAL OK · 6/6 帧通过",
-      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0.0004,\"highSat\":0,\"meanLuma\":54.15,\"lumaP10\":19,\"lumaP50\":31,\"lumaP90\":117,\"pixels\":129600}\n  [PASS] t=2.6s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0001,\"meanLuma\":72.43,\"lumaP10\":18,\"lumaP50\":37,\"lumaP90\":159,\"pixels\":129600}\n  [PASS] t=4.2s  pixels={\"deadBlack\":0,\"blownWhite\":0.0007,\"highSat\":0,\"meanLuma\":78.4,\"lumaP10\":21,\"lumaP50\":41,\"lumaP90\":181,\"pixels\":129600}\n  [PASS] t=5.8s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":77.44,\"lumaP10\":22,\"lumaP50\":41,\"lumaP90\":157,\"pixels\":129600}\n  [PASS] t=7.4s  pixels={\"deadBlack\":0,\"blownWhite\":0.0001,\"highSat\":0,\"meanLuma\":76.26,\"lumaP10\":19,\"lumaP50\":44,\"lumaP90\":160,\"pixels\":129600}\n  [PASS] t=9s  pixels={\"deadBlack\":0,\"blownWhite\":0.0003,\"highSat\":0.0007,\"meanLuma\":73.8,\"lumaP10\":17,\"lumaP50\":39,\"lumaP90\":184,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0.0004,\"highSat\":0,\"meanLuma\":53.15,\"lumaP10\":19,\"lumaP50\":31,\"lumaP90\":117,\"pixels\":129600}\n  [PASS] t=2.6s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0001,\"meanLuma\":71.37,\"lumaP10\":16,\"lumaP50\":36,\"lumaP90\":160,\"pixels\":129600}\n  [PASS] t=4.2s  pixels={\"deadBlack\":0,\"blownWhite\":0.0007,\"highSat\":0,\"meanLuma\":77.3,\"lumaP10\":17,\"lumaP50\":39,\"lumaP90\":181,\"pixels\":129600}\n  [PASS] t=5.8s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":76.34,\"lumaP10\":19,\"lumaP50\":39,\"lumaP90\":158,\"pixels\":129600}\n  [PASS] t=7.4s  pixels={\"deadBlack\":0,\"blownWhite\":0.0001,\"highSat\":0,\"meanLuma\":75.22,\"lumaP10\":18,\"lumaP50\":42,\"lumaP90\":161,\"pixels\":129600}\n  [PASS] t=9s  pixels={\"deadBlack\":0,\"blownWhite\":0.0003,\"highSat\":0.0007,\"meanLuma\":72.81,\"lumaP10\":16,\"lumaP50\":37,\"lumaP90\":184,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
     },
     {
       "name": "media",
@@ -45,5 +45,5 @@
       "output": "{\"file\":\"codefilm\\\\winter\\\\函数锻造_雪原_10秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":10,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":false,\"blackSegments\":0,\"midFrameMeanLuma\":78.93}"
     }
   ],
-  "generatedAt": "2026-12-29T08:07:28.226Z"
+  "generatedAt": "2026-12-29T08:43:29.939Z"
 }

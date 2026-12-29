@@ -74,6 +74,11 @@ node tools/ff.mjs init codefilm/my-film
 node tools/ff.mjs check --manifest codefilm/my-film/film.manifest.json --allow-missing-media --skip-audio
 ```
 
+### 1.5 选母版（不要自己摆版式）
+
+`node tools/shot_templates.mjs list` 里是 8 个已锁死构图的镜头母版（深底空镜/数据大字卡/双柱对比/网格知识卡/3D 慢推/浅底大标题/流体空镜/点云）。
+用 `apply <母版> <out.manifest.json> --copy ... --value ...` 生成，只填文案与数值，别改母版的图层栈与构图。
+
 ### 2. 抽关键帧截图（出片前必做）
 每镜至少抽 **首帧、中点、尾帧** 三个时间点：
 ```powershell

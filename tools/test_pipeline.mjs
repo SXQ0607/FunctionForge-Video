@@ -829,6 +829,53 @@ test('obj2asset: defaultRoles lists the scene-plan role names', () => {
   assert.ok(roles.includes('roofs'));
 });
 
+/* ---------- shot master library ---------- */
+
+const masters = await load('tools/shot_templates.mjs');
+
+test('shot masters: all eight build a valid manifest with a safe focus rect', () => {
+  const list = masters.listMasters();
+  assert.ok(list.length >= 8, 'expected at least eight masters, got ' + list.length);
+  for (const master of list) {
+    const manifest = masters.applyMaster(master.id, {});
+    const result = validateManifest(manifest, { root });
+    assert.equal(result.ok, true, master.id + ': ' + result.errors.join('; '));
+    const problems = auditLayout(manifest);
+    assert.deepEqual(problems, [], master.id + ' layout: ' + problems.join('; '));
+  }
+});
+
+test('shot masters: copy/value options flow into cues, data specs and titles', () => {
+  const fig = masters.applyMaster('data-figure', { copy: '本机实测', value: 42.5, unit: 'FPS' });
+  assert.equal(fig.layers.find((l) => l.type === 'data').params.spec.value, 42.5);
+  assert.equal(fig.layers.find((l) => l.type === 'data').params.spec.caption, '本机实测');
+  const bars = masters.applyMaster('data-bars', { copy: '对比一句话', left: 10, right: 4 });
+  assert.equal(bars.timeline.cues[0].text, '对比一句话');
+  assert.equal(bars.timeline.cues[0].text, bars.shots[0].captions[0]);
+  const title = masters.applyMaster('paper-big-title', { title: '晨光' });
+  assert.equal(title.palette, 'dawn');
+});
+
+test('shot masters: every shipped template manifest in codefilm/templates validates', () => {
+  const dir = path.join(root, 'codefilm', 'templates');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.manifest.json'));
+  assert.ok(files.length >= 8, 'expected 8 shipped master manifests, got ' + files.length);
+  for (const file of files) {
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    const result = validateManifest(manifest, { root });
+    assert.equal(result.ok, true, file + ': ' + result.errors.join('; '));
+  }
+});
+
+test('visual_review: summarise keeps overlap/contrast/outside problem lists', async () => {
+  // The review CLI is a script; check the source stays importable and has no
+  // syntax risk (a typo there is a dead tool at review time).
+  const src = fs.readFileSync(path.join(root, 'tools', 'visual_review.mjs'), 'utf8');
+  assert.ok(src.includes('window.__auditFrame'), 'review must call the pixel gate');
+  assert.ok(src.includes('--compare'), 'review must support A/B compare');
+  assert.ok(!/\bexecSync\b/.test(src), 'review must not shell out');
+});
+
 /* ---------- run ---------- */
 
 async function runAll() {

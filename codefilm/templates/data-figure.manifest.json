@@ -1,0 +1,138 @@
+{
+  "schema": "functionforge/film@2",
+  "id": "data-figure",
+  "title": "新片子",
+  "engine": "engine/player.html",
+  "palette": "night",
+  "format": "v",
+  "fps": 30,
+  "duration": 8,
+  "timeline": {
+    "totalKm": 0,
+    "title": "新片子",
+    "distanceLabel": "",
+    "camera": [
+      {
+        "t": 0,
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "look": [
+          0,
+          0,
+          0
+        ],
+        "fov": 40
+      },
+      {
+        "t": 8,
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "look": [
+          0,
+          0,
+          0
+        ],
+        "fov": 40
+      }
+    ],
+    "chapters": [
+      {
+        "at": 0,
+        "label": "SHOT"
+      }
+    ],
+    "cues": []
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "name": "数据卡",
+      "dur": 8,
+      "intent": "一句话说清这一镜",
+      "art": {
+        "sketch": "rain",
+        "params": {}
+      },
+      "captions": [],
+      "sfx": [],
+      "hooks": [
+        "首帧封面",
+        "动作切入",
+        "进度承诺"
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "params": {
+        "kind": "wash",
+        "params": {
+          "count": 3,
+          "radius": 0.55,
+          "seed": 91
+        },
+        "color": "amber",
+        "opacity": 0.34
+      }
+    },
+    {
+      "type": "grade",
+      "params": {}
+    },
+    {
+      "type": "data",
+      "params": {
+        "spec": {
+          "kind": "figure",
+          "value": 21.2,
+          "decimals": 1,
+          "unit": "FPS",
+          "caption": "本机实测",
+          "fontSize": 176,
+          "cy": 660
+        },
+        "startAt": 0.6,
+        "duration": 1.6,
+        "endAt": 6.8
+      }
+    },
+    {
+      "type": "hud",
+      "params": {}
+    }
+  ],
+  "composition": {
+    "focus": {
+      "x": 108,
+      "y": 480,
+      "w": 864,
+      "h": 460
+    },
+    "whitespace": 0.52
+  },
+  "assets": {},
+  "output": {
+    "video": "out/data-figure.mp4",
+    "cover": "covers/data-figure.png",
+    "frames": "shots/data-figure_frames",
+    "reportDir": "reports/data-figure"
+  },
+  "stages": [
+    "validate",
+    "render",
+    "encode",
+    "check"
+  ],
+  "checks": [
+    "shots",
+    "layout",
+    "visual"
+  ]
+}

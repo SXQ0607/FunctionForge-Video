@@ -61,6 +61,8 @@ tools/
   manifest.mjs         manifest 校验器 + 时间轴生成
   report.mjs           体检报告（JSON + Markdown）
   audit_visual.mjs     像素 + 文字门禁（渲染真实帧量死黑/过曝/高饱和/层次/文字重叠越界对比度）
+  shot_templates.mjs   8 个锁死构图的镜头母版（list / apply）
+  visual_review.mjs    一键看图包（网格版 + 局部放大 + JSON + A/B 对比）
   test_pipeline.mjs    单元测试
   make_sandbox.py      沙盘几何生成脚本（纯标准库自包含生成，打 agentcad/1 schema 标签）
   obj2asset.mjs       任意 OBJ 导入成引擎几何资产（v/vn/f 解析、四边面三角化、缺法线补面法线、米→资产单位）

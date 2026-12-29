@@ -1,0 +1,131 @@
+{
+  "schema": "functionforge/film@2",
+  "id": "fluid-mist",
+  "title": "新片子",
+  "engine": "engine/player.html",
+  "palette": "night",
+  "format": "v",
+  "fps": 30,
+  "duration": 8,
+  "timeline": {
+    "totalKm": 0,
+    "title": "新片子",
+    "distanceLabel": "",
+    "camera": [
+      {
+        "t": 0,
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "look": [
+          0,
+          0,
+          0
+        ],
+        "fov": 40
+      },
+      {
+        "t": 8,
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "look": [
+          0,
+          0,
+          0
+        ],
+        "fov": 40
+      }
+    ],
+    "chapters": [
+      {
+        "at": 0,
+        "label": "SHOT"
+      }
+    ],
+    "cues": [
+      {
+        "at": 1.2,
+        "until": 6.4,
+        "text": "一句话说清这一镜"
+      }
+    ]
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "name": "流体验证",
+      "dur": 8,
+      "intent": "一句话说清这一镜",
+      "art": {
+        "sketch": "rain",
+        "params": {}
+      },
+      "captions": [
+        "一句话说清这一镜"
+      ],
+      "sfx": [],
+      "hooks": [
+        "首帧封面",
+        "动作切入",
+        "进度承诺"
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "params": {
+        "kind": "fluid",
+        "params": {
+          "grid": 56,
+          "seed": 7,
+          "sources": 9,
+          "wind": 3.2,
+          "dissipation": 0.02
+        },
+        "color": "ink",
+        "opacity": 1
+      }
+    },
+    {
+      "type": "grade",
+      "params": {}
+    },
+    {
+      "type": "hud",
+      "params": {}
+    }
+  ],
+  "composition": {
+    "focus": {
+      "x": 120,
+      "y": 420,
+      "w": 840,
+      "h": 900
+    },
+    "whitespace": 0.46
+  },
+  "assets": {},
+  "output": {
+    "video": "out/fluid-mist.mp4",
+    "cover": "covers/fluid-mist.png",
+    "frames": "shots/fluid-mist_frames",
+    "reportDir": "reports/fluid-mist"
+  },
+  "stages": [
+    "validate",
+    "render",
+    "encode",
+    "check"
+  ],
+  "checks": [
+    "shots",
+    "layout",
+    "visual"
+  ]
+}

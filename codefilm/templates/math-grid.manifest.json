@@ -1,0 +1,154 @@
+{
+  "schema": "functionforge/film@2",
+  "id": "math-grid",
+  "title": "新片子",
+  "engine": "engine/player.html",
+  "palette": "night",
+  "format": "v",
+  "fps": 30,
+  "duration": 8,
+  "timeline": {
+    "totalKm": 0,
+    "title": "新片子",
+    "distanceLabel": "",
+    "camera": [
+      {
+        "t": 0,
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "look": [
+          0,
+          0,
+          0
+        ],
+        "fov": 40
+      },
+      {
+        "t": 8,
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "look": [
+          0,
+          0,
+          0
+        ],
+        "fov": 40
+      }
+    ],
+    "chapters": [
+      {
+        "at": 0,
+        "label": "SHOT"
+      }
+    ],
+    "cues": [
+      {
+        "at": 1.2,
+        "until": 6.4,
+        "text": "一个反直觉的事实"
+      }
+    ]
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "name": "知识卡",
+      "dur": 8,
+      "intent": "一句话说清这一镜",
+      "art": {
+        "sketch": "rain",
+        "params": {}
+      },
+      "captions": [
+        "一个反直觉的事实"
+      ],
+      "sfx": [],
+      "hooks": [
+        "首帧封面",
+        "动作切入",
+        "进度承诺"
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "params": {
+        "kind": "wash",
+        "params": {
+          "count": 3,
+          "radius": 0.6,
+          "seed": 91
+        },
+        "color": "amber",
+        "opacity": 0.34
+      }
+    },
+    {
+      "type": "field",
+      "params": {
+        "kind": "grid",
+        "params": {
+          "spacing": 54,
+          "scroll": true,
+          "speed": 0.4
+        },
+        "color": "dim",
+        "opacity": 0.55
+      }
+    },
+    {
+      "type": "field",
+      "params": {
+        "kind": "sweep",
+        "params": {
+          "width": 180,
+          "speed": 1.1
+        },
+        "color": "dim",
+        "opacity": 0.1
+      }
+    },
+    {
+      "type": "grade",
+      "params": {}
+    },
+    {
+      "type": "hud",
+      "params": {}
+    }
+  ],
+  "composition": {
+    "focus": {
+      "x": 120,
+      "y": 560,
+      "w": 840,
+      "h": 520
+    },
+    "whitespace": 0.5
+  },
+  "assets": {},
+  "output": {
+    "video": "out/math-grid.mp4",
+    "cover": "covers/math-grid.png",
+    "frames": "shots/math-grid_frames",
+    "reportDir": "reports/math-grid"
+  },
+  "stages": [
+    "validate",
+    "render",
+    "encode",
+    "check"
+  ],
+  "checks": [
+    "shots",
+    "layout",
+    "visual"
+  ]
+}

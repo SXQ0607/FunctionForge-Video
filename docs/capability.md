@@ -121,6 +121,8 @@ node tools/ff.mjs preview --manifest codefilm/v5/film.manifest.json
 | 粒子物理 + 碰撞 | 重力/风/阻力 + AABB 反弹，确定性可回放 | `engine/modules/physics.js`、`factory.js` `debris` |
 | 体积雾（雾片） | 多层噪声雾平面，各自相位漂移 + 呼吸 | `engine/modules/mist.js`、`engine/layers.js` mist |
 | 路径追踪（离线 GI） | BVH + 余弦半球路径采样 + 阴影射线 → 线性 HDR → ACES 色调 → PNG 底板 | `engine/modules/pathtrace.js`、`tools/pathtrace.mjs` |
+| 镜头母版库 | 8 个锁死构图母版（空镜/数据卡/双柱/网格/3D慢推/浅底标题/流体/点云）+ `shot_templates.mjs` |
+| 一键看图包 | 网格版 + 字幕/主体放大裁片 + 逐盒 JSON + A/B 对比 | `tools/visual_review.mjs` |
 | 3D 高斯泼溅 | 协方差矩阵 → 雅可比投影 → 2x2 特征分解 → 深度排序软件光栅（无 GPU） | `engine/modules/splat.js`、`engine/layers.js` `splat` |
 | 2D 流体 | 稳定流体：半拉格朗日平流 + Jacobi 压力投影 + 染料密度 | `engine/modules/fluid.js`、`factory.js` `fluid` |
 | 氛围光池 | 柔和径向底色，给暗画面真实影调层次 | `factory.js` `wash` |

@@ -255,23 +255,25 @@ export function createHud(size, timeline, palette, options = {}) {
     ctx.font = fontOf('caption');
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
-    if (LIGHT) {
-      // Light palette: a soft paper plate keeps the dark ink legible even when
-      // the scene behind the top bar happens to be dark (night sky, shadow).
-      const paperHex = hexPick('paper', 'void');
-      const plate = ctx.createLinearGradient(0, SAFE_TOP - 8, 0, SAFE_TOP + 92);
-      plate.addColorStop(0, paperHex + 'EE');
-      plate.addColorStop(0.82, paperHex + 'CC');
-      plate.addColorStop(1, paperHex + '00');
-      ctx.fillStyle = plate;
-      ctx.fillRect(0, SAFE_TOP - 8, W, 100);
-    }
+    // Top-bar backing plate. Light palettes need a paper plate (dark ink on a
+    // bright plate); dark palettes get a soft dark plate for the same reason in
+    // reverse: without it, any light wash/mist behind the bar drops the small
+    // labels below 4.5:1 (measured 3.0–3.9:1 on wash-only masters).
+    const plateHex = LIGHT ? hexPick('paper', 'void') : hexPick('void', 'dark');
+    const plateA = LIGHT ? 'EE' : 'D8';
+    const plateB = LIGHT ? 'CC' : 'C0';
+    const plate = ctx.createLinearGradient(0, SAFE_TOP - 8, 0, SAFE_TOP + 92);
+    plate.addColorStop(0, plateHex + plateA);
+    plate.addColorStop(0.82, plateHex + plateB);
+    plate.addColorStop(1, plateHex + '00');
+    ctx.fillStyle = plate;
+    ctx.fillRect(0, SAFE_TOP - 8, W, 100);
     const dateInk = LIGHT
-      ? rgba(hexPick('ink')) + (0.95 * alpha) + ')'
+      ? rgba(hexPick('ink')) + (1 * alpha) + ')'
       : ui.amber + (1 * alpha) + ')';
     const dimInk = LIGHT
-      ? rgba(hexPick('ink')) + (0.88 * alpha) + ')'
-      : ui.dim + (0.95 * alpha) + ')';
+      ? rgba(hexPick('ink')) + (1 * alpha) + ')'
+      : ui.ink + (0.92 * alpha) + ')';
     ctx.fillStyle = dateInk;
     ctx.fillText(DATE_TEXT, SAFE_LEFT + 28, SAFE_TOP + 28);
     ctx.fillStyle = dimInk;
@@ -599,32 +601,39 @@ export function createHud(size, timeline, palette, options = {}) {
 
     ctx.save();
     ctx.globalAlpha = alpha;
+    // Title-card backing plate. Dark palettes use a dark radial plate with
+    // amber ink; light palettes (dawn/paper) use a paper plate with dark ink —
+    // their ui.amber is a dark terracotta that would vanish on a dark plate
+    // (measured 1.8–2.1:1 on the paper-big-title master).
+    const cardPlateHex = LIGHT ? rgba(hexPick('paper', 'void')) : ui.dark;
     const plate = ctx.createRadialGradient(W / 2, y + art.height / 2, 40, W / 2, y + art.height / 2, art.width * 0.78);
-    plate.addColorStop(0, ui.dark + '0.78)');
-    plate.addColorStop(0.62, ui.dark + '0.44)');
-    plate.addColorStop(1, ui.dark + '0)');
+    plate.addColorStop(0, cardPlateHex + (LIGHT ? '0.78)' : '0.78)'));
+    plate.addColorStop(0.62, cardPlateHex + (LIGHT ? '0.60)' : '0.44)'));
+    plate.addColorStop(1, cardPlateHex + '0)');
     ctx.fillStyle = plate;
     ctx.fillRect(0, y - 70, W, art.height + 150);
+    const cardAccent = LIGHT ? rgba(hexPick('ink')) + '0.95)' : ui.amber + '0.85)';
+    const cardDim = LIGHT ? rgba(hexPick('ink')) + '0.80)' : ui.dim + '0.9)';
     ctx.textAlign = 'center';
     ctx.font = fontOf('label');
-    ctx.fillStyle = ui.amber + '0.85)';
+    ctx.fillStyle = cardAccent;
     ctx.fillText('A CODE-DRIVEN SHORT FILM', W / 2, y - 26);
-    ctx.strokeStyle = ui.amber + '0.5)';
+    ctx.strokeStyle = cardAccent;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(W / 2 - 120, y - 12);
     ctx.lineTo(W / 2 + 120, y - 12);
     ctx.stroke();
     ctx.shadowColor = ui.amber + '0.22)';
-    ctx.shadowBlur = 20;
+    ctx.shadowBlur = LIGHT ? 0 : 20;
     ctx.drawImage(mask, x, y);
     ctx.shadowBlur = 0;
     ctx.textAlign = 'center';
     ctx.font = fontOf('caption');
-    ctx.fillStyle = ui.dim + '0.9)';
+    ctx.fillStyle = cardDim;
     ctx.fillText('FUNCTIONFORGE  ·  CODE-DRIVEN FILM', W / 2, y + art.height - 6);
     ctx.font = fontOf('caption');
-    ctx.fillStyle = ui.amber + '0.85)';
+    ctx.fillStyle = cardAccent;
     ctx.fillText('github.com/SXQ0607/functionforge-video', W / 2, y + art.height + 52);
     ctx.restore();
   }

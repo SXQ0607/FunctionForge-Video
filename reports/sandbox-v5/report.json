@@ -36,7 +36,7 @@
       "name": "visual",
       "status": "pass",
       "detail": "VISUAL OK · 6/6 帧通过",
-      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0014,\"meanLuma\":26.58,\"lumaP10\":16,\"lumaP50\":27,\"lumaP90\":46,\"pixels\":129600}\n  [PASS] t=4.2s  pixels={\"deadBlack\":0.0007,\"blownWhite\":0.0002,\"highSat\":0.0005,\"meanLuma\":29.18,\"lumaP10\":8,\"lumaP50\":16,\"lumaP90\":96,\"pixels\":129600}\n  [PASS] t=7.4s  pixels={\"deadBlack\":0.003,\"blownWhite\":0,\"highSat\":0.0039,\"meanLuma\":30.03,\"lumaP10\":7,\"lumaP50\":16,\"lumaP90\":100,\"pixels\":129600}\n  [PASS] t=10.6s  pixels={\"deadBlack\":0.0022,\"blownWhite\":0,\"highSat\":0.0045,\"meanLuma\":30.62,\"lumaP10\":7,\"lumaP50\":16,\"lumaP90\":99,\"pixels\":129600}\n  [PASS] t=13.8s  pixels={\"deadBlack\":0.0005,\"blownWhite\":0,\"highSat\":0.0017,\"meanLuma\":27.93,\"lumaP10\":8,\"lumaP50\":16,\"lumaP90\":95,\"pixels\":129600}\n  [PASS] t=17s  pixels={\"deadBlack\":0.0004,\"blownWhite\":0,\"highSat\":0.001,\"meanLuma\":28.77,\"lumaP10\":8,\"lumaP50\":16,\"lumaP90\":73,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0014,\"meanLuma\":25.82,\"lumaP10\":15,\"lumaP50\":26,\"lumaP90\":46,\"pixels\":129600}\n  [PASS] t=4.2s  pixels={\"deadBlack\":0.0007,\"blownWhite\":0.0002,\"highSat\":0.0005,\"meanLuma\":28.94,\"lumaP10\":8,\"lumaP50\":16,\"lumaP90\":96,\"pixels\":129600}\n  [PASS] t=7.4s  pixels={\"deadBlack\":0.003,\"blownWhite\":0,\"highSat\":0.0039,\"meanLuma\":29.83,\"lumaP10\":7,\"lumaP50\":15,\"lumaP90\":100,\"pixels\":129600}\n  [PASS] t=10.6s  pixels={\"deadBlack\":0.0022,\"blownWhite\":0,\"highSat\":0.0045,\"meanLuma\":30.4,\"lumaP10\":7,\"lumaP50\":16,\"lumaP90\":99,\"pixels\":129600}\n  [PASS] t=13.8s  pixels={\"deadBlack\":0.0005,\"blownWhite\":0,\"highSat\":0.0017,\"meanLuma\":27.68,\"lumaP10\":8,\"lumaP50\":16,\"lumaP90\":95,\"pixels\":129600}\n  [PASS] t=17s  pixels={\"deadBlack\":0.0004,\"blownWhite\":0,\"highSat\":0.001,\"meanLuma\":28.6,\"lumaP10\":8,\"lumaP50\":16,\"lumaP90\":74,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
     },
     {
       "name": "media",
@@ -45,5 +45,5 @@
       "output": "{\"file\":\"codefilm\\\\v5\\\\函数锻造_沙盘_18秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":18,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":true,\"meanVolume\":-43.6,\"maxVolume\":-30.4,\"blackSegments\":0,\"midFrameMeanLuma\":31.48}"
     }
   ],
-  "generatedAt": "2026-12-29T08:17:19.097Z"
+  "generatedAt": "2026-12-29T08:43:16.315Z"
 }
