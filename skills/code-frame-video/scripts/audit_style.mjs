@@ -49,27 +49,28 @@ function note(file, line, message) {
  * @param {string} fallback Palette to use when the file declares none.
  * @returns {{palette: string, format: string}} Declared style.
  */
-function resolveStyle(text, fallback) {
+function resolveStyle(text, fallback, fallbackFormat, explicitPalette) {
   const paletteMatch = /style-palette:\s*([a-z0-9_-]+)/i.exec(text);
   const formatMatch = /style-format:\s*([a-z0-9_-]+)/i.exec(text);
-  let format = formatMatch ? formatMatch[1] : '';
-  if (!format) {
-    format = /1920/.test(text) && /1080/.test(text) ? 'v' : 'h';
-  }
-  return { palette: paletteMatch ? paletteMatch[1] : fallback, format };
+  // An explicit --palette from the caller (film manifest) wins over a shared
+  // module's legacy marker; otherwise a 1080x1920 mention is not misread as 'v'.
+  const palette = explicitPalette ? fallback : (paletteMatch ? paletteMatch[1] : fallback);
+  const format = formatMatch ? formatMatch[1] : (fallbackFormat || 'h');
+  return { palette, format };
 }
 
 /**
  * Audit one source file.
  * @param {string} file Absolute path of the file.
  * @param {string} fallbackPalette Palette used when the file declares none.
+ * @param {string} fallbackFormat Format used when the file declares none.
+ * @param {boolean} explicitPalette Whether --palette was passed explicitly.
  * @returns {{sizes: number[], colors: string[], palette: string}} What the file uses.
  */
-function audit(file, fallbackPalette) {
+function audit(file, fallbackPalette, fallbackFormat, explicitPalette) {
   const text = fs.readFileSync(file, 'utf8');
-  const name = path.basename(file);
   const lineAt = (index) => text.slice(0, index).split('\n').length;
-  const { palette, format } = resolveStyle(text, fallbackPalette);
+  const { palette, format } = resolveStyle(text, fallbackPalette, fallbackFormat, explicitPalette);
   if (!PALETTES[palette]) {
     fail(file, 1, 'unknown palette "' + palette + '" (known: ' + Object.keys(PALETTES).join(', ') + ')');
   }
@@ -139,7 +140,7 @@ function audit(file, fallbackPalette) {
     }
   }
 
-  if (sizes.size > scale.serif.length + scale.mono.length) {
+  if (sizes.size > allowedSizes.size) {
     fail(file, 1, '字号用了 ' + sizes.size + ' 种，风格散了');
   }
   if (colors.size > colorLimit) {
@@ -157,10 +158,17 @@ function main() {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const args = process.argv.slice(2);
   let fallbackPalette = 'paper';
+  let fallbackFormat = '';
+  let explicitPalette = false;
   const files = [];
   for (const arg of args) {
     if (arg.startsWith('--palette=')) {
       fallbackPalette = arg.slice('--palette='.length);
+      explicitPalette = true;
+      continue;
+    }
+    if (arg.startsWith('--format=')) {
+      fallbackFormat = arg.slice('--format='.length);
       continue;
     }
     files.push(arg);
@@ -176,7 +184,7 @@ function main() {
       console.error('missing file: ' + file);
       continue;
     }
-    const result = audit(absolute, fallbackPalette);
+    const result = audit(absolute, fallbackPalette, fallbackFormat, explicitPalette);
     console.log('--- ' + path.basename(absolute) + ' [' + result.palette + '] ---');
     console.log('  字号: ' + result.sizes.join(', ') + '   色值: ' + result.colors.length + ' 种');
   }
@@ -188,4 +196,6 @@ function main() {
   if (errors.length > 0) process.exitCode = 1;
 }
 
-main();
+if (process.argv[1] && process.argv[1].endsWith('audit_style.mjs')) {
+  main();
+}

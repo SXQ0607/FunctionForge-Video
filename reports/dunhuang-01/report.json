@@ -11,14 +11,14 @@
     {
       "name": "manifest",
       "status": "pass",
-      "detail": "ok",
+      "detail": "manifest 契约与素材文件检查通过",
       "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
     },
     {
       "name": "style",
       "status": "pass",
       "detail": "风格合规：通过（0 条提示）",
-      "output": "--- player.js [dunhuang] ---\n  字号:    色值: 0 种\n--- layers.js [dunhuang] ---\n  字号:    色值: 0 种\n--- scene.js [dunhuang] ---\n  字号:    色值: 1 种\n--- hud.js [night] ---\n  字号: 16, 18, 20, 22, 24, 32, 40   色值: 7 种\n风格合规：通过（0 条提示）"
+      "output": "--- player.js [dunhuang] ---\n  字号:    色值: 2 种\n--- layers.js [dunhuang] ---\n  字号:    色值: 0 种\n--- scene.js [dunhuang] ---\n  字号:    色值: 1 种\n--- hud.js [dunhuang] ---\n  字号:    色值: 1 种\n风格合规：通过（0 条提示）"
     },
     {
       "name": "shots",
@@ -33,11 +33,17 @@
       "output": ""
     },
     {
+      "name": "visual",
+      "status": "pass",
+      "detail": "VISUAL OK · 6/6 帧通过",
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0.0001,\"highSat\":0.0004,\"meanLuma\":36.98,\"lumaP10\":14,\"lumaP50\":28,\"lumaP90\":75,\"pixels\":129600}\n  [PASS] t=3s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0007,\"meanLuma\":43.8,\"lumaP10\":12,\"lumaP50\":25,\"lumaP90\":91,\"pixels\":129600}\n  [PASS] t=5s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.002,\"meanLuma\":49.31,\"lumaP10\":12,\"lumaP50\":30,\"lumaP90\":97,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0017,\"meanLuma\":47.98,\"lumaP10\":12,\"lumaP50\":30,\"lumaP90\":97,\"pixels\":129600}\n  [PASS] t=9s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0022,\"meanLuma\":47.31,\"lumaP10\":12,\"lumaP50\":28,\"lumaP90\":95,\"pixels\":129600}\n  [PASS] t=11s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0025,\"meanLuma\":45.56,\"lumaP10\":12,\"lumaP50\":26,\"lumaP90\":92,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+    },
+    {
       "name": "media",
       "status": "skip",
-      "detail": "还没有成片（codefilm\\dunhuang\\函数锻造_敦煌色_12秒.mp4），先跑 ff build",
+      "detail": "还没成片（预出片检查跳过 media）：codefilm\\dunhuang\\函数锻造_敦煌色_12秒.mp4",
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-28T17:01:00.833Z"
+  "generatedAt": "2026-12-28T21:46:21.673Z"
 }

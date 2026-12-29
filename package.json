@@ -1,0 +1,15 @@
+{
+  "name": "functionforge-video",
+  "version": "0.8.1",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic manifest-driven code film engine (Three.js + Canvas2D + ffmpeg)",
+  "scripts": {
+    "test": "node tools/test_pipeline.mjs",
+    "check:v5": "node tools/ff.mjs check --manifest codefilm/v5/film.manifest.json --allow-missing-media",
+    "check:dawn": "node tools/ff.mjs check --manifest codefilm/dawn/film.manifest.json --allow-missing-media"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.55.0"
+  }
+}

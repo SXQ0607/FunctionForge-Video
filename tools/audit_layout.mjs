@@ -56,15 +56,22 @@ export function auditLayout(manifest) {
           + Math.round(safeBox.w) + 'x' + Math.round(safeBox.h) + ')');
       }
       const ratio = (focus.w * focus.h) / (size.width * size.height);
-      if (ratio > LAYOUT_RULES.maxDominantRatio) {
+      if (!(focus.w > 0 && focus.h > 0)) {
+        problems.push('the subject focus rect must have positive width and height');
+      } else if (ratio > LAYOUT_RULES.maxDominantRatio) {
         problems.push('the subject covers ' + Math.round(ratio * 100) + '% of the frame, over the '
           + Math.round(LAYOUT_RULES.maxDominantRatio * 100) + '% limit');
+      } else if (ratio < 0.01) {
+        problems.push('the subject covers less than 1% of the frame; declare the real subject bbox');
       }
     }
-    if (composition.whitespace !== undefined
-      && composition.whitespace < LAYOUT_RULES.minWhitespaceRatio) {
-      problems.push('whitespace ' + Math.round(composition.whitespace * 100) + '% is under the '
-        + Math.round(LAYOUT_RULES.minWhitespaceRatio * 100) + '% floor');
+    if (composition.whitespace !== undefined) {
+      if (typeof composition.whitespace !== 'number' || composition.whitespace < 0 || composition.whitespace > 1) {
+        problems.push('whitespace must be a number between 0 and 1');
+      } else if (composition.whitespace < LAYOUT_RULES.minWhitespaceRatio) {
+        problems.push('whitespace ' + Math.round(composition.whitespace * 100) + '% is under the '
+          + Math.round(LAYOUT_RULES.minWhitespaceRatio * 100) + '% floor');
+      }
     }
   }
 

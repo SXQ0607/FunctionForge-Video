@@ -30,7 +30,7 @@ const HOOKS = [
 const SKETCHES = ['rain', 'blossom', 'swallow', 'data', 'field', 'sandbox'];
 
 /** Numeric art parameters each template understands. */
-const TEMPLATE_PARAMS = {
+export const TEMPLATE_PARAMS = {
   rain: ['LAYERS', 'DENSITY', 'SPEED', 'ANGLE', 'LENGTH', 'WIDTH', 'COLOR', 'OPACITY',
     'SOFT', 'SPLASH_RATE', 'SPLASH_COLOR', 'BLOBS', 'BLOB_OPACITY', 'WIND', 'GUST', 'SEED'],
   blossom: ['BRANCH_COUNT', 'BRANCH_COLOR', 'BRANCH_WIDTH', 'GROWTH_SPEED', 'MAX_DEPTH',
@@ -43,15 +43,26 @@ const TEMPLATE_PARAMS = {
 };
 
 /**
- * Scene films name the knobs their source really reads. A card that lists a
- * knob the code does not contain fails the check.
+ * Scene parameters and a real predicate checking the JS source (never the card
+ * JSON itself) or the manifest structure. Dead-weather params were removed.
  */
-const SCENE_PARAMS = [
-  'CAMERA_KEYS', 'CUES', 'CHAPTERS', 'uProgress', 'uTime', 'uGain',
-  'fog.density', 'snowMaterial.opacity', 'farMaterial.opacity',
-  'toneMappingExposure', 'shadowMap.enabled', 'preserveDrawingBuffer',
-  'roles', 'relief', 'surfaces', 'lights', 'reveal', 'kind',
-];
+export const SCENE_PARAM_RULES = {
+  CAMERA_KEYS: (m, src) => /cameraKeys|cameraAt/.test(src) && Array.isArray(m.timeline && m.timeline.camera),
+  CUES: (m, src) => src.includes('CUES'),
+  CHAPTERS: (m, src) => src.includes('CHAPTERS'),
+  uProgress: (m, src) => src.includes('uProgress'),
+  uTime: (m, src) => src.includes('uTime'),
+  uGain: (m, src) => src.includes('uGain'),
+  'fog.density': (m, src) => src.includes('fog.density'),
+  'toneMappingExposure': (m, src) => src.includes('toneMappingExposure'),
+  'shadowMap.enabled': (m, src) => src.includes('shadowMap.enabled'),
+  'preserveDrawingBuffer': (m, src) => src.includes('preserveDrawingBuffer'),
+  'scene.roles': (m) => Boolean(m.scene && m.scene.roles),
+  'scene.surfaces': (m) => Boolean(m.scene && m.scene.surfaces),
+  'scene.relief': (m) => Boolean(m.scene && m.scene.relief),
+  'scene.lights': (m) => Boolean(m.scene && m.scene.lights),
+  'route.reveal': (m) => Boolean((m.route && m.route.reveal) || (m.layers || []).some((l) => l.type === 'route' && l.params && l.params.reveal)),
+};
 
 /** Maximum characters per caption line, and per shot. */
 const LINE_MAX = 18;
@@ -143,6 +154,9 @@ function audit(cardsFile, pageFile, fallbackPalette) {
   let sourceText = '';
   const sources = cards.source || [];
   for (const relative of sources) {
+    // Never include the manifest JSON in sourceText: params read from the card
+    // would trivially "exist" in their own JSON (self-referential false pass).
+    if (!String(relative).endsWith('.js')) continue;
     const absolute = path.resolve(path.dirname(cardsFile), relative);
     if (!fs.existsSync(absolute)) {
       fail('cards', 'source file missing: ' + relative);
@@ -174,13 +188,20 @@ function audit(cardsFile, pageFile, fallbackPalette) {
       if (!isScene && !SKETCHES.includes(sketch)) {
         fail(at, 'unknown sketch ' + sketch);
       } else {
-        const allowed = isScene ? SCENE_PARAMS : (TEMPLATE_PARAMS[sketch] || []);
+        const allowed = isScene ? Object.keys(SCENE_PARAM_RULES) : (TEMPLATE_PARAMS[sketch] || []);
         for (const [key, value] of Object.entries(shot.art.params || {})) {
           if (!allowed.includes(key)) {
             fail(at, 'art parameter ' + key + ' does not exist on ' + sketch);
+            continue;
           }
-          if (isScene && sourceText && !sourceText.includes(key)) {
-            fail(at, 'art parameter ' + key + ' is not read by the film source');
+          if (isScene) {
+            if (!sourceText) {
+              fail(at, 'scene cards need JS files in cards.source to verify parameter "' + key + '"');
+            } else if (!SCENE_PARAM_RULES[key](cards, sourceText)) {
+              fail(at, 'art parameter ' + key + ' is not backed by the film source or manifest');
+            }
+          } else if (typeof value === 'string' && value.includes(' ') && !['kind', 'unit', 'caption'].includes(key)) {
+            fail(at, 'art parameter ' + key + ' must be a number or colour token, got ' + JSON.stringify(value));
           }
           if (typeof value === 'string' && value.startsWith('#') && !paletteColors.includes(value.toUpperCase())) {
             fail(at, 'colour ' + value + ' is outside the ' + palette + ' palette');
@@ -214,10 +235,20 @@ function audit(cardsFile, pageFile, fallbackPalette) {
     fail('cards', 'shot durations sum to ' + total.toFixed(1) + 's but total is ' + cards.total + 's');
   }
 
-  const captionSource = cards.captionsSource
-    ? path.resolve(path.dirname(cardsFile), cards.captionsSource)
-    : (pageFile ? path.resolve(pageFile) : null);
-  if (captionSource && fs.existsSync(captionSource)) {
+  const candidates = [];
+  if (cards.captionsSource) {
+    candidates.push(path.resolve(path.dirname(cardsFile), cards.captionsSource));
+    candidates.push(path.resolve(process.cwd(), cards.captionsSource));
+    candidates.push(path.resolve(path.dirname(cardsFile), '..', '..', cards.captionsSource));
+  } else if (cards.timeline && Array.isArray(cards.timeline.cues)) {
+    // Manifest cards store their cues in manifest.timeline.cues; cross-check
+    // card captions against those cues directly rather than an HTML template.
+    candidates.push(path.resolve(cardsFile));
+  } else if (pageFile && pageFile.endsWith('.json')) {
+    candidates.push(path.resolve(pageFile));
+  }
+  const captionSource = candidates.find((candidate) => fs.existsSync(candidate));
+  if (captionSource) {
     const page = readPageCaptions(captionSource);
     if (page.length !== captionLines.length) {
       fail('drift', 'the film has ' + page.length + ' caption lines, the cards have ' + captionLines.length);
@@ -228,8 +259,10 @@ function audit(cardsFile, pageFile, fallbackPalette) {
         }
       }
     }
+  } else if (captionLines.length || cards.captionsSource) {
+    fail('drift', 'caption source could not be found: ' + (cards.captionsSource || pageFile || 'none'));
   } else {
-    notes.push('no film source given, caption cross-check skipped');
+    notes.push('film has no captions and no captionsSource, caption cross-check not applicable');
   }
 }
 
@@ -262,4 +295,6 @@ function main() {
   if (failures.length > 0) process.exitCode = 1;
 }
 
-main();
+if (process.argv[1] && process.argv[1].endsWith('audit_shots.mjs')) {
+  main();
+}

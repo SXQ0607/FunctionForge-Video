@@ -1,327 +1,329 @@
 {
-  "schema": "functionforge/film@2",
-  "id": "dawn-table",
-  "title": "函数锻造 · 晨光沙盘",
-  "engine": "engine/player.html",
-  "palette": "dawn",
-  "format": "v",
-  "fps": 30,
-  "duration": 10,
-  "exposure": 1.02,
-  "fog": [
-    0.03,
-    0.012,
-    0.1,
-    2.4
+ "schema": "functionforge/film@2",
+ "id": "dawn-table",
+ "title": "函数锻造 · 晨光沙盘",
+ "engine": "engine/player.html",
+ "palette": "dawn",
+ "format": "v",
+ "fps": 30,
+ "duration": 10,
+ "exposure": 1.02,
+ "fog": [
+  0.03,
+  0.012,
+  0.1,
+  2.4
+ ],
+ "route": {
+  "reveal": [
+   1.6,
+   6.4
+  ]
+ },
+ "timeline": {
+  "totalKm": 6.4,
+  "title": "晨光",
+  "brand": "FUNCTIONFORGE-VIDEO",
+  "camera": [
+   {
+    "t": 0,
+    "pos": [
+     -2.4,
+     7.2,
+     13.2
+    ],
+    "look": [
+     -0.6,
+     0.2,
+     0.4
+    ],
+    "fov": 40
+   },
+   {
+    "t": 5,
+    "pos": [
+     2.6,
+     4.2,
+     9.6
+    ],
+    "look": [
+     1.2,
+     0.3,
+     1.4
+    ],
+    "fov": 42
+   },
+   {
+    "t": 10,
+    "pos": [
+     -1,
+     6,
+     11.4
+    ],
+    "look": [
+     -0.2,
+     0.4,
+     0.6
+    ],
+    "fov": 40
+   }
   ],
-  "route": {
+  "chapters": [
+   {
+    "at": 0,
+    "label": "DAWN"
+   },
+   {
+    "at": 0.4,
+    "label": "ROUTE"
+   },
+   {
+    "at": 0.72,
+    "label": "TITLE"
+   }
+  ],
+  "cues": [
+   {
+    "at": 1.8,
+    "until": 4.2,
+    "text": "同一套引擎，换一份 manifest"
+   },
+   {
+    "at": 6.6,
+    "until": 9.2,
+    "text": "片子是数据，不是代码"
+   }
+  ],
+  "date": "2026·03·26",
+  "subject": "DAWN TABLE",
+  "build": "BUILD 043"
+ },
+ "layers": [
+  {
+   "type": "scene3d",
+   "params": {}
+  },
+  {
+   "type": "route",
+   "params": {
     "reveal": [
-      1.6,
-      6.4
+     1.6,
+     6.4
     ]
+   }
   },
-  "timeline": {
-    "totalKm": 6.4,
-    "title": "晨光",
-    "brand": "FUNCTIONFORGE-VIDEO",
-    "camera": [
-      {
-        "t": 0,
-        "pos": [
-          -2.4,
-          7.2,
-          13.2
-        ],
-        "look": [
-          -0.6,
-          0.2,
-          0.4
-        ],
-        "fov": 40
-      },
-      {
-        "t": 5,
-        "pos": [
-          2.6,
-          4.2,
-          9.6
-        ],
-        "look": [
-          1.2,
-          0.3,
-          1.4
-        ],
-        "fov": 42
-      },
-      {
-        "t": 10,
-        "pos": [
-          -1,
-          6,
-          11.4
-        ],
-        "look": [
-          -0.2,
-          0.4,
-          0.6
-        ],
-        "fov": 40
-      }
-    ],
-    "chapters": [
-      {
-        "at": 0,
-        "label": "DAWN"
-      },
-      {
-        "at": 0.4,
-        "label": "ROUTE"
-      },
-      {
-        "at": 0.72,
-        "label": "TITLE"
-      }
-    ],
-    "cues": [
-      {
-        "at": 1.8,
-        "until": 4.2,
-        "text": "同一套引擎，换一份 manifest"
-      },
-      {
-        "at": 6.6,
-        "until": 9.2,
-        "text": "片子是数据，不是代码"
-      }
-    ],
-    "date": "2026·03·26",
-    "subject": "DAWN TABLE",
-    "build": "BUILD 043"
+  {
+   "type": "grade",
+   "params": {}
   },
-  "layers": [
-    {
-      "type": "scene3d",
-      "params": {}
-    },
-    {
-      "type": "route",
-      "params": {
-        "reveal": [
-          1.6,
-          6.4
-        ]
-      }
-    },
-    {
-      "type": "grade",
-      "params": {}
-    },
-    {
-      "type": "hud",
-      "params": {}
-    }
-  ],
-  "assets": {
-    "geometry": "codefilm/v5/assets/sandbox.json",
-    "route": "codefilm/v5/assets/route.json"
-  },
-  "shots": [
-    {
-      "id": "d1",
-      "name": "晨光显形",
-      "dur": 5,
-      "intent": "同一引擎换色板换机位",
-      "art": {
-        "sketch": "sandbox",
-        "params": {
-          "CAMERA_KEYS": "dawn"
-        }
-      },
-      "captions": [
-        "同一套引擎，换一份 manifest"
-      ],
-      "sfx": [],
-      "hooks": [
-        "首帧封面",
-        "动作切入"
-      ]
-    },
-    {
-      "id": "d2",
-      "name": "落款",
-      "dur": 5,
-      "intent": "片子是数据不是代码",
-      "art": {
-        "sketch": "sandbox",
-        "params": {
-          "CAMERA_KEYS": "dawn"
-        }
-      },
-      "captions": [
-        "片子是数据，不是代码"
-      ],
-      "sfx": [],
-      "hooks": [
-        "进度承诺",
-        "说设一半"
-      ]
-    }
-  ],
-  "source": [
-    "../../engine/player.js",
-    "../../engine/layers.js",
-    "../../engine/modules/scene.js",
-    "film.manifest.json"
-  ],
-  "captionsSource": "film.manifest.json",
-  "sources": [
-    "engine/player.js",
-    "engine/layers.js",
-    "engine/modules/scene.js"
-  ],
-  "output": {
-    "video": "codefilm/dawn/函数锻造_晨光_10秒.mp4",
-    "cover": "covers/函数锻造_晨光_封面.png",
-    "frames": "shots/dawn-table_frames",
-    "reportDir": "reports/dawn-table"
-  },
-  "checks": [
-    "style",
-    "shots",
-    "layout"
-  ],
-  "audio": {
-    "voice": "codefilm/dawn/make_narration.py",
-    "bed": "codefilm/dawn/make_audio.py"
-  },
-  "stages": [
-    "validate",
-    "timeline",
-    "voice",
-    "render",
-    "encode",
-    "mix",
-    "check"
-  ],
-  "cover": {
-    "template": "/engine/cover.html",
-    "at": 2.4,
-    "title": "函数锻造 · 晨光",
-    "sub": "画面是代码算出来的",
-    "width": 1080,
-    "height": 1440
-  },
-  "scene": {
-    "roles": {
-      "bed": "bed",
-      "rim_0": "frame",
-      "rim_1": "frame",
-      "rim_2": "frame",
-      "rim_3": "frame",
-      "terrace_low": "terraceLow",
-      "terrace_mid": "terraceMid",
-      "terrace_ridge": "terraceRidge",
-      "terrace_peak": "terracePeak",
-      "terrace_east": "terraceEast",
-      "terrace_east_peak": "terraceEastPeak",
-      "river": "river",
-      "road": "road",
-      "bridge_deck": "bridge",
-      "bridge_pier_0": "bridge",
-      "bridge_pier_1": "bridge",
-      "village": "village",
-      "village_roofs": "roofs",
-      "forest": "forest",
-      "outposts": "outpost",
-      "chips": "chips",
-      "tufts": "tufts",
-      "stakes": "stakes"
-    },
-    "surfaces": {
-      "bed": "sand",
-      "rim_0": "wood",
-      "rim_1": "wood",
-      "rim_2": "wood",
-      "rim_3": "wood",
-      "terrace_low": "rock",
-      "terrace_mid": "rock",
-      "terrace_ridge": "rock",
-      "terrace_peak": "rock",
-      "terrace_east": "rock",
-      "terrace_east_peak": "rock",
-      "river": "water",
-      "road": "asphalt",
-      "bridge_deck": "metal",
-      "bridge_pier_0": "metal",
-      "bridge_pier_1": "metal",
-      "village": "plaster",
-      "village_roofs": "roof",
-      "forest": "foliage",
-      "outposts": "metal",
-      "chips": "rock",
-      "tufts": "foliage",
-      "stakes": "metal"
-    },
-    "relief": {
-      "bed": 0,
-      "terrace_low": 9,
-      "terrace_mid": 6,
-      "terrace_ridge": 4,
-      "terrace_peak": 2.5,
-      "terrace_east": 6,
-      "terrace_east_peak": 3
-    },
-    "lights": {
-      "hemi": {
-        "sky": "hemiSky",
-        "ground": "hemiGround",
-        "intensity": 0.7
-      },
-      "key": {
-        "color": "keyLight",
-        "intensity": 1.9,
-        "position": [
-          -5,
-          7.6,
-          4.4
-        ],
-        "shadow": true
-      },
-      "fill": {
-        "color": "fillLight",
-        "intensity": 0.45,
-        "position": [
-          4.4,
-          2.2,
-          2.4
-        ]
-      },
-      "rim": {
-        "color": "rimLight",
-        "intensity": 0.7,
-        "position": [
-          0.6,
-          2.6,
-          -5.4
-        ]
-      },
-      "sweep": {
-        "color": "sweepLight",
-        "intensity": 2.6,
-        "angle": 0.32,
-        "penumbra": 0.9,
-        "decay": 1.2,
-        "height": 7.6
-      }
-    }
-  },
-  "composition": {
-    "focus": {
-      "x": 108,
-      "y": 460,
-      "w": 864,
-      "h": 700
-    },
-    "whitespace": 0.4
+  {
+   "type": "hud",
+   "params": {}
   }
+ ],
+ "assets": {
+  "geometry": "codefilm/v5/assets/sandbox.json",
+  "route": "codefilm/v5/assets/route.json"
+ },
+ "shots": [
+  {
+   "id": "d1",
+   "name": "晨光显形",
+   "dur": 5,
+   "intent": "同一引擎换色板换机位",
+   "art": {
+    "sketch": "sandbox",
+    "params": {
+     "CAMERA_KEYS": "dawn"
+    }
+   },
+   "captions": [
+    "同一套引擎，换一份 manifest"
+   ],
+   "sfx": [],
+   "hooks": [
+    "首帧封面",
+    "动作切入"
+   ]
+  },
+  {
+   "id": "d2",
+   "name": "落款",
+   "dur": 5,
+   "intent": "片子是数据不是代码",
+   "art": {
+    "sketch": "sandbox",
+    "params": {
+     "CAMERA_KEYS": "dawn"
+    }
+   },
+   "captions": [
+    "片子是数据，不是代码"
+   ],
+   "sfx": [],
+   "hooks": [
+    "进度承诺",
+    "说设一半"
+   ]
+  }
+ ],
+ "source": [
+  "../../engine/player.js",
+  "../../engine/layers.js",
+  "../../engine/modules/scene.js",
+  "film.manifest.json"
+ ],
+ "captionsSource": "film.manifest.json",
+ "sources": [
+  "engine/player.js",
+  "engine/layers.js",
+  "engine/modules/scene.js"
+ ],
+ "output": {
+  "video": "codefilm/dawn/函数锻造_晨光_10秒.mp4",
+  "cover": "covers/函数锻造_晨光_封面.png",
+  "frames": "shots/dawn-table_frames",
+  "reportDir": "reports/dawn-table"
+ },
+ "checks": [
+  "style",
+  "shots",
+  "layout",
+  "visual"
+ ],
+ "audio": {
+  "voice": "codefilm/dawn/make_narration.py",
+  "bed": "codefilm/dawn/make_audio.py"
+ },
+ "stages": [
+  "validate",
+  "timeline",
+  "voice",
+  "render",
+  "encode",
+  "mix",
+  "gi",
+  "check"
+ ],
+ "cover": {
+  "template": "/engine/cover.html",
+  "at": 2.4,
+  "title": "函数锻造 · 晨光",
+  "sub": "画面是代码算出来的",
+  "width": 1080,
+  "height": 1440
+ },
+ "scene": {
+  "roles": {
+   "bed": "bed",
+   "rim_0": "frame",
+   "rim_1": "frame",
+   "rim_2": "frame",
+   "rim_3": "frame",
+   "terrace_low": "terraceLow",
+   "terrace_mid": "terraceMid",
+   "terrace_ridge": "terraceRidge",
+   "terrace_peak": "terracePeak",
+   "terrace_east": "terraceEast",
+   "terrace_east_peak": "terraceEastPeak",
+   "river": "river",
+   "road": "road",
+   "bridge_deck": "bridge",
+   "bridge_pier_0": "bridge",
+   "bridge_pier_1": "bridge",
+   "village": "village",
+   "village_roofs": "roofs",
+   "forest": "forest",
+   "outposts": "outpost",
+   "chips": "chips",
+   "tufts": "tufts",
+   "stakes": "stakes"
+  },
+  "surfaces": {
+   "bed": "sand",
+   "rim_0": "wood",
+   "rim_1": "wood",
+   "rim_2": "wood",
+   "rim_3": "wood",
+   "terrace_low": "rock",
+   "terrace_mid": "rock",
+   "terrace_ridge": "rock",
+   "terrace_peak": "rock",
+   "terrace_east": "rock",
+   "terrace_east_peak": "rock",
+   "river": "water",
+   "road": "asphalt",
+   "bridge_deck": "metal",
+   "bridge_pier_0": "metal",
+   "bridge_pier_1": "metal",
+   "village": "plaster",
+   "village_roofs": "roof",
+   "forest": "foliage",
+   "outposts": "metal",
+   "chips": "rock",
+   "tufts": "foliage",
+   "stakes": "metal"
+  },
+  "relief": {
+   "bed": 0,
+   "terrace_low": 9,
+   "terrace_mid": 6,
+   "terrace_ridge": 4,
+   "terrace_peak": 2.5,
+   "terrace_east": 6,
+   "terrace_east_peak": 3
+  },
+  "lights": {
+   "hemi": {
+    "sky": "hemiSky",
+    "ground": "hemiGround",
+    "intensity": 0.7
+   },
+   "key": {
+    "color": "keyLight",
+    "intensity": 1.9,
+    "position": [
+     -5,
+     7.6,
+     4.4
+    ],
+    "shadow": true
+   },
+   "fill": {
+    "color": "fillLight",
+    "intensity": 0.45,
+    "position": [
+     4.4,
+     2.2,
+     2.4
+    ]
+   },
+   "rim": {
+    "color": "rimLight",
+    "intensity": 0.7,
+    "position": [
+     0.6,
+     2.6,
+     -5.4
+    ]
+   },
+   "sweep": {
+    "color": "sweepLight",
+    "intensity": 2.6,
+    "angle": 0.32,
+    "penumbra": 0.9,
+    "decay": 1.2,
+    "height": 7.6
+   }
+  }
+ },
+ "composition": {
+  "focus": {
+   "x": 108,
+   "y": 460,
+   "w": 864,
+   "h": 700
+  },
+  "whitespace": 0.4
+ }
 }

@@ -10,7 +10,7 @@
  */
 
 import * as THREE from 'three';
-import { buildSandTable, createLights, toWorld } from './modules/scene.js';
+import { buildSandTable, createLights, createEnvironment, toWorld } from './modules/scene.js';
 import { createRoute } from './modules/route.js';
 import { createHud } from './modules/hud.js';
 import { gradeFrame } from './modules/look.js';
@@ -18,6 +18,8 @@ import { drawTerminal } from './modules/terminal.js';
 import { createGenart } from './modules/genart/index.js';
 import { createPrimitive } from './modules/genart/factory.js';
 import { drawData } from './modules/data.js';
+import { sampleFromGeometry, cameraFrom, projectSplats, rasterizeSplats } from './modules/splat.js';
+import { createMist } from './modules/mist.js';
 import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
 
 /**
@@ -33,6 +35,9 @@ function scene3d(params, context) {
   }
   const palette = manifest.palette || 'night';
   const plan = manifest.scene || params.plan || {};
+  if (!scene.environment && context.renderer) {
+    scene.environment = createEnvironment(context.renderer, palette);
+  }
   const table = buildSandTable(assets.geometry, palette, plan);
   scene.add(table.group);
   const lights = createLights(scene, palette, plan);
@@ -52,8 +57,11 @@ function scene3d(params, context) {
     pass: 'scene',
     lights,
     update(t, state) {
-      const envelope = Math.min(1, Math.max(0, (t - 0.8) / 1.6))
-        * (1 - Math.max(0, (t - 16.2) / 1.6));
+      const dur = manifest.duration || 18;
+      const fadeIn = params.sweepFadeIn || [0.8, 2.4];
+      const fadeOut = params.sweepFadeOut || [dur - 1.8, dur - 0.2];
+      const envelope = Math.min(1, Math.max(0, (t - fadeIn[0]) / (fadeIn[1] - fadeIn[0] || 1)))
+        * (1 - Math.min(1, Math.max(0, (t - fadeOut[0]) / (fadeOut[1] - fadeOut[0] || 1))));
       const sweepX = Math.sin(t * 0.34) * 5.6;
       const sweepZ = 1.6 + Math.cos(t * 0.21) * 2.8;
       lights.sweep.position.set(sweepX, sweepSpec.height === undefined ? 7.2 : sweepSpec.height, sweepZ + 1.6);
@@ -146,7 +154,8 @@ function snow(params, context) {
   return {
     pass: 'scene',
     update(t) {
-      const storm = Math.min(1, Math.max(0, (t - 6.0) / 4.5));
+      const stormWindow = params.stormWindow || [6.0, 10.5];
+      const storm = Math.min(1, Math.max(0, (t - stormWindow[0]) / (stormWindow[1] - stormWindow[0] || 1)));
       material.opacity = 0.3 + 0.5 * storm;
       material.size = 0.045 + 0.02 * storm;
       for (let i = 0; i < count; i += 1) {
@@ -170,23 +179,27 @@ function snow(params, context) {
  * @returns {object} Layer handle.
  */
 function hud(params, context) {
-  const { ctx, width, height, timeline } = context;
-  const overlay = createHud({ width, height }, timeline, context.manifest.palette || 'night');
+  const { ctx, width, height, timeline, manifest } = context;
+  const overlay = createHud({ width, height }, timeline, manifest.palette || 'night', params);
   const markers = context.assets.markers || [];
+  const reveal = params.markerReveal || (manifest.route && manifest.route.reveal) || [3.4, 9.6];
+  const hideAt = params.markerHideAt === undefined ? (manifest.duration - 2.4) : params.markerHideAt;
   return {
     pass: 'frame',
     update(t, state) {
-      const projected = markers.map((marker) => {
+      const mode = params.mode || 'minimal';
+      const projected = mode === 'minimal' && !params.showMarkers ? [] : markers.map((marker) => {
         const world = context.project(marker);
-        const show = state.progress > marker.fraction - 0.02;
-        const fade = show ? state.smooth(t, 3.4 + marker.fraction * 6.2, 3.9 + marker.fraction * 6.2) : 0;
+        const show = state.progress > (marker.fraction || 0) - 0.02;
+        const start = reveal[0] + (reveal[1] - reveal[0]) * (marker.fraction || 0);
+        const fade = show ? state.smooth(t, start, start + 0.5) : 0;
         return {
           code: marker.code,
           label: marker.label,
           x: world.x,
           y: world.y,
           visible: world.visible,
-          alpha: fade * (1 - state.smooth(t, 15.4, 16.6)),
+          alpha: fade * (1 - state.smooth(t, hideAt, hideAt + 1.2)),
         };
       });
       overlay.draw(ctx, {
@@ -198,6 +211,7 @@ function hud(params, context) {
         shot: state.shot,
         shots: timeline.shots || 1,
       });
+      if (params.post !== false) overlay.postOverlay(ctx, Math.round(t * timeline.FPS), t);
     },
   };
 }
@@ -309,16 +323,211 @@ function grade(params, context) {
   return {
     pass: 'frame',
     update(t) {
-      gradeFrame(ctx, source, width, height, gradeParams, { aberration: gradeParams.aberration });
+      gradeFrame(ctx, source, width, height, gradeParams, {
+        aberration: gradeParams.aberration,
+        bloomStrength: params.bloom === undefined ? (gradeParams.bloomStrength || 0) * 0.35 : params.bloom,
+      });
     },
   };
+}
+
+/**
+ * Volumetric light: a visible beam of light through haze.
+ *
+ * The engine already has a SpotLight (the sweep) but a light in three.js only
+ * lights surfaces — there is no visible shaft. This layer adds the shaft itself:
+ * a cone mesh with additive, view-faded material, parented to a light-ish rig
+ * and driven by the same clock, so the beam can breathe, sweep and fade. It is
+ * a real volumetric approximation (not a real participating-media integrator),
+ * cheap enough to run in the browser and reproducible frame to frame.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function volumetric(params, context) {
+  const { scene, manifest, THREE: T } = context;
+  const palette = manifest.palette || 'night';
+  const color = params.color
+    ? colorToken(palette, 'ui', params.color)
+    : colorToken(palette, 'scene', 'sweepLight');
+  const height = params.height === undefined ? 9 : params.height;
+  const radius = params.radius === undefined ? 2.4 : params.radius;
+  const topRadius = params.topRadius === undefined ? 0.12 : params.topRadius;
+  const baseAngle = params.angle === undefined ? 0.32 : params.angle;
+  const baseAlpha = params.opacity === undefined ? 0.20 : params.opacity;
+  const originY = params.y === undefined ? height : params.y;
+  const originX = params.x === undefined ? 0 : params.x;
+  const originZ = params.z === undefined ? 0 : params.z;
+
+  // A cone with its apex at the light and its base on the floor. The apex is
+  // closed by a tiny top radius so the mesh is a clean truncated cone.
+  const geometry = new T.CylinderGeometry(topRadius, radius, height, 48, 1, true);
+  geometry.translate(0, -height / 2, 0);
+
+  // Soft edges: fade the shaft with a view-normal (fresnel-like) term so the
+  // silhouette dissolves instead of reading as a hard triangle. uv.x wraps
+  // around the cone (seam at ±180°), so it must not be used for a radial mask.
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    side: T.DoubleSide,
+    uniforms: {
+      uColor: { value: new T.Color(color) },
+      uAlpha: { value: baseAlpha },
+      uPower: { value: 1.35 },
+      uEdge: { value: 2.2 },
+    },
+    vertexShader: [
+      'varying vec2 vUv;',
+      'varying vec3 vNormalV;',
+      'varying vec3 vViewPos;',
+      'void main() {',
+      '  vUv = uv;',
+      '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+      '  vViewPos = mv.xyz;',
+      '  vNormalV = normalize(normalMatrix * normal);',
+      '  gl_Position = projectionMatrix * mv;',
+      '}',
+    ].join('\n'),
+    fragmentShader: [
+      'uniform vec3 uColor;',
+      'uniform float uAlpha;',
+      'uniform float uPower;',
+      'uniform float uEdge;',
+      'varying vec2 vUv;',
+      'varying vec3 vNormalV;',
+      'varying vec3 vViewPos;',
+      'void main() {',
+      '  float t = clamp(vUv.y, 0.0, 1.0);',
+      '  float fall = pow(t, uPower);',
+      '  vec3 viewDir = normalize(-vViewPos);',
+      '  float ndv = abs(dot(normalize(vNormalV), viewDir));',
+      '  float edge = pow(ndv, uEdge);',
+      '  float a = uAlpha * edge * fall;',
+      '  gl_FragColor = vec4(uColor, a);',
+      '}',
+    ].join('\n'),
+  });
+
+  const beam = new T.Mesh(geometry, material);
+  beam.position.set(originX, originY, originZ);
+  beam.renderOrder = 2;
+  scene.add(beam);
+
+  let t0 = null;
+  return {
+    pass: 'scene',
+    update(t, state) {
+      if (t0 === null) t0 = t;
+      const k = state ? state.smooth : (a, b, c) => (c === undefined ? 0 : Math.min(1, Math.max(0, (c - a) / (b - a))));
+      const fadeIn = params.fadeIn === undefined ? 0.6 : params.fadeIn;
+      const fadeOut = params.fadeOut === undefined ? 1.2 : params.fadeOut;
+      const dur = manifest.duration || 18;
+      const appear = Math.min(1, Math.max(0, (t - t0) / Math.max(0.001, fadeIn)));
+      const vanish = 1 - Math.min(1, Math.max(0, (t - (dur - fadeOut)) / Math.max(0.001, fadeOut)));
+      const breathe = 0.9 + 0.1 * Math.sin(t * 0.7);
+      material.uniforms.uAlpha.value = baseAlpha * appear * vanish * breathe;
+      const sway = (params.sway === undefined ? 0.35 : params.sway);
+      beam.rotation.z = Math.sin(t * 0.23) * sway;
+      beam.rotation.x = Math.cos(t * 0.19) * sway * 0.8;
+    },
+    dispose() {
+      scene.remove(beam);
+      geometry.dispose();
+      material.dispose();
+    },
+  };
+}
+
+/**
+ * Splat layer: render the scene model as a 3D Gaussian-splat point cloud.
+ *
+ * Splats are sampled once from the geometry asset (no new asset needed), then
+ * every frame they are projected with the film camera, depth-sorted and
+ * rasterized into a small RGBA buffer that is scaled up onto the overlay.
+ * This is a software implementation of the real splatting pipeline (see
+ * engine/modules/splat.js) — deterministic, zero GPU state.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function splat(params, context) {
+  const { ctx, width, height, assets, manifest, camera } = context;
+  if (!assets.geometry) return { pass: 'frame', update() {} };
+  const palette = manifest.palette || 'night';
+  const colors = (params.colors || ['ink', 'amber', 'dim']).map((role) => {
+    try {
+      const hex = colorToken(palette, 'ui', role);
+      return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+    } catch {
+      return [206, 220, 235];
+    }
+  });
+  const splats = sampleFromGeometry(assets.geometry, {
+    stride: params.stride || 2,
+    scale: params.scale || 0.06,
+    alpha: params.alpha === undefined ? 0.75 : params.alpha,
+    colors,
+  });
+
+  // The splat buffer can be lower resolution than the frame: the diamond/ellipse
+  // splats are soft, so a 540x960 buffer scaled 2x is indistinguishable and 4x
+  // cheaper to rasterize.
+  const scaleDown = params.downsample || 2;
+  const bw = Math.max(64, Math.round(width / scaleDown));
+  const bh = Math.max(64, Math.round(height / scaleDown));
+  const buffer = new Uint8ClampedArray(bw * bh * 4);
+  const canvas = document.createElement('canvas');
+  canvas.width = bw;
+  canvas.height = bh;
+  const cctx = canvas.getContext('2d');
+  const image = cctx.createImageData(bw, bh);
+
+  const fov = (camera && camera.fov) || 40;
+  return {
+    pass: 'frame',
+    update(t, state) {
+      const pos = camera.position;
+      // Look target: derive from the live camera's forward vector so the splat
+      // camera always matches the 3D camera without threading extra state.
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      const look = [pos.x + dir.x * 10, pos.y + dir.y * 10, pos.z + dir.z * 10];
+      const cam = cameraFrom([pos.x, pos.y, pos.z], look, fov, bw, bh);
+      const projected = projectSplats(splats, cam);
+      buffer.fill(0);
+      rasterizeSplats(projected, bw, bh, buffer);
+      image.data.set(buffer);
+      cctx.putImageData(image, 0, 0);
+      ctx.save();
+      ctx.globalAlpha = params.layerOpacity === undefined ? 1 : params.layerOpacity;
+      ctx.globalCompositeOperation = params.blend || 'source-over';
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(canvas, 0, 0, width, height);
+      ctx.restore();
+    },
+    dispose() {},
+  };
+}
+
+/**
+ * Fog cards: layered translucent mist planes in the 3D scene.
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function mistLayer(params, context) {
+  return createMist(params, context);
 }
 
 /**
  * Every layer type a film may use.
  * @type {Record<string, (params: object, context: object) => object>}
  */
-export const LAYERS = { scene3d, route, snow, hud, grade, terminal, genart, field, data };
+export const LAYERS = {
+  scene3d, route, snow, hud, grade, terminal, genart, field, data, volumetric, splat, mist: mistLayer,
+};
 
 /**
  * Instantiate one layer.

@@ -14,16 +14,40 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { validateScenePlan } from '../engine/modules/plan.js';
+import { COLOR_TOKENS } from '../skills/code-frame-video/scripts/tokens.js';
 
 export const SCHEMA = 'functionforge/film@2';
+
+/** Layer types the runtime player supports. Keep in sync with engine/layers.js LAYERS. */
+export const LAYER_TYPES = [
+  'scene3d', 'route', 'snow', 'hud', 'grade', 'terminal', 'genart', 'field', 'data', 'volumetric', 'splat', 'mist',
+];
+
+/**
+ * Walk upward to find the repository root (holds tools/ and engine/).
+ * @param {string} fromDir Directory to start from.
+ * @returns {string} Project root.
+ */
+export function findProjectRoot(fromDir) {
+  let dir = path.resolve(fromDir);
+  for (let i = 0; i < 8; i += 1) {
+    if (fs.existsSync(path.join(dir, 'tools', 'manifest.mjs')) && fs.existsSync(path.join(dir, 'engine'))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return process.cwd();
+}
 
 /**
  * Validate a manifest.
  * @param {object} manifest Parsed manifest.
+ * @param {object} [options] Options: root enables referenced-file existence checks.
  * @returns {{ok: boolean, errors: string[], warnings: string[]}} Result.
  */
-export function validateManifest(manifest) {
+export function validateManifest(manifest, options = {}) {
   const errors = [];
   const warnings = [];
   if (!manifest || typeof manifest !== 'object') {
@@ -36,6 +60,9 @@ export function validateManifest(manifest) {
     if (manifest[field] === undefined || manifest[field] === null || manifest[field] === '') {
       errors.push('missing field ' + field);
     }
+  }
+  if (manifest.palette && !COLOR_TOKENS[manifest.palette]) {
+    errors.push('unknown palette: ' + manifest.palette + ' (known: ' + Object.keys(COLOR_TOKENS).join(', ') + ')');
   }
   if (manifest.format && !['h', 'v'].includes(manifest.format)) {
     errors.push('format must be h or v');
@@ -99,14 +126,13 @@ export function validateManifest(manifest) {
   if (!Array.isArray(manifest.layers) || manifest.layers.length === 0) {
     errors.push('a film needs at least one layer');
   } else {
-    const known = ['scene3d', 'route', 'snow', 'hud', 'grade', 'terminal', 'genart', 'field', 'data'];
     for (const layer of manifest.layers) {
       if (!layer || !layer.type) {
         errors.push('every layer needs a type');
         continue;
       }
-      if (!known.includes(layer.type)) {
-        errors.push('unknown layer type: ' + layer.type + ' (known: ' + known.join(', ') + ')');
+      if (!LAYER_TYPES.includes(layer.type)) {
+        errors.push('unknown layer type: ' + layer.type + ' (known: ' + LAYER_TYPES.join(', ') + ')');
       }
     }
   }
@@ -115,6 +141,19 @@ export function validateManifest(manifest) {
     errors.push('missing assets');
   } else if (usesScene && !manifest.assets.geometry) {
     errors.push('a 3D layer needs assets.geometry');
+  }
+  if (options.root) {
+    const root = path.resolve(options.root);
+    if (manifest.engine && !fs.existsSync(path.resolve(root, manifest.engine))) {
+      errors.push('engine page missing on disk: ' + manifest.engine);
+    }
+    const generatedAssets = new Set(['narration', 'terminal']);
+    for (const [key, value] of Object.entries(manifest.assets || {})) {
+      if (typeof value !== 'string' || !value.trim()) continue;
+      if (fs.existsSync(path.resolve(root, value))) continue;
+      if (generatedAssets.has(key)) warnings.push('generated asset not yet built: ' + key + ' -> ' + value);
+      else errors.push('asset missing on disk: ' + key + ' -> ' + value);
+    }
   }
   if (manifest.stages !== undefined && !Array.isArray(manifest.stages)) {
     errors.push('stages must be a list of stage names');
@@ -292,9 +331,11 @@ export function renderTimelineModule(manifest) {
  * @param {string} file Absolute path.
  * @returns {{manifest: object, result: object}} Manifest and validation result.
  */
-export function loadManifest(file) {
-  const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
-  return { manifest, result: validateManifest(manifest) };
+export function loadManifest(file, options = {}) {
+  const abs = path.resolve(file);
+  const manifest = JSON.parse(fs.readFileSync(abs, 'utf8'));
+  const root = options.root || findProjectRoot(path.dirname(abs));
+  return { manifest, result: validateManifest(manifest, { root, ...options }) };
 }
 
 /**
@@ -322,12 +363,14 @@ export function skeletonManifest(options = {}) {
     id: options.id || 'new-film',
     title: options.title || '新片子',
     engine: options.engine || 'engine/player.html',
-    palette: options.palette || 'paper',
+    palette: options.palette || 'night',
     format: options.format || 'v',
     fps: 30,
     duration: 6,
     timeline: {
-      totalKm: 12.8,
+      totalKm: 0,
+      title: options.title || '新片子',
+      distanceLabel: '',
       camera: [
         { t: 0, pos: [0, 0, 4], look: [0, 0, 0], fov: 40 },
         { t: 6, pos: [1, 0.4, 3], look: [0, 0, 0], fov: 40 },
@@ -337,12 +380,20 @@ export function skeletonManifest(options = {}) {
     },
     shots: [{
       id: 's1', name: '开篇', dur: 6, intent: '一句话说清这支片子',
-      art: { sketch: 'rain', params: {} }, captions: [], sfx: [], hooks: [],
+      art: { sketch: 'rain', params: { DENSITY: 120 } }, captions: [], sfx: [],
+      hooks: ['首帧封面', '动作切入', '进度承诺'],
     }],
-    layers: [{ type: 'grade', params: {} }],
-    assets: { geometry: 'assets/geometry.json' },
+    // grade first (draws the base frame), then art, then hud on top
+    layers: [
+      { type: 'grade', params: {} },
+      { type: 'genart', params: { template: 'rain' } },
+      { type: 'hud', params: { mode: 'minimal' } },
+    ],
+    composition: { focus: { x: 162, y: 384, w: 756, h: 720 }, whitespace: 0.5 },
+    assets: {},
     output: { video: 'out/new-film.mp4', cover: 'out/new-film-cover.png' },
-    checks: ['style', 'shots'],
+    stages: ['validate', 'render', 'encode', 'check'],
+    checks: ['shots', 'layout', 'visual'],
   };
 }
 
@@ -350,7 +401,9 @@ const isMain = process.argv[1] && process.argv[1].endsWith('manifest.mjs');
 if (isMain) {
   const [command, first, second] = process.argv.slice(2);
   if (command === 'validate') {
-    const { result } = loadManifest(path.resolve(first));
+    const rootFlag = process.argv.indexOf('--root');
+    const root = rootFlag > -1 && process.argv[rootFlag + 1] ? path.resolve(process.argv[rootFlag + 1]) : undefined;
+    const { result } = loadManifest(path.resolve(first), root ? { root } : {});
     console.log(JSON.stringify(result, null, 2));
     process.exitCode = result.ok ? 0 : 1;
   } else if (command === 'timeline') {

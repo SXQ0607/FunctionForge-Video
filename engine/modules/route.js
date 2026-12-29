@@ -1,7 +1,6 @@
 /**
  * @file The glowing pipeline route: a tube along the road with a hot head.
  *
- * style-palette: night
  * style-format: v
  */
 

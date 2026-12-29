@@ -11,14 +11,14 @@
     {
       "name": "manifest",
       "status": "pass",
-      "detail": "ok",
+      "detail": "manifest 契约与素材文件检查通过",
       "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
     },
     {
       "name": "style",
       "status": "pass",
       "detail": "风格合规：通过（0 条提示）",
-      "output": "--- player.js [night] ---\n  字号:    色值: 0 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- data.js [night] ---\n  字号: 20, 22, 24, 32   色值: 0 种\n--- factory.js [night] ---\n  字号:    色值: 0 种\n风格合规：通过（0 条提示）"
+      "output": "--- player.js [night] ---\n  字号:    色值: 2 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- data.js [night] ---\n  字号:    色值: 0 种\n--- factory.js [night] ---\n  字号:    色值: 0 种\n风格合规：通过（0 条提示）"
     },
     {
       "name": "shots",
@@ -33,11 +33,17 @@
       "output": ""
     },
     {
+      "name": "visual",
+      "status": "pass",
+      "detail": "VISUAL OK · 6/6 帧通过",
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":36.24,\"lumaP10\":21,\"lumaP50\":38,\"lumaP90\":45,\"pixels\":129600}\n  [PASS] t=3s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":37.28,\"lumaP10\":20,\"lumaP50\":39,\"lumaP90\":45,\"pixels\":129600}\n  [PASS] t=5s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":36.54,\"lumaP10\":21,\"lumaP50\":38,\"lumaP90\":45,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0241,\"meanLuma\":38.48,\"lumaP10\":20,\"lumaP50\":39,\"lumaP90\":45,\"pixels\":129600}\n  [PASS] t=9s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.025,\"meanLuma\":39.04,\"lumaP10\":20,\"lumaP50\":39,\"lumaP90\":45,\"pixels\":129600}\n  [PASS] t=11s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.025,\"meanLuma\":38.13,\"lumaP10\":20,\"lumaP50\":39,\"lumaP90\":45,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+    },
+    {
       "name": "media",
       "status": "skip",
-      "detail": "还没有成片（codefilm\\data\\函数锻造_数据卡_12秒.mp4），先跑 ff build",
+      "detail": "还没成片（预出片检查跳过 media）：codefilm\\data\\函数锻造_数据卡_12秒.mp4",
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-28T17:00:59.707Z"
+  "generatedAt": "2026-12-28T21:46:31.810Z"
 }

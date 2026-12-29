@@ -37,7 +37,7 @@
   "terminal": { "command": ["node", "tools/manifest.mjs", "validate", "..."], "asset": "..." },
   "cover": { "template": "/engine/cover.html", "at": 2.4, "title": "...", "sub": "..." },
   "output": { "video": "...", "cover": "...", "frames": "...", "reportDir": "..." },
-  "checks": ["style", "shots"]
+  "checks": ["style", "shots", "layout", "visual"]
 }
 ```
 
@@ -99,13 +99,16 @@ grade / source / assets / cameraAt(t) / smooth / range / lerp / project(marker)`
 
 ## 二之三、图元工厂（模板库怎么长大）
 
-`engine/modules/genart/factory.js` 里是 13 个**图元族**，每个都是一个小函数加一组默认值：
+`engine/modules/genart/factory.js` 里是 17 个**图元族**，每个都是一个小函数加一组默认值：
 
 | 族 | 类别 | 可调参数 |
 |---|---|---|
 | rain / snow / dust / stars | 背景粒子 | density、size、speed、angle、sway、seed |
 | grid / scanlines / halftone | 结构纹理 | spacing、radius、width、scroll |
 | bokeh | 柔焦 | density、radius、speed |
+| wash | 氛围光池（影调层次） | count、radius、drift、opacity |
+| debris | 有物理的落屑（重力/风/碰撞反弹） | count、size、gravity、wind、drag、restitution、friction、life、floorRatio |
+| fluid | 2D 稳定流体染料（半拉格朗日平流 + 压力投影） | grid、seed、sources、simFps、wind、dissipation、viscosity、diffusion |
 | sweep / orbit / pulse / waveform / marquee | 运动元素 | speed、width、count、radius、text |
 
 用法：
@@ -139,6 +142,69 @@ grade / source / assets / cameraAt(t) / smooth / range / lerp / project(marker)`
 
 `kind` 取 `figure`（大数字）、`bars`（柱）、`line`（折线）。
 
+## 二之五、体积光图层
+
+`volumetric` 是 3D 侧的一层可见光束（three.js 的 SpotLight 只照亮表面，看不见光柱）。
+它是一根截锥网格 + 加性着色器：沿光轴衰减（`pow(t, uPower)`，t=1 在光源端最亮）、
+侧缘用视角/法线夹角（fresnel 式）柔化，所以边缘是渐隐的，不会露硬三角边。
+
+```json
+{ "type": "volumetric", "params": {
+    "x": 0.6, "y": 8, "z": 2.0,
+    "height": 8, "radius": 1.5, "topRadius": 0.12,
+    "opacity": 0.19, "power": 1.9, "sway": 0.10,
+    "color": "sweepLight", "fadeIn": 0.6, "fadeOut": 1.2 } }
+```
+
+- `opacity` 是创作者的形状旋钮（0.15–0.22 是"看得见但不盖字"的甜区；拉到 0.30+ 会让顶栏小字掉到 4.5:1 以下）
+- `sway` 是光束在时间上的轻微摆动幅度（0 = 定点光，0.3+ = 像探照灯）
+- `y`/`height` 是光源在地面以上的高度；光锥从 `(x, y, z)` 垂直向下打到地板
+
+## 二之六、高斯泼溅图层（splat）
+
+`splat` 把场景几何体当 3D 高斯点云渲染：每个 splat 带 3x3 协方差（旋转 × 尺度），
+按透视投影的雅可比 J 压成 2x2 屏幕协方差，特征分解成椭圆（长短轴 + 角度），
+深度排序后由软件光栅器逐像素做 alpha 合成（无 WebGL、无 GPU 状态）。
+
+```json
+{ "type": "splat", "params": { "stride": 1, "scale": 0.045, "alpha": 0.8, "downsample": 2 } }
+```
+
+- `stride` 顶点采样步长（1 = 每个顶点一个 splat，2 = 隔一个取一个）
+- `scale` 世界单位下的 splat 半径
+- `downsample` 光栅化缓冲降采样倍数（2 = 540x960 缓冲放大到成片，速度约 4 倍）
+- 采样来自 `assets.geometry`（毫米坐标自动换算到世界单位，与 scene3d 一致）
+
+## 二之七、路径追踪（离线 GI 底板）
+
+实时引擎是光栅器：只算直射光，不弹跳。`engine/modules/pathtrace.js` 是离线那一半：
+对同一份几何体建 BVH，做余弦加权半球路径采样（直射带阴影射线 + N 次弹跳），
+输出线性 HDR 缓冲，再经 ACES + sRGB 色调映射写成 PNG 底板。
+
+```powershell
+node tools/pathtrace.mjs --manifest codefilm/v5/film.manifest.json `
+  --out shots/gi_plate.png --width 180 --height 320 --spp 4 --depth 3 --time 4
+```
+
+- 输出是**静帧底板**：可当 `genart`/`field` 之外的合成底（预览、封面、镜头首帧），
+  不是逐帧实时路径追踪（那需要 GPU 或数量级更长的渲染时间）
+- 本机实测：180×320 / spp 4 / depth 3 = 3.0 s（i9-14900HX 单线程 JS）；90×160 / spp 2 = 0.5 s
+- 确定性：同 seed 同帧同结果（单测守护）
+
+## 二之八、体积雾图层（mist）
+
+`mist` 是雾片堆（fog cards）：多层不同高度的半透明噪声平面，各自以不同相位漂移与呼吸，
+在 FogExp2 的全局均匀雾之外给低空一层会动的贴地雾。贴图是播种值噪声现场生成，不依赖素材文件。
+
+```json
+{ "type": "mist", "params": { "layers": 3, "opacity": 0.07, "y": 0.35, "height": 1.2, "width": 26, "depth": 18 } }
+```
+
+- `layers` 雾片层数（3–5 是甜区，太多会把画面洗灰）
+- `opacity` 单层不透明度（0.06–0.09 可见但不压文字对比度；超过 0.12 顶栏小字会掉到 4.5:1 以下）
+- `y` / `height` 雾层堆叠的底高与总厚度
+
+
 ## 三、阶段 API
 
 阶段是 manifest 里声明的一段流水线。`tools/stages.mjs`：
@@ -162,9 +228,15 @@ manifest 里写 `"stages": ["validate", "myStage", "render", ...]` 即可，CLI 
 |---|---|
 | `window.__setT(t)` | 把时间轴推到 t 秒，返回该帧（渲染器逐帧调用） |
 | `window.__manifest` | 当前 manifest（体检用；渲染前校验身份，防止渲错片子） |
-| `window.__ready` | 资源就绪标志 |
+| `window.__ready` | 首帧成功绘制完成后才置为 `true`（首帧抛错不会误标就绪） |
+| `window.__auditFrame(t, opts)` | **像素 + 文字门禁**：把 `body 背景 → #gl → #c` 合成到降采样画布，量死黑/过曝/高饱和/明度层次，并对本帧每个文字盒量重叠、越界、WCAG 对比度（背景取盒外一圈像素中位数）。返回 `{ok,t,pixels,text,problems}`。`opts.scale` 降采样倍数（默认 4），`opts.limits` 覆盖 manifest 的 `visualGate` |
+| `window.__withGlyphRun(text,x,y,color,alpha,draw)` | 字幕逐字绘制时把整句合成**一个**文字盒（不包的话每字一盒、彼此轻叠 → 假报文字重叠） |
+| `window.__auditReady` | 门禁函数就绪（`__ready` 之前置位） |
 
-画布约定：`#gl` 是 WebGL，`#c` 是 2D 覆盖层且带 `data-capture="1"`（渲染器只抓这一层）。
+画布约定：`#gl` 是 WebGL 画布（DOM 第一个），`#c` 是 2D 覆盖层（带 `data-capture="1"`）。
+`--capture screenshot` 直接截整页（浏览器已合成两层）；
+`--capture fast` 在页内创建持久合成画布，先画全部 DOM `<canvas>`（含 `#gl` 与 `#c`），再对**合成画布**执行 `toBlob`。
+因此纯 2D 片（无 `scene` 图层、`#gl` 未渲染）与多层叠加片都会拿到完整画面，不会再抓到空白 `#gl`。
 
 ## 五、扩展点
 

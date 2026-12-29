@@ -11,20 +11,20 @@
     {
       "name": "manifest",
       "status": "pass",
-      "detail": "ok",
+      "detail": "manifest 契约与素材文件检查通过",
       "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
     },
     {
       "name": "style",
       "status": "pass",
       "detail": "风格合规：通过（0 条提示）",
-      "output": "  字号:    色值: 0 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- scene.js [night] ---\n  字号:    色值: 1 种\n--- look.js [night] ---\n  字号:    色值: 0 种\n--- route.js [night] ---\n  字号:    色值: 5 种\n--- hud.js [night] ---\n  字号: 16, 18, 20, 22, 24, 32, 40   色值: 7 种\n风格合规：通过（0 条提示）"
+      "output": "  字号:    色值: 2 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- scene.js [night] ---\n  字号:    色值: 1 种\n--- look.js [night] ---\n  字号:    色值: 0 种\n--- route.js [night] ---\n  字号:    色值: 5 种\n--- hud.js [night] ---\n  字号:    色值: 1 种\n风格合规：通过（0 条提示）"
     },
     {
       "name": "shots",
       "status": "pass",
       "detail": "镜头配方卡：通过",
-      "output": "note  no film source given, caption cross-check skipped\n镜头配方卡：通过"
+      "output": "镜头配方卡：通过"
     },
     {
       "name": "layout",
@@ -33,11 +33,17 @@
       "output": ""
     },
     {
+      "name": "visual",
+      "status": "pass",
+      "detail": "VISUAL OK · 6/6 帧通过",
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0014,\"meanLuma\":26.58,\"lumaP10\":16,\"lumaP50\":27,\"lumaP90\":46,\"pixels\":129600}\n  [PASS] t=4.2s  pixels={\"deadBlack\":0.0007,\"blownWhite\":0.0002,\"highSat\":0.0005,\"meanLuma\":29.18,\"lumaP10\":8,\"lumaP50\":16,\"lumaP90\":96,\"pixels\":129600}\n  [PASS] t=7.4s  pixels={\"deadBlack\":0.003,\"blownWhite\":0,\"highSat\":0.0039,\"meanLuma\":30.03,\"lumaP10\":7,\"lumaP50\":16,\"lumaP90\":100,\"pixels\":129600}\n  [PASS] t=10.6s  pixels={\"deadBlack\":0.0022,\"blownWhite\":0,\"highSat\":0.0045,\"meanLuma\":30.62,\"lumaP10\":7,\"lumaP50\":16,\"lumaP90\":99,\"pixels\":129600}\n  [PASS] t=13.8s  pixels={\"deadBlack\":0.0005,\"blownWhite\":0,\"highSat\":0.0017,\"meanLuma\":27.93,\"lumaP10\":8,\"lumaP50\":16,\"lumaP90\":95,\"pixels\":129600}\n  [PASS] t=17s  pixels={\"deadBlack\":0.0004,\"blownWhite\":0,\"highSat\":0.001,\"meanLuma\":28.77,\"lumaP10\":8,\"lumaP50\":16,\"lumaP90\":73,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+    },
+    {
       "name": "media",
       "status": "skip",
-      "detail": "还没有成片（codefilm\\v5\\函数锻造_沙盘_18秒.mp4），先跑 ff build",
+      "detail": "还没成片（预出片检查跳过 media）：codefilm\\v5\\函数锻造_沙盘_18秒.mp4",
       "output": ""
     }
   ],
-  "generatedAt": "2026-12-28T17:00:57.924Z"
+  "generatedAt": "2026-12-28T21:46:16.181Z"
 }

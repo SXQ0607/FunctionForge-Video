@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /**
  * Find a local ffmpeg executable.
@@ -39,6 +40,15 @@ export function findFfmpeg() {
       }
     }
   }
+  const pwRoot = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
+  if (fs.existsSync(pwRoot)) {
+    for (const dir of fs.readdirSync(pwRoot).filter((name) => name.startsWith('ffmpeg-'))) {
+      for (const exeName of ['ffmpeg-win64.exe', 'ffmpeg.exe']) {
+        const exe = path.join(pwRoot, dir, exeName);
+        if (fs.existsSync(exe)) return exe;
+      }
+    }
+  }
   throw new Error('ffmpeg not found on this machine');
 }
 
@@ -63,7 +73,7 @@ export function findPython() {
  * @returns {string} Absolute path.
  */
 export function defaultRoot() {
-  return path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\//, '')), '..');
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 }
 
 /**

@@ -19,6 +19,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { findFfmpeg, findPython } from './ffbin.mjs';
 import { loadManifest } from './manifest.mjs';
 import { DEFAULT_STAGES, listStages, runStages } from './stages.mjs';
@@ -30,7 +31,10 @@ import { buildReport, writeReport } from './report.mjs';
  * @returns {object} Parsed options.
  */
 export function parseArgs(argv) {
-  const options = { command: argv[0], manifest: '', root: '', skipAudio: false, skipCover: false, port: 5173 };
+  const options = {
+    command: argv[0], manifest: '', root: '', skipAudio: false, skipCover: false,
+    allowMissingMedia: false, dir: '', port: 5173,
+  };
   for (let i = 1; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === '--manifest') { options.manifest = argv[i + 1]; i += 1; }
@@ -38,7 +42,9 @@ export function parseArgs(argv) {
     else if (flag === '--port') { options.port = Number(argv[i + 1]); i += 1; }
     else if (flag === '--skip-audio') options.skipAudio = true;
     else if (flag === '--skip-cover') options.skipCover = true;
+    else if (flag === '--allow-missing-media') options.allowMissingMedia = true;
     else if (flag === '--stages') { options.stages = (argv[i + 1] || '').split(',').filter(Boolean); i += 1; }
+    else if (!flag.startsWith('--')) options.dir = flag;
   }
   return options;
 }
@@ -50,7 +56,7 @@ export function parseArgs(argv) {
  */
 function resolveRoot(given) {
   if (given) return path.resolve(given);
-  return path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\//, '')), '..');
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 }
 
 /**
@@ -98,7 +104,7 @@ export function frameSize(format) {
 export function build(options) {
   const root = resolveRoot(options.root);
   const manifestPath = path.resolve(root, options.manifest);
-  const { manifest, result } = loadManifest(manifestPath);
+  const { manifest, result } = loadManifest(manifestPath, { root });
   if (!result.ok) {
     console.log('manifest 不合法：');
     for (const error of result.errors) console.log('  - ' + error);
@@ -135,12 +141,16 @@ export function build(options) {
 export function check(options, manifest, manifestPath, root) {
   const projectRoot = root || resolveRoot(options.root);
   const file = manifestPath || path.resolve(projectRoot, options.manifest);
-  const film = manifest || loadManifest(file).manifest;
+  const film = manifest || loadManifest(file, { root: projectRoot }).manifest;
   const sources = (film.sources || []).map((source) => path.resolve(projectRoot, source));
   const template = (film.engine || film.template)
     ? path.resolve(projectRoot, film.engine || film.template) : '';
   const video = film.output && film.output.video ? path.resolve(projectRoot, film.output.video) : '';
-  const report = buildReport(film, { root: projectRoot, sources, template, video, manifestPath: file });
+  const report = buildReport(film, {
+    root: projectRoot, sources, template, video, manifestPath: file,
+    requireMedia: !options.allowMissingMedia,
+    expectAudio: !options.skipAudio,
+  });
   const outDir = path.resolve(projectRoot, (film.output && film.output.reportDir) || path.join('reports', film.id));
   const written = writeReport(report, outDir);
   console.log('report -> ' + written.markdown);
@@ -177,11 +187,13 @@ async function main() {
   }
   if (options.command === 'init') {
     const { skeletonManifest } = await import('./manifest.mjs');
-    const dir = path.resolve(root, process.argv[3] || 'codefilm/new');
+    const target = options.dir || (options.manifest ? path.dirname(options.manifest) : 'codefilm/new');
+    const dir = path.resolve(root, target);
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, 'film.manifest.json');
     fs.writeFileSync(file, JSON.stringify(skeletonManifest(), null, 2), 'utf8');
     console.log('manifest -> ' + file);
+    console.log('next: node tools/ff.mjs build --manifest ' + path.relative(root, file).replace(/\\/g, '/'));
     return;
   }
   console.error('usage: node tools/ff.mjs build|check|report|preview|init --manifest <file>');

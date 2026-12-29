@@ -3,12 +3,13 @@
 - 片子：rain-01
 - 色板/画幅：night / v
 - 结论：**通过，可以出片**
-- 时间：2026-12-28T17:00:59.091Z
+- 时间：2026-12-28T21:46:05.062Z
 
 | 检查项 | 结果 | 说明 |
 |---|---|---|
-| manifest | ✅ | ok |
+| manifest | ✅ | manifest 契约与素材文件检查通过 |
 | style | ✅ | 风格合规：通过（0 条提示） |
 | shots | ✅ | 镜头配方卡：通过 |
 | layout | ✅ | 构图与排版合规 |
-| media | ⏭️ | 还没有成片（codefilm\rain\函数锻造_雨帘_8秒.mp4），先跑 ff build |
+| visual | ✅ | VISUAL OK · 6/6 帧通过 |
+| media | ✅ | 1080x1920 · 8s · audio -34.1dB · mid luma 35.59 |

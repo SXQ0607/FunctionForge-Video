@@ -9,41 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-
-/**
- * Load the playwright browser API.
- * @returns {any} Playwright module.
- */
-function loadPlaywright() {
-  const candidates = ['playwright-core',
-    'D:/WBCC/tmp_scripts/flowforge/n8n/node_modules/playwright-core'];
-  for (const candidate of candidates) {
-    try {
-      return require(candidate);
-    } catch {
-      continue;
-    }
-  }
-  throw new Error('playwright-core was not found');
-}
-
-/**
- * Locate the local Chromium build.
- * @returns {string|undefined} Executable path.
- */
-function findChromium() {
-  const base = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
-  if (!fs.existsSync(base)) return undefined;
-  const builds = fs.readdirSync(base).filter((name) => name.startsWith('chromium-')).sort().reverse();
-  for (const build of builds) {
-    const exe = path.join(base, build, 'chrome-win64', 'chrome.exe');
-    if (fs.existsSync(exe)) return exe;
-  }
-  return undefined;
-}
+import { loadPlaywright, findChromium } from './browser_bin.mjs';
 
 /**
  * Serve the workspace over loopback.
@@ -56,6 +22,12 @@ function serve(root) {
       '.json': 'application/json; charset=utf-8', '.ttf': 'font/ttf', '.png': 'image/png' };
     const server = http.createServer((request, response) => {
       const url = new URL(request.url || '/', 'http://preview.local');
+      if (url.pathname === '/favicon.ico') { response.writeHead(204); response.end(); return; }
+      if (url.pathname === '/__manifest.json' && process.env.FF_MANIFEST_FILE) {
+        response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+        fs.createReadStream(process.env.FF_MANIFEST_FILE).pipe(response);
+        return;
+      }
       const target = path.join(root, decodeURIComponent(url.pathname));
       if (!target.startsWith(root) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
         response.writeHead(404);
@@ -78,6 +50,8 @@ for (let i = 0; i < argv.length; i += 1) {
   else if (flag === '--page') { options.page = argv[i + 1]; i += 1; }
   else if (flag === '--root') { options.root = argv[i + 1]; i += 1; }
   else if (flag === '--expect-manifest') { options.expectManifest = argv[i + 1]; i += 1; }
+  else if (flag === '--manifest-file') { options.manifestFile = argv[i + 1]; i += 1; }
+  else if (flag === '--timeout') { options.timeout = Number(argv[i + 1]); i += 1; }
   else if (flag === '--width') { options.width = Number(argv[i + 1]); i += 1; }
   else if (flag === '--height') { options.height = Number(argv[i + 1]); i += 1; }
 }
@@ -98,9 +72,12 @@ const errors = [];
 page.on('pageerror', (error) => errors.push('PAGEERROR: ' + error.message));
 page.on('console', (message) => { if (message.type() === 'error') errors.push('CONSOLE: ' + message.text()); });
 page.on('response', (response) => { if (response.status() >= 400) errors.push('HTTP ' + response.status() + ' ' + response.url()); });
+if (options.manifestFile) {
+  process.env.FF_MANIFEST_FILE = path.resolve(options.manifestFile);
+}
 await page.goto('http://127.0.0.1:' + port + options.page, { waitUntil: 'load' });
 try {
-  await page.waitForFunction('window.__ready === true', null, { timeout: 90000 });
+  await page.waitForFunction('window.__ready === true', null, { timeout: options.timeout || 45000 });
 } catch (error) {
   console.log('NOT READY: ' + error.message);
   if (errors.length) console.log(errors.join('\n'));
@@ -132,3 +109,4 @@ for (const time of options.times) {
 if (errors.length) console.log('ERRORS:\n' + errors.join('\n'));
 await browser.close();
 server.close();
+if (errors.some((entry) => entry.startsWith('PAGEERROR:'))) process.exitCode = 1;

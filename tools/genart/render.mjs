@@ -13,44 +13,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-
-const require = createRequire(import.meta.url);
-
-  /** @returns {{chromium: any}} Playwright browser API. */
-function loadPlaywright() {
-  const candidates = ['playwright-core',
-    'D:/WBCC/tmp_scripts/flowforge/n8n/node_modules/playwright-core'];
-  for (const candidate of candidates) {
-    try {
-      return require(candidate);
-    } catch {
-      continue;
-    }
-  }
-  throw new Error('playwright-core was not found');
-}
-
-  /**
-   * Find the Chromium build in the playwright cache.
-   * @returns {string|undefined} Executable path.
-   */
-function findChromium() {
-  const base = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
-  if (!fs.existsSync(base)) {
-    return undefined;
-  }
-  const builds = fs.readdirSync(base)
-    .filter((name) => name.startsWith('chromium-')).sort().reverse();
-  for (const build of builds) {
-    const exe = path.join(base, build, 'chrome-win64', 'chrome.exe');
-    if (fs.existsSync(exe)) {
-      return exe;
-    }
-  }
-  return undefined;
-}
+import { loadPlaywright, findChromium } from '../browser_bin.mjs';
 
   /**
    * Parse the command line.
@@ -104,7 +68,13 @@ function serve(root, outDir) {
         });
         return;
       }
-      const target = path.join(root, url.pathname === '/' ? '/runner.html' : url.pathname);
+      if (url.pathname === '/favicon.ico') { response.writeHead(204); response.end(); return; }
+      if (url.pathname === '/__manifest.json' && process.env.FF_MANIFEST_FILE) {
+        response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+        fs.createReadStream(process.env.FF_MANIFEST_FILE).pipe(response);
+        return;
+      }
+      const target = path.join(root, decodeURIComponent(url.pathname === '/' ? '/runner.html' : url.pathname));
       if (!target.startsWith(root) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
         response.writeHead(404);
         response.end('not found');
@@ -163,13 +133,42 @@ async function main() {
   for (let frame = 0; frame < options.frames; frame += 1) {
     await page.evaluate(([index, clock, fps]) => (clock ? window.__setT(index / fps) : window.SKETCH_DRAW(index)),
       [frame, drivesClock, options.fps]);
+    if (errors.some((entry) => entry.startsWith('PAGEERROR:'))) {
+      throw new Error('Page script error during render:\n' + errors.filter((e) => e.startsWith('PAGEERROR:')).join('\n'));
+    }
     if (options.capture === 'fast') {
-      await page.evaluate(async (index) => {
-        const canvas = document.querySelector('canvas');
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.93));
+      await page.evaluate(async ([index, width, height]) => {
+        // Composite the full DOM stack (#gl + overlay #c), matching what the viewer sees.
+        // Previously this grabbed document.querySelector('canvas') (#gl only), dropping
+        // every 2D layer and producing black frames for pure-2D films.
+        const base = document.getElementById('c') || document.querySelector('canvas');
+        const w = width || (base && base.width) || window.innerWidth;
+        const h = height || (base && base.height) || window.innerHeight;
+        let comp = window.__ffCompositeCanvas;
+        if (!comp) {
+          comp = document.createElement('canvas');
+          window.__ffCompositeCanvas = comp;
+        }
+        if (comp.width !== w || comp.height !== h) { comp.width = w; comp.height = h; }
+        const cctx = comp.getContext('2d');
+        cctx.save();
+        cctx.globalCompositeOperation = 'source-over';
+        cctx.globalAlpha = 1;
+        cctx.filter = 'none';
+        const bg = getComputedStyle(document.body).backgroundColor || '#000000';
+        cctx.fillStyle = bg === 'rgba(0, 0, 0, 0)' ? '#000000' : bg;
+        cctx.fillRect(0, 0, w, h);
+        for (const canvas of Array.from(document.querySelectorAll('canvas'))) {
+          if (canvas === comp) continue;
+          cctx.drawImage(canvas, 0, 0, w, h);
+        }
+        cctx.restore();
+        const blob = await new Promise((resolve) => comp.toBlob(resolve, 'image/jpeg', 0.93));
+        if (!blob) throw new Error('toBlob failed on composite canvas');
         const name = 'f_' + String(index).padStart(5, '0') + '.jpg';
-        await fetch('/__save/' + name, { method: 'POST', body: blob });
-      }, frame);
+        const response = await fetch('/__save/' + name, { method: 'POST', body: blob });
+        if (!response.ok) throw new Error('frame upload failed: HTTP ' + response.status);
+      }, [frame, options.width, options.height]);
     } else {
       const file = path.join(outDir, 'f_' + String(frame).padStart(4, '0') + '.png');
       await page.screenshot({ path: file, omitBackground: true });

@@ -30,34 +30,39 @@ export const PART_ROLE = {
  */
 export const PART_FINISH = {
   bed: { roughness: 0.97, metalness: 0 },
-  river: { roughness: 0.12, metalness: 0.4, emissive: 'riverGlow', emissiveIntensity: 0.85 },
+  river: { roughness: 0.24, metalness: 0.08, emissive: 'riverGlow', emissiveIntensity: 0.75 },
   road: { roughness: 0.8, metalness: 0 },
-  outposts: { roughness: 0.55, metalness: 0.2 },
-  stakes: { roughness: 0.6, metalness: 0.2 },
-  terrace_low: { roughness: 0.92, metalness: 0, ao: 0.5 },
-  terrace_mid: { roughness: 0.9, metalness: 0, ao: 0.5 },
-  terrace_ridge: { roughness: 0.88, metalness: 0, ao: 0.5 },
-  terrace_peak: { roughness: 0.86, metalness: 0, ao: 0.5 },
-  terrace_east: { roughness: 0.9, metalness: 0, ao: 0.5 },
-  terrace_east_peak: { roughness: 0.88, metalness: 0, ao: 0.5 },
-  village: { roughness: 0.8, metalness: 0, ao: 0.45 },
+  outposts: { roughness: 0.55, metalness: 0.12 },
+  stakes: { roughness: 0.6, metalness: 0.12 },
+  terrace_low: { roughness: 0.92, metalness: 0, ao: 0.45 },
+  terrace_mid: { roughness: 0.9, metalness: 0, ao: 0.45 },
+  terrace_ridge: { roughness: 0.88, metalness: 0, ao: 0.4 },
+  terrace_peak: { roughness: 0.86, metalness: 0, ao: 0.4 },
+  terrace_east: { roughness: 0.9, metalness: 0, ao: 0.4 },
+  terrace_east_peak: { roughness: 0.88, metalness: 0, ao: 0.4 },
+  village: { roughness: 0.8, metalness: 0, ao: 0.35 },
 };
 
 /**
  * The procedural surfaces a scene can wear.
+ *
+ * Albedo maps stay near neutral (0.84..0.98) so multiplying them by the palette
+ * base colour modulates texture grain instead of crushing scene albedo into mud.
+ * Detail comes mainly from normal and roughness maps.
+ *
  * @type {Record<string, object>}
  */
 export const SURFACES = {
-  sand: { grain: 0.34, scale: 11, contrast: 3.4, floor: 0.58, span: 0.42, repeat: [9, 6] },
-  rock: { grain: 0.26, scale: 15, contrast: 4.2, floor: 0.55, span: 0.45, repeat: [5, 3.5] },
-  plaster: { grain: 0.16, scale: 18, contrast: 1.4, floor: 0.72, span: 0.28, repeat: [3, 3] },
-  roof: { grain: 0.24, scale: 22, contrast: 3.2, floor: 0.6, span: 0.4, repeat: [4, 4] },
-  wood: { grain: 0.3, scale: 9, contrast: 2.0, floor: 0.62, span: 0.38, repeat: [8, 1] },
-  water: { grain: 0.12, scale: 6, contrast: 1.1, floor: 0.8, span: 0.2, repeat: [6, 2] },
-  asphalt: { grain: 0.2, scale: 20, contrast: 1.6, floor: 0.66, span: 0.34, repeat: [8, 2] },
-  foliage: { grain: 0.26, scale: 16, contrast: 1.8, floor: 0.58, span: 0.42, repeat: [2, 2] },
-  metal: { grain: 0.1, scale: 10, contrast: 1.2, floor: 0.78, span: 0.22, repeat: [2, 2] },
-  snow: { grain: 0.3, scale: 26, contrast: 2.6, floor: 0.82, span: 0.18, repeat: [6, 4] },
+  sand: { grain: 0.34, scale: 11, contrast: 3.0, floor: 0.86, span: 0.12, repeat: [7, 5] },
+  rock: { grain: 0.26, scale: 15, contrast: 3.8, floor: 0.84, span: 0.14, repeat: [4, 3] },
+  plaster: { grain: 0.16, scale: 18, contrast: 1.2, floor: 0.9, span: 0.08, repeat: [3, 3] },
+  roof: { grain: 0.24, scale: 22, contrast: 2.8, floor: 0.86, span: 0.12, repeat: [4, 4] },
+  wood: { grain: 0.3, scale: 9, contrast: 2.0, floor: 0.86, span: 0.12, repeat: [5, 1] },
+  water: { grain: 0.12, scale: 6, contrast: 1.4, floor: 0.9, span: 0.08, repeat: [5, 2] },
+  asphalt: { grain: 0.2, scale: 20, contrast: 1.6, floor: 0.86, span: 0.12, repeat: [6, 2] },
+  foliage: { grain: 0.26, scale: 16, contrast: 1.8, floor: 0.85, span: 0.13, repeat: [2, 2] },
+  metal: { grain: 0.1, scale: 10, contrast: 1.2, floor: 0.9, span: 0.1, repeat: [2, 2] },
+  snow: { grain: 0.3, scale: 26, contrast: 2.2, floor: 0.9, span: 0.1, repeat: [5, 4] },
 };
 
 /**
@@ -110,7 +115,9 @@ export function resolveScenePlan(plan, palette) {
     finishes: Object.assign({}, PART_FINISH, source.finish || {}),
     surfaces: Object.assign({}, PART_SURFACE, source.surfaces || {}),
     relief: Object.assign({}, PART_RELIEF, source.relief || {}),
-    lights: Object.assign({}, LIGHT_RIG, source.lights || {}),
+    lights: Object.fromEntries(Object.keys(LIGHT_RIG).map((key) => [
+      key, Object.assign({}, LIGHT_RIG[key], (source.lights && source.lights[key]) || {}),
+    ])),
     palette,
   };
 }
@@ -137,12 +144,23 @@ export function validateScenePlan(plan, palette) {
     }
   }
   for (const [name, rig] of Object.entries(source.lights || {})) {
-    if (rig.color) {
-      try {
-        colorToken(palette, 'scene', rig.color);
-      } catch {
-        problems.push('light ' + name + ' wants colour ' + rig.color + ', which palette ' + palette + ' does not have');
+    if (!rig || typeof rig !== 'object') {
+      problems.push('light ' + name + ' override must be an object');
+      continue;
+    }
+    for (const key of ['color', 'sky', 'ground']) {
+      if (rig[key] !== undefined) {
+        try {
+          colorToken(palette, 'scene', rig[key]);
+        } catch {
+          problems.push('light ' + name + ' wants ' + key + ' colour ' + rig[key]
+            + ', which palette ' + palette + ' does not have');
+        }
       }
+    }
+    if (rig.position !== undefined
+      && (!Array.isArray(rig.position) || rig.position.length !== 3 || rig.position.some((n) => typeof n !== 'number'))) {
+      problems.push('light ' + name + ' position must be 3 numbers');
     }
   }
   return problems;

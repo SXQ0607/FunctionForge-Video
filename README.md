@@ -2,21 +2,26 @@
 
 **程序化视频产线。一份 manifest 进去，一支可复现的片子出来，外加一份体检报告。**
 
-零云、零按次计费、零素材库存。建模用自家 agentcad-K1，渲染用本机 Chromium + three.js，
-口播用 Windows 本机语音，音床用 ffmpeg 合成，封面用本机 Playwright 渲模板。
+零云、零按次计费、零素材库存。渲染用本机 Chromium + three.js，口播用 Windows 本机语音，
+音床用 ffmpeg 合成，封面用本机 Playwright 渲模板。
+（说明：仓库自带 `tools/make_sandbox.py` 是自包含的参数化几何生成器，产出 `schema: "agentcad/1"` 字段的 JSON；
+任意 `.obj`（agentcad-K1 / Blender / SketchUp 导出）用 `node tools/obj2asset.mjs --in x.obj --out codefilm/x/assets/model.json --part name` 直接导入，几何路径会校验文件存在。）
 
 ## 快速开始
 
 ```powershell
 git clone git@github.com:SXQ0607/FunctionForge-Video.git
 cd FunctionForge-Video
+npm install                          # 安装本地 playwright-core（无 Chromium 缓存时再跑 npx playwright install chromium）
+# 本机没有 ffmpeg 时可装：pip install imageio-ffmpeg
 
-node tools/ff.mjs init codefilm/my-film      # 生成一份 manifest 骨架
-node tools/ff.mjs build --manifest codefilm/my-film/film.manifest.json
+node tools/ff.mjs init codefilm/my-film      # 生成可直接出片的 manifest 骨架
+# 先抽关键帧截图并看图改参（详见 skills/code-frame-video/SKILL.md 第五节）
+node tools/ff.mjs build --manifest codefilm/my-film/film.manifest.json --skip-audio
 node tools/ff.mjs check  --manifest codefilm/my-film/film.manifest.json
 ```
 
-出片 = 渲染 + 编码 + 混音 + 封面 + 体检，约一分钟（18 秒片子，i9-14900HX 实测）。
+出片 = 渲染 + 编码 + 混音 + 封面 + 体检。耗随机型与捕获路径变化较大（`docs/benchmark.md` 数字为加程序化材质前测得，仅作历史量级参考，需重测）。
 
 ## 架构
 
@@ -25,7 +30,7 @@ film.manifest.json      一支片子的全部描述：引擎 / 色板 / 图层�
       │
       ├─ engine/player.js    播放器：读 manifest → 实例化图层 → 一个时钟驱动全部
       ├─ engine/layers.js    图层注册表：加一种画面元素 = 加一个图层
-      ├─ engine/modules/     实现：场景、材质、分级、辉光路线、天气、版式、终端
+      ├─ engine/modules/     实现：场景、材质、分级/辉光、路线、版式 HUD、终端、数据、生成艺术
       ├─ engine/cover.html   封面模板（同一套色板与字号阶）
       └─ tools/ff.mjs        产线 CLI：按 manifest 声明的阶段依次执行
 ```
@@ -45,7 +50,7 @@ codefilm/rain/         第三支：纯 2D 生成艺术（雨帘），同样零�
 codefilm/data/         第四支：数据卡（数字/柱/折线 + 图元背景）
 codefilm/winter/       第五支：雪原沙盘（同一模型，换一份场景描述）
 skills/code-frame-video/
-  scripts/tokens.js    设计 token：四套色板 × 横竖画幅，各带字号阶/间距/动效/分级
+  scripts/tokens.js    设计 token：六套色板（paper/dunhuang/cinema/dawn/studio/night）× 横竖画幅
   scripts/motion.js    动效卡：11 张，纯函数
   scripts/style.js     风格的唯一事实源（从 tokens 转出）
   scripts/audit_style.mjs  风格检查器
@@ -55,8 +60,11 @@ tools/
   stages.mjs           阶段注册表：加能力＝加一个阶段
   manifest.mjs         manifest 校验器 + 时间轴生成
   report.mjs           体检报告（JSON + Markdown）
+  audit_visual.mjs     像素 + 文字门禁（渲染真实帧量死黑/过曝/高饱和/层次/文字重叠越界对比度）
   test_pipeline.mjs    单元测试
-  make_sandbox.py      沙盘建模脚本（agentcad 实体文档）
+  make_sandbox.py      沙盘几何生成脚本（纯标准库自包含生成，打 agentcad/1 schema 标签）
+  obj2asset.mjs       任意 OBJ 导入成引擎几何资产（v/vn/f 解析、四边面三角化、缺法线补面法线、米→资产单位）
+  pathtrace.mjs       离线路径追踪出 PNG 底板（BVH + 余弦半球采样 + ACES 色调）
   objpack.py           OBJ → 浏览器直读的扁平几何
   make_cover.mjs       封面渲染
   preview_server.mjs   实时预览（拖时间轴逐帧、存盘刷新）
@@ -72,19 +80,21 @@ docs/
 ## 体检：出片前自己查
 
 ```powershell
+# 发布体检（缺成片即判失败）：
 node tools/ff.mjs check --manifest codefilm/v5/film.manifest.json
-# reports/sandbox-v5/report.md
+# 还没渲染成片时的预检查（明确跳过 media，报告结论写“预检查通过”，绝不冒充“可以出片”）：
+node tools/ff.mjs check --manifest codefilm/v5/film.manifest.json --allow-missing-media --skip-audio
 ```
 
 | 检查 | 内容 |
 |---|---|
-| manifest | 契约、时长和、字幕与卡片一致性、图层类型、素材路径 |
-| style | 色板、字号阶、逐帧纪律（禁未播种随机 / 墙钟 / CSS 动画） |
-| shots | 一镜一义、字卡 ≤ 两行、参数在源码里真实存在、钩子在 12 剪法内、与源码不漂移 |
-| layout | 主体在平台安全区内、主体 ≤60% 画幅、留白 ≥40%、单行 ≤40 字、正文字号 ≥16px、行高 ≥1.6 |
-| media | 分辨率、时长、音轨、响度、黑帧段 |
+| manifest | 契约、色板合法、时长和、字幕与卡片一致、图层类型、灯光/角色色、引擎与素材文件在磁盘存在 |
+| style | 色板、字号阶（按当前 manifest 色板与画幅）、逐帧纪律（禁未播种随机 / 墙钟 / CSS 动画） |
+| shots | 一镜一义、字卡 ≤ 两行、参数经 JS 源码/manifest 真实谓词核对（不再把卡片 JSON 拼进源码自证）、字幕源核对 |
+| layout | **预检声明契约**：焦点框在安全区内、主体 ≤60%、声明留白 ≥40%、单行 ≤40 字；真实画面留白与遮挡需看图核对 |
+| media | 分辨率、时长容差、音轨（预期有声时）、≥0.4s 黑段，并抽中段帧像素验证非黑片（平均亮度 <4/255 判失败） |
 
-阻断式规则 40 条 + 11 项媒体探测 + 6 项构图排版规则。任何一条红，`ff build` 退出码非零。
+`ff build` 末尾的 `check` 会强制要求成片存在并通过媒体像素检查，任一检查红则退出码非零。注意：机器体检只能证明“文件没坏、风格守纪”，不能替代看截图审片；审美自检流程见 `skills/code-frame-video/SKILL.md` 第五节。
 
 ## 零成本
 

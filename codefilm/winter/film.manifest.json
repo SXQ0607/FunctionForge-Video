@@ -1,284 +1,306 @@
 {
-  "schema": "functionforge/film@2",
-  "id": "winter-01",
-  "title": "函数锻造 · 雪原沙盘",
-  "engine": "engine/player.html",
-  "palette": "night",
-  "format": "v",
-  "fps": 30,
-  "duration": 10,
-  "exposure": 1.02,
-  "fog": [
-    0.05,
-    0.018,
-    0.1,
-    3
-  ],
-  "route": {
-    "reveal": [
-      1.6,
-      6.4
-    ]
-  },
-  "timeline": {
-    "totalKm": 8.4,
-    "distanceLabel": "PRECIPITATION",
-    "distanceUnit": "MM/H",
-    "title": "雪原",
-    "subject": "SCENE VARIANT",
-    "build": "BUILD 046",
-    "date": "2026·03·29",
-    "brand": "FUNCTIONFORGE-VIDEO",
-    "camera": [
-      {
-        "t": 0,
-        "pos": [
-          -3.2,
-          9.4,
-          14.2
-        ],
-        "look": [
-          -0.8,
-          0.3,
-          0.6
-        ],
-        "fov": 40
-      },
-      {
-        "t": 5,
-        "pos": [
-          2.4,
-          5,
-          9.2
-        ],
-        "look": [
-          1.4,
-          0.4,
-          1.2
-        ],
-        "fov": 43
-      },
-      {
-        "t": 10,
-        "pos": [
-          -1.4,
-          7.2,
-          11.6
-        ],
-        "look": [
-          -0.4,
-          0.4,
-          0.6
-        ],
-        "fov": 40
-      }
+ "schema": "functionforge/film@2",
+ "id": "winter-01",
+ "title": "函数锻造 · 雪原沙盘",
+ "engine": "engine/player.html",
+ "palette": "night",
+ "format": "v",
+ "fps": 30,
+ "duration": 10,
+ "exposure": 1.02,
+ "fog": [
+  0.05,
+  0.018,
+  0.1,
+  3
+ ],
+ "route": {
+  "reveal": [
+   1.6,
+   6.4
+  ]
+ },
+ "timeline": {
+  "totalKm": 8.4,
+  "distanceLabel": "PRECIPITATION",
+  "distanceUnit": "MM/H",
+  "title": "雪原",
+  "subject": "SCENE VARIANT",
+  "build": "BUILD 046",
+  "date": "2026·03·29",
+  "brand": "FUNCTIONFORGE-VIDEO",
+  "camera": [
+   {
+    "t": 0,
+    "pos": [
+     -3.2,
+     9.4,
+     14.2
     ],
-    "chapters": [
-      {
-        "at": 0,
-        "label": "SNOW"
-      },
-      {
-        "at": 0.5,
-        "label": "ROUTE"
-      }
+    "look": [
+     -0.8,
+     0.3,
+     0.6
     ],
-    "cues": [
-      {
-        "at": 2,
-        "until": 5.4,
-        "text": "同一个模型，换一份场景描述"
-      }
+    "fov": 40
+   },
+   {
+    "t": 5,
+    "pos": [
+     2.4,
+     5,
+     9.2
+    ],
+    "look": [
+     1.4,
+     0.4,
+     1.2
+    ],
+    "fov": 43
+   },
+   {
+    "t": 10,
+    "pos": [
+     -1.4,
+     7.2,
+     11.6
+    ],
+    "look": [
+     -0.4,
+     0.4,
+     0.6
+    ],
+    "fov": 40
+   }
+  ],
+  "chapters": [
+   {
+    "at": 0,
+    "label": "SNOW"
+   },
+   {
+    "at": 0.5,
+    "label": "ROUTE"
+   }
+  ],
+  "cues": [
+   {
+    "at": 2,
+    "until": 5.4,
+    "text": "同一个模型，换一份场景描述"
+   }
+  ]
+ },
+ "scene": {
+  "roles": {
+   "bed": "frost",
+   "terrace_low": "terraceSnow",
+   "terrace_mid": "terraceSnow",
+   "terrace_ridge": "terraceSnow",
+   "terrace_peak": "terraceSnow",
+   "terrace_east": "terraceSnow",
+   "terrace_east_peak": "terraceSnow",
+   "chips": "frost",
+   "tufts": "forest",
+   "village": "village",
+   "village_roofs": "roofs"
+  },
+  "surfaces": {
+   "bed": "snow",
+   "terrace_low": "snow",
+   "terrace_mid": "snow",
+   "terrace_ridge": "snow",
+   "terrace_peak": "snow",
+   "terrace_east": "snow",
+   "terrace_east_peak": "snow",
+   "chips": "snow"
+  },
+  "relief": {
+   "bed": 4,
+   "terrace_low": 14,
+   "terrace_mid": 9,
+   "terrace_ridge": 6,
+   "terrace_peak": 4,
+   "terrace_east": 9,
+   "terrace_east_peak": 5
+  },
+  "lights": {
+   "hemi": {
+    "sky": "hemiSky",
+    "ground": "hemiGround",
+    "intensity": 0.8
+   },
+   "key": {
+    "color": "keyLight",
+    "intensity": 2.2,
+    "position": [
+     -4.4,
+     8.4,
+     3.2
+    ],
+    "shadow": true
+   },
+   "fill": {
+    "color": "fillLight",
+    "intensity": 0.5,
+    "position": [
+     5.2,
+     2.4,
+     2.6
     ]
-  },
-  "scene": {
-    "roles": {
-      "bed": "frost",
-      "terrace_low": "terraceSnow",
-      "terrace_mid": "terraceSnow",
-      "terrace_ridge": "terraceSnow",
-      "terrace_peak": "terraceSnow",
-      "terrace_east": "terraceSnow",
-      "terrace_east_peak": "terraceSnow",
-      "chips": "frost",
-      "tufts": "forest",
-      "village": "village",
-      "village_roofs": "roofs"
-    },
-    "surfaces": {
-      "bed": "snow",
-      "terrace_low": "snow",
-      "terrace_mid": "snow",
-      "terrace_ridge": "snow",
-      "terrace_peak": "snow",
-      "terrace_east": "snow",
-      "terrace_east_peak": "snow",
-      "chips": "snow"
-    },
-    "relief": {
-      "bed": 4,
-      "terrace_low": 14,
-      "terrace_mid": 9,
-      "terrace_ridge": 6,
-      "terrace_peak": 4,
-      "terrace_east": 9,
-      "terrace_east_peak": 5
-    },
-    "lights": {
-      "hemi": {
-        "sky": "hemiSky",
-        "ground": "hemiGround",
-        "intensity": 0.8
-      },
-      "key": {
-        "color": "keyLight",
-        "intensity": 2.2,
-        "position": [
-          -4.4,
-          8.4,
-          3.2
-        ],
-        "shadow": true
-      },
-      "fill": {
-        "color": "fillLight",
-        "intensity": 0.5,
-        "position": [
-          5.2,
-          2.4,
-          2.6
-        ]
-      },
-      "rim": {
-        "color": "rimLight",
-        "intensity": 0.9,
-        "position": [
-          0.4,
-          3,
-          -5.6
-        ]
-      },
-      "sweep": {
-        "color": "sweepLight",
-        "intensity": 3.1,
-        "angle": 0.34,
-        "penumbra": 0.9,
-        "decay": 1.2,
-        "height": 8
-      }
-    }
-  },
-  "layers": [
-    {
-      "type": "snow",
-      "params": {
-        "count": 2600
-      }
-    },
-    {
-      "type": "scene3d",
-      "params": {}
-    },
-    {
-      "type": "route",
-      "params": {
-        "reveal": [
-          1.6,
-          6.4
-        ]
-      }
-    },
-    {
-      "type": "grade",
-      "params": {}
-    },
-    {
-      "type": "hud",
-      "params": {}
-    }
-  ],
-  "assets": {
-    "geometry": "codefilm/v5/assets/sandbox.json",
-    "route": "codefilm/v5/assets/route.json"
-  },
-  "shots": [
-    {
-      "id": "w1",
-      "name": "雪原",
-      "dur": 5,
-      "intent": "同一个模型换一份场景描述",
-      "art": {
-        "sketch": "sandbox",
-        "params": {
-          "kind": "plan",
-          "roles": "terraceSnow",
-          "relief": "terrace_low"
-        }
-      },
-      "captions": [
-        "同一个模型，换一份场景描述"
-      ],
-      "sfx": [],
-      "hooks": [
-        "首帧封面",
-        "进度承诺"
-      ]
-    },
-    {
-      "id": "w2",
-      "name": "路线推进",
-      "dur": 5,
-      "intent": "路线还是那条路线",
-      "art": {
-        "sketch": "sandbox",
-        "params": {
-          "kind": "route",
-          "uProgress": "reveal"
-        }
-      },
-      "captions": [],
-      "sfx": [],
-      "hooks": [
-        "动作切入"
-      ]
-    }
-  ],
-  "source": [
-    "../../engine/player.js",
-    "../../engine/layers.js",
-    "../../engine/modules/scene.js",
-    "../../engine/modules/camera.js",
-    "../../engine/modules/route.js"
-  ],
-  "captionsSource": "film.manifest.json",
-  "sources": [
-    "engine/player.js",
-    "engine/layers.js",
-    "engine/modules/scene.js"
-  ],
-  "stages": [
-    "validate",
-    "render",
-    "encode",
-    "check"
-  ],
-  "output": {
-    "video": "codefilm/winter/函数锻造_雪原_10秒.mp4",
-    "frames": "shots/winter-01_frames",
-    "reportDir": "reports/winter-01"
-  },
-  "checks": [
-    "style",
-    "shots",
-    "layout"
-  ],
-  "composition": {
-    "focus": {
-      "x": 108,
-      "y": 460,
-      "w": 864,
-      "h": 760
-    },
-    "whitespace": 0.4
+   },
+   "rim": {
+    "color": "rimLight",
+    "intensity": 0.9,
+    "position": [
+     0.4,
+     3,
+     -5.6
+    ]
+   },
+   "sweep": {
+    "color": "sweepLight",
+    "intensity": 3.1,
+    "angle": 0.34,
+    "penumbra": 0.9,
+    "decay": 1.2,
+    "height": 8
+   }
   }
+ },
+ "layers": [
+  {
+   "type": "snow",
+   "params": {
+    "count": 2600
+   }
+  },
+  {
+   "type": "scene3d",
+   "params": {}
+  },
+  {
+   "type": "route",
+   "params": {
+    "reveal": [
+     1.6,
+     6.4
+    ]
+   }
+  },
+  {
+   "type": "grade",
+   "params": {}
+  },
+  {
+   "type": "volumetric",
+   "params": {
+    "x": -0.5,
+    "y": 8,
+    "z": 2,
+    "height": 8,
+    "radius": 1.5,
+    "opacity": 0.19,
+    "sway": 0.1
+   }
+  },
+  {
+   "type": "mist",
+   "params": {
+    "layers": 3,
+    "opacity": 0.07,
+    "y": 0.35,
+    "height": 1.2
+   }
+  },
+  {
+   "type": "hud",
+   "params": {}
+  }
+ ],
+ "assets": {
+  "geometry": "codefilm/v5/assets/sandbox.json",
+  "route": "codefilm/v5/assets/route.json"
+ },
+ "shots": [
+  {
+   "id": "w1",
+   "name": "雪原",
+   "dur": 5,
+   "intent": "同一个模型换一份场景描述",
+   "art": {
+    "sketch": "sandbox",
+    "params": {
+     "scene.roles": "terraceSnow",
+     "scene.relief": "terrace_low"
+    }
+   },
+   "captions": [
+    "同一个模型，换一份场景描述"
+   ],
+   "sfx": [],
+   "hooks": [
+    "首帧封面",
+    "进度承诺"
+   ]
+  },
+  {
+   "id": "w2",
+   "name": "路线推进",
+   "dur": 5,
+   "intent": "路线还是那条路线",
+   "art": {
+    "sketch": "sandbox",
+    "params": {
+     "route.reveal": "reveal",
+     "uProgress": "reveal"
+    }
+   },
+   "captions": [],
+   "sfx": [],
+   "hooks": [
+    "动作切入"
+   ]
+  }
+ ],
+ "source": [
+  "../../engine/player.js",
+  "../../engine/layers.js",
+  "../../engine/modules/scene.js",
+  "../../engine/modules/camera.js",
+  "../../engine/modules/route.js"
+ ],
+ "captionsSource": "film.manifest.json",
+ "sources": [
+  "engine/player.js",
+  "engine/layers.js",
+  "engine/modules/scene.js"
+ ],
+ "stages": [
+  "validate",
+  "render",
+  "encode",
+  "gi",
+  "check"
+ ],
+ "output": {
+  "video": "codefilm/winter/函数锻造_雪原_10秒.mp4",
+  "frames": "shots/winter-01_frames",
+  "reportDir": "reports/winter-01"
+ },
+ "checks": [
+  "style",
+  "shots",
+  "layout",
+  "visual"
+ ],
+ "composition": {
+  "focus": {
+   "x": 108,
+   "y": 460,
+   "w": 864,
+   "h": 760
+  },
+  "whitespace": 0.4
+ }
 }

@@ -57,7 +57,8 @@ export function frameSize(format) {
  * @returns {number} Exit code.
  */
 function stageValidate(ctx) {
-  const result = validateManifest(ctx.manifest);
+  const result = validateManifest(ctx.manifest, { root: ctx.root });
+  for (const warning of result.warnings || []) ctx.say('  warn: ' + warning);
   if (!result.ok) {
     for (const error of result.errors) ctx.say('  - ' + error);
     return 1;
@@ -107,6 +108,10 @@ function stageTerminal(ctx) {
  * @returns {number} Exit code.
  */
 function stageVoice(ctx) {
+  if (ctx.options && ctx.options.skipAudio) {
+    ctx.say('voice skipped (--skip-audio)');
+    return 0;
+  }
   const script = ctx.manifest.audio && ctx.manifest.audio.voice;
   if (!script) return 0;
   const file = path.resolve(ctx.root, script);
@@ -116,7 +121,7 @@ function stageVoice(ctx) {
   }
   const code = run(findPython(), [file, '--root', path.dirname(file)], ctx.root);
   if (code !== 0) ctx.say('voice synthesis failed');
-  return 0;
+  return code === 0 ? 0 : 1;
 }
 
 /**
@@ -131,8 +136,12 @@ function stageRender(ctx) {
     ctx.say('manifest needs an engine page');
     return 1;
   }
-  const manifestRelative = path.relative(ctx.root, ctx.manifestPath).split(path.sep).join('/');
-  const page = '/' + engine.replace(/\\/g, '/') + '?manifest=/' + manifestRelative;
+  const manifestAbs = path.resolve(ctx.manifestPath);
+  const manifestRel = path.relative(ctx.root, manifestAbs).split(path.sep).join('/');
+  const inRoot = !manifestRel.startsWith('..') && !path.isAbsolute(manifestRel);
+  const page = '/' + engine.replace(/\\/g, '/') + '?manifest=/' + (inRoot ? manifestRel : '__manifest.json');
+  const prevEnvManifest = process.env.FF_MANIFEST_FILE;
+  process.env.FF_MANIFEST_FILE = manifestAbs;
   const frames = path.resolve(ctx.root, manifest.output.frames || path.join('shots', manifest.id + '_frames'));
   fs.mkdirSync(frames, { recursive: true });
   const size = frameSize(manifest.format);
@@ -142,10 +151,13 @@ function stageRender(ctx) {
   const verify = capture(process.execPath, [
     path.join(ctx.root, 'tools', 'preview_shots.mjs'),
     '--root', ctx.root, '--page', page,
+    '--manifest-file', manifestAbs,
     '--expect-manifest', manifest.id,
     '--out', path.join(ctx.root, 'shots', 'verify'),
   ], ctx.root);
   if (verify.code !== 0) {
+    if (prevEnvManifest === undefined) delete process.env.FF_MANIFEST_FILE;
+    else process.env.FF_MANIFEST_FILE = prevEnvManifest;
     ctx.say(verify.out.trim());
     ctx.say('manifest check failed: the page did not load ' + manifest.id);
     return 1;
@@ -159,6 +171,8 @@ function stageRender(ctx) {
     '--width', String(size.width), '--height', String(size.height),
     '--capture', 'fast',
   ], ctx.root);
+  if (prevEnvManifest === undefined) delete process.env.FF_MANIFEST_FILE;
+  else process.env.FF_MANIFEST_FILE = prevEnvManifest;
   return code;
 }
 
@@ -189,6 +203,10 @@ function stageEncode(ctx) {
  * @returns {number} Exit code.
  */
 function stageMix(ctx) {
+  if (ctx.options && ctx.options.skipAudio) {
+    ctx.say('mix skipped (--skip-audio)');
+    return 0;
+  }
   const script = ctx.manifest.audio && ctx.manifest.audio.bed;
   if (!script) return 0;
   const file = path.resolve(ctx.root, script);
@@ -231,6 +249,56 @@ function stageCover(ctx) {
 }
 
 /**
+ * Render path-traced GI plates (offline) for the film's key shots.
+ *
+ * The realtime engine is a rasteriser; this stage is the offline half. It
+ * writes one PNG plate per declared shot time so the looked-up ambient
+ * occlusion / bounce light is available as a still for covers, thumbnails and
+ * shot previews. Manifests opt in with `"stages": [..., "gi", ...]`.
+ * @param {object} ctx Stage context.
+ * @returns {number} Exit code.
+ */
+function stageGi(ctx) {
+  const manifest = ctx.manifest;
+  const geometry = manifest.assets && manifest.assets.geometry;
+  if (!geometry) {
+    ctx.say('gi skipped: manifest has no assets.geometry');
+    return 0;
+  }
+  const plateDir = manifest.output.giDir || path.join('shots', manifest.id + '_gi');
+  // Shot cards carry durations, not absolute times: walk the timeline and
+  // render one plate at the midpoint of every shot.
+  const shots = [];
+  let cursor = 0;
+  for (const shot of (manifest.shots || [])) {
+    if (typeof shot.at === 'number') { shots.push({ id: shot.id, at: shot.at }); }
+    else if (typeof shot.dur === 'number') { shots.push({ id: shot.id, at: cursor + shot.dur * 0.5 }); cursor += shot.dur; }
+  }
+  if (!shots.length) {
+    ctx.say('gi skipped: no shot times declared');
+    return 0;
+  }
+  const script = path.join(ctx.root, 'tools', 'pathtrace.mjs');
+  for (const shot of shots) {
+    const out = path.join(plateDir, (shot.id || 'shot') + '.png');
+    const code = run(process.execPath, [
+      script, '--manifest', ctx.manifestPath, '--out', out,
+      '--width', String(manifest.gi && manifest.gi.width ? manifest.gi.width : 135),
+      '--height', String(manifest.gi && manifest.gi.height ? manifest.gi.height : 240),
+      '--spp', String(manifest.gi && manifest.gi.spp ? manifest.gi.spp : 4),
+      '--depth', String(manifest.gi && manifest.gi.depth ? manifest.gi.depth : 2),
+      '--time', String(shot.at),
+    ], ctx.root);
+    if (code !== 0) {
+      ctx.say('gi failed for shot ' + (shot.id || shot.at));
+      return code;
+    }
+  }
+  ctx.say('gi plates -> ' + plateDir);
+  return 0;
+}
+
+/**
  * Run every checker and write the report.
  * @param {object} ctx Stage context.
  * @returns {number} Exit code.
@@ -243,6 +311,8 @@ function stageCheck(ctx) {
   const video = path.resolve(ctx.root, manifest.output.video);
   const report = buildReport(manifest, {
     root: ctx.root, sources, template, video, manifestPath: ctx.manifestPath,
+    requireMedia: true,
+    expectAudio: Boolean(manifest.audio) && !(ctx.options && ctx.options.skipAudio),
   });
   const outDir = path.resolve(ctx.root, manifest.output.reportDir || path.join('reports', manifest.id));
   const written = writeReport(report, outDir);
@@ -267,6 +337,7 @@ export const STAGES = {
   encode: { name: 'encode', description: '编码 mp4', run: stageEncode },
   mix: { name: 'mix', description: '混音床与口播', run: stageMix },
   cover: { name: 'cover', description: '渲染封面', run: stageCover },
+  gi: { name: 'gi', description: '离线路径追踪出 GI 底板（静态镜头）', run: stageGi },
   check: { name: 'check', description: '体检并写报告', run: stageCheck },
 };
 

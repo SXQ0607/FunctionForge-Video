@@ -10,7 +10,9 @@
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -36,7 +38,7 @@ const failures = [];
 /**
  * Register one test.
  * @param {string} name Test name.
- * @param {() => void} fn Test body.
+ * @param {(t?: object) => (void|Promise<void>)} fn Test body.
  * @returns {void}
  */
 function test(name, fn) {
@@ -296,7 +298,9 @@ test('the surface library has at least ten recipes', () => {
 });
 
 test('a film without a composition is rejected', () => {
-  const problems = auditLayout(skeletonManifest());
+  const manifest = skeletonManifest();
+  delete manifest.composition;
+  const problems = auditLayout(manifest);
   assert.ok(problems.some((problem) => problem.includes('composition')));
 });
 
@@ -338,16 +342,506 @@ test('the shipped manifest validates against its own contract', () => {
   assert.equal(result.ok, true, JSON.stringify(result.errors));
 });
 
+/* ---------- regression guards for the audited bugs ---------- */
+
+const { LAYER_TYPES, loadManifest } = await load('tools/manifest.mjs');
+const { TEMPLATE_PARAMS } = await load('tools/audit_shots.mjs');
+const { rgbaPrefix, drawTerminal } = await load('engine/modules/terminal.js');
+
+test('schema.json layer and palette enums stay in sync with the validator', () => {
+  const schema = JSON.parse(fs.readFileSync(path.join(root, 'engine', 'schema.json'), 'utf8'));
+  assert.deepEqual(schema.properties.layers.items.properties.type.enum.slice().sort(), LAYER_TYPES.slice().sort());
+  assert.deepEqual(schema.properties.palette.enum.slice().sort(), Object.keys(COLOR_TOKENS).sort());
+});
+
+test('LAYER_TYPES matches the runtime LAYERS registry in engine/layers.js', () => {
+  const source = fs.readFileSync(path.join(root, 'engine', 'layers.js'), 'utf8');
+  const match = /export const LAYERS = \{([^}]+)\}/.exec(source);
+  assert.ok(match, 'LAYERS export not found');
+  const runtimeKeys = match[1].split(',').map((part) => part.trim().split(':')[0].trim()).filter(Boolean);
+  assert.deepEqual(runtimeKeys.sort(), LAYER_TYPES.slice().sort());
+});
+
+test('template parameter whitelists equal the sketches real DEFAULTS keys', async () => {
+  for (const name of ['rain', 'blossom', 'swallow']) {
+    const mod = await load('engine/modules/genart/' + name + '.js');
+    assert.deepEqual(TEMPLATE_PARAMS[name].slice().sort(), Object.keys(mod.DEFAULTS).sort(), name);
+  }
+});
+
+test('an unknown palette is rejected even when the film has no scene plan', () => {
+  const manifest = skeletonManifest();
+  manifest.palette = 'totally-bogus-palette';
+  const result = validateManifest(manifest);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some((e) => e.includes('unknown palette')));
+});
+
+test('partial light overrides merge defaults and invalid positions fail validation', () => {
+  const merged = resolveScenePlan({ lights: { key: { intensity: 2.2 } } }, 'night');
+  assert.equal(merged.lights.key.intensity, 2.2);
+  assert.deepEqual(merged.lights.key.position, [-5.5, 7.2, 4.0]);
+  const manifest = skeletonManifest();
+  manifest.scene = { lights: { key: { position: 'far' } } };
+  assert.equal(validateManifest(manifest).ok, false);
+});
+
+test('the ff init skeleton passes manifest, shot, and layout checks out of the box', () => {
+  const manifest = skeletonManifest();
+  assert.equal(validateManifest(manifest, { root }).ok, true);
+  assert.equal(auditLayout(manifest).length, 0);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-skel-test-'));
+  const file = path.join(dir, 'film.manifest.json');
+  fs.writeFileSync(file, JSON.stringify(manifest, null, 2), 'utf8');
+  const shotRun = spawnSync(process.execPath, [path.join(root, 'tools', 'audit_shots.mjs'), file, file], { encoding: 'utf8' });
+  assert.equal(shotRun.status, 0, (shotRun.stdout || '') + (shotRun.stderr || ''));
+});
+
+test('every shipped manifest validates with root file checks', () => {
+  for (const id of ['v5', 'dawn', 'rain', 'data', 'winter', 'dunhuang']) {
+    const file = path.join(root, 'codefilm', id, 'film.manifest.json');
+    const { result } = loadManifest(file, { root });
+    assert.equal(result.ok, true, id + ': ' + result.errors.join('; '));
+  }
+});
+
+test('rgbaPrefix and terminal render valid CSS colours across non-night palettes', () => {
+  assert.equal(rgbaPrefix('#FFB35C'), 'rgba(255,179,92,');
+  const data = { title: 'test', exitCode: 0, lines: ['$ node ff.mjs', 'ok'] };
+  const makeCtx = () => {
+    const fills = [];
+    return {
+      fills, globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1, font: '',
+      textBaseline: '', textAlign: '',
+      fillRect() { fills.push(this.fillStyle); }, strokeRect() { fills.push(this.strokeStyle); },
+      fillText() {}, measureText: () => ({ width: 60 }),
+      save() {}, restore() {}, beginPath() {}, rect() {}, clip() {},
+    };
+  };
+  const early = makeCtx();
+  drawTerminal(early, data, { startAt: 2 }, 0.5, 'dawn', 1080, 1920);
+  assert.equal(early.fills.length, 0, 'terminal box must not be drawn before startAt');
+  for (const palette of ['night', 'dawn', 'paper', 'dunhuang', 'cinema', 'studio']) {
+    const ctx = makeCtx();
+    drawTerminal(ctx, data, { startAt: 1 }, 3, palette, 1080, 1920);
+    assert.ok(ctx.fills.length > 0, palette + ' drew nothing');
+    for (const style of ctx.fills) assert.ok(!/^#[0-9A-Fa-f]{6}/.test(String(style)), 'hex+alpha bug: ' + style);
+  }
+});
+
+test('probeMedia rejects pure-black or wrong-size videos and passes real ones', async () => {
+  const { findFfmpeg } = await load('tools/ffbin.mjs');
+  const { probeMedia } = await load('tools/report.mjs');
+  const ffmpeg = findFfmpeg();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-probe-test-'));
+  const blackMp4 = path.join(dir, 'black.mp4');
+  const goodMp4 = path.join(dir, 'good.mp4');
+  for (const [out, src] of [[blackMp4, 'color=c=black:s=320x180:d=1:r=30'], [goodMp4, 'testsrc2=s=320x180:d=1:r=30']]) {
+    const enc = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', src,
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', out], { encoding: 'utf8' });
+    if (enc.status !== 0) {
+      console.log('  (ffmpeg libx264 unavailable, skipping media pixel probe test)');
+      return;
+    }
+  }
+  const bad = probeMedia(blackMp4, dir, { width: 320, height: 180, duration: 1, fps: 30 });
+  assert.equal(bad.ok, false, 'pure black 1s video must fail probeMedia');
+  const good = probeMedia(goodMp4, dir, { width: 320, height: 180, duration: 1, fps: 30 });
+  assert.equal(good.ok, true, 'testsrc video should pass: ' + good.problems.join(';'));
+  const wrongSize = probeMedia(goodMp4, dir, { width: 640, height: 360, duration: 1, fps: 30 });
+  assert.equal(wrongSize.ok, false, 'wrong resolution must fail probeMedia');
+});
+
+/* ---------- visual audit ---------- */
+
+const audit = await load('engine/modules/audit.js');
+
+test('audit: luma and saturation are the WCAG / HSV definitions', () => {
+  assert.equal(Math.round(audit.luma(255, 255, 255)), 255);
+  assert.equal(audit.luma(0, 0, 0), 0);
+  assert.equal(audit.saturation(255, 0, 0), 1);
+  assert.equal(audit.saturation(128, 128, 128), 0);
+});
+
+test('audit: contrastRatio matches WCAG (21:1 black on white, 1:1 same colour)', () => {
+  assert.equal(Math.round(audit.contrastRatio({ r: 0, g: 0, b: 0 }, { r: 255, g: 255, b: 255 })), 21);
+  assert.equal(Math.round(audit.contrastRatio({ r: 30, g: 30, b: 30 }, { r: 30, g: 30, b: 30 })), 1);
+});
+
+test('audit: compositeOver blends with the source alpha', () => {
+  const half = audit.compositeOver({ r: 255, g: 255, b: 255, a: 0.5 }, { r: 0, g: 0, b: 0 });
+  assert.equal(Math.round(half.r), 128);
+  assert.equal(Math.round(half.g), 128);
+});
+
+test('audit: parseCssColor reads hex, rgb() and rgba(), and rejects junk', () => {
+  assert.deepEqual(audit.parseCssColor('#FF7A22'), { r: 255, g: 122, b: 34, a: 1 });
+  assert.deepEqual(audit.parseCssColor('rgb(1, 2, 3)'), { r: 1, g: 2, b: 3, a: 1 });
+  assert.deepEqual(audit.parseCssColor('rgba(1, 2, 3, 0.5)'), { r: 1, g: 2, b: 3, a: 0.5 });
+  assert.equal(audit.parseCssColor('not-a-colour'), null);
+});
+
+test('audit: evaluateMetrics fails dead black / blown white / oversaturation / flat range', () => {
+  const clean = { deadBlack: 0.1, blownWhite: 0.02, highSat: 0.05, lumaP10: 20, lumaP90: 80 };
+  assert.deepEqual(audit.evaluateMetrics(clean), []);
+  assert.equal(audit.evaluateMetrics({ ...clean, deadBlack: 0.4 }).length, 1);
+  assert.match(audit.evaluateMetrics({ ...clean, deadBlack: 0.4 })[0], /死黑/);
+  assert.match(audit.evaluateMetrics({ ...clean, blownWhite: 0.2 })[0], /过曝/);
+  assert.match(audit.evaluateMetrics({ ...clean, highSat: 0.3 })[0], /高饱和/);
+  assert.match(audit.evaluateMetrics({ ...clean, lumaP10: 12, lumaP90: 20 })[0], /明暗|明度/);
+});
+
+test('audit: limits are overridable per film', () => {
+  const metrics = { deadBlack: 0.244, blownWhite: 0, highSat: 0, lumaP10: 20, lumaP90: 80 };
+  assert.equal(audit.evaluateMetrics(metrics).length, 1);
+  assert.deepEqual(audit.evaluateMetrics(metrics, { deadBlack: 0.3 }), []);
+});
+
+test('audit: findTextBoxOverlaps ignores touching boxes and reports real overlaps', () => {
+  const a = { text: 'A', x: 0, y: 0, w: 100, h: 20 };
+  const touching = { text: 'B', x: 100, y: 0, w: 50, h: 20 };
+  const overlapping = { text: 'C', x: 60, y: 10, w: 60, h: 25 };
+  assert.equal(audit.findTextBoxOverlaps([a, touching]).length, 0);
+  const hits = audit.findTextBoxOverlaps([a, overlapping]);
+  assert.equal(hits.length, 1);
+  assert.ok(hits[0].area >= 12);
+});
+
+test('audit: overlapArea is zero when either box is edge-adjacent', () => {
+  assert.equal(audit.overlapArea({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 10, h: 10 }), 0);
+  assert.equal(audit.overlapArea({ x: 0, y: 0, w: 10, h: 10 }, { x: 9, y: 9, w: 4, h: 4 }), 1);
+});
+
+test('audit: boxesOutside measures how far a box crosses the safe rect', () => {
+  const safe = { x: 50, y: 50, w: 900, h: 1600 };
+  assert.equal(audit.boxesOutside([{ text: 'in', x: 60, y: 60, w: 100, h: 20 }], safe).length, 0);
+  const hits = audit.boxesOutside([{ text: 'out', x: 40, y: 60, w: 100, h: 20 }], safe);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].out, 10);
+});
+
+test('audit: metricsFromImageData counts dead black and bright pixels', () => {
+  /** @type {number[]} */
+  const data = [];
+  for (let i = 0; i < 100; i += 1) {
+    const v = i < 12 ? 2 : (i < 90 ? 60 : 255);
+    data.push(v, v, v, 255);
+  }
+  const metrics = audit.metricsFromImageData({ data, width: 10, height: 10 });
+  assert.equal(metrics.pixels, 100);
+  assert.equal(metrics.deadBlack, 0.12);
+  assert.equal(metrics.blownWhite, 0.1);
+  assert.ok(metrics.lumaP50 > 50 && metrics.lumaP50 < 70);
+});
+
+test('audit: pickDefaultTimes samples the steady middle, not the fades', async () => {
+  const { defaultTimes } = await load('tools/audit_visual.mjs');
+  const times = defaultTimes(12);
+  assert.equal(times.length, 6);
+  assert.ok(times[0] >= 1.0, 'first sample must clear the 0.85s HUD fade-in');
+  assert.ok(times[times.length - 1] <= 11.0, 'last sample must clear the 0.8s fade-out');
+});
+
+/* ---------- physics: particles + collisions ---------- */
+
+const physics = await load('engine/modules/physics.js');
+
+test('physics: gravity makes particles fall and the field is frame-deterministic', () => {
+  const make = () => physics.createParticles({ width: 1080, height: 1920, count: 40, seed: 7, floor: 1600, life: 0 });
+  const sim = make();
+  const a = sim.at(1).map((p) => [Math.round(p.x), Math.round(p.y)]);
+  const back = sim.at(0.4).map((p) => [Math.round(p.x), Math.round(p.y)]);
+  const again = sim.at(1).map((p) => [Math.round(p.x), Math.round(p.y)]);
+  assert.deepEqual(again, a, 'seeking backwards then forward must reproduce the same positions');
+  const fresh = make().at(1).map((p) => [Math.round(p.x), Math.round(p.y)]);
+  assert.deepEqual(fresh, a, 'a fresh simulator with the same seed must match');
+  const avg = (t) => make().at(t).reduce((sum, p) => sum + p.y, 0) / 40;
+  assert.ok(avg(1) > avg(0.2) + 50, 'gravity must pull particles down: ' + avg(0.2) + ' -> ' + avg(1));
+  assert.ok(back.length === 40);
+});
+
+test('physics: wind pushes the field sideways', () => {
+  // Wide world so nothing wraps around the frame edges during the test window.
+  const make = (wind) => physics.createParticles({
+    width: 100000, height: 100000, count: 30, seed: 3, gravity: 0, wind, floor: 99999,
+    emitter: { x: 100, y: 100, w: 200, h: 100 }, velocity: { x: 0, y: 0 },
+  });
+  const avgX = (sim, t) => sim.at(t).reduce((sum, p) => sum + p.x, 0) / 30;
+  const still = avgX(make(0), 1.2);
+  const windy = avgX(make(600), 1.2);
+  assert.ok(windy > still + 30, 'wind must move the field right: ' + still + ' -> ' + windy);
+});
+
+test('physics: particles bounce off a solid box collider instead of passing through', () => {
+  // One big box across the frame at y=900..1000; particles drop from above.
+  const sim = physics.createParticles({
+    width: 1080, height: 1920, count: 60, seed: 11, floor: 1800,
+    emitter: { x: 200, y: 860, w: 680, h: 20 },
+    velocity: { x: 0, y: 60 },
+    colliders: [{ x: 0, y: 1000, w: 1080, h: 60 }],
+  });
+  // Sample during the fall: no particle centre may be strictly inside the box.
+  for (const t of [0.2, 0.4, 0.7]) {
+    for (const p of sim.at(t)) {
+      const inside = p.y > 1000 && p.y < 1060;
+      assert.ok(!inside, 'particle centre inside solid box at t=' + t + ': ' + Math.round(p.y));
+    }
+  }
+});
+
+test('physics: particles bounce off the floor and never sink below it', () => {
+  const sim = physics.createParticles({
+    width: 1080, height: 1920, count: 12, seed: 5, floor: 1200, restitution: 0.6, drag: 0,
+    emitter: { x: 400, y: 900, w: 200, h: 20 }, velocity: { x: 0, y: 200 },
+  });
+  // After ~0.35s the first drops hit the floor; scan a window for an upwards velocity.
+  let sawBounce = false;
+  for (let i = 0; i < 60; i += 1) {
+    const t = 0.3 + i * 0.02;
+    for (const p of sim.at(t)) {
+      assert.ok(p.y <= 1200 + 0.001, 'below floor: ' + p.y);
+      if (p.vy < -1) sawBounce = true;
+    }
+  }
+  assert.ok(sawBounce, 'restitution must bounce particles back up after hitting the floor');
+});
+
+test('physics: a short life respawns particles so the field never empties', () => {
+  const sim = physics.createParticles({ width: 1080, height: 1920, count: 20, seed: 9, floor: 900, life: 1.0 });
+  const items = sim.at(6);
+  assert.equal(items.length, 20);
+  assert.ok(items.every((p) => p.age <= 1.0 + 1e-6), 'no particle may outlive its life: ' + Math.max(...items.map((p) => p.age)));
+});
+
+/* ---------- fluid simulation (stable fluids) ---------- */
+
+const { Fluid } = await load('engine/modules/fluid.js');
+
+test('fluid: the field is deterministic for the same seed and step count', () => {
+  const a = new Fluid({ width: 28, height: 28, seed: 5, dissipation: 0.1 });
+  const b = new Fluid({ width: 28, height: 28, seed: 5, dissipation: 0.1 });
+  a.seedField(3);
+  b.seedField(3);
+  for (let i = 0; i < 12; i += 1) { a.step(1 / 30); b.step(1 / 30); }
+  for (let i = 0; i < a.n; i += 1) {
+    assert.ok(Math.abs(a.d[i] - b.d[i]) < 1e-6, 'field diverged at cell ' + i);
+  }
+});
+
+test('fluid: dye decays under dissipation and never goes negative', () => {
+  const f = new Fluid({ width: 28, height: 28, seed: 5, dissipation: 0.6 });
+  f.seedField(4);
+  const before = f.totalDye();
+  assert.ok(before > 0, 'seeding must put dye in the field');
+  for (let i = 0; i < 60; i += 1) f.step(1 / 30);
+  const after = f.totalDye();
+  assert.ok(after < before, 'dissipation must reduce dye: ' + before + ' -> ' + after);
+  for (let i = 0; i < f.n; i += 1) assert.ok(f.d[i] >= 0, 'negative dye at cell ' + i);
+});
+
+test('fluid: pressure projection removes most of the divergence', () => {
+  const f = new Fluid({ width: 28, height: 28, seed: 5, iterations: 24 });
+  f.seedField(4);
+  f.addForce(f.w * 0.5, f.h * 0.5, 30, -12, 5);
+  const maxDiv = (fluid) => {
+    let m = 0;
+    for (let y = 1; y < fluid.h - 1; y += 1) {
+      for (let x = 1; x < fluid.w - 1; x += 1) {
+        const i = x + y * fluid.w;
+        const dv = 0.5 * (fluid.u[i + 1] - fluid.u[i - 1] + fluid.v[i + fluid.w] - fluid.v[i - fluid.w]);
+        m = Math.max(m, Math.abs(dv));
+      }
+    }
+    return m;
+  };
+  const before = maxDiv(f);
+  f.project(f.u, f.v);
+  const after = maxDiv(f);
+  assert.ok(after < before, 'projection must reduce divergence: ' + before + ' -> ' + after);
+});
+
+test('fluid: velocity decays when there is no forcing and no inflow', () => {
+  const f = new Fluid({ width: 28, height: 28, seed: 5, viscosity: 0.0002, dissipation: 0 });
+  f.seedField(4);
+  const before = f.maxSpeed();
+  for (let i = 0; i < 90; i += 1) f.step(1 / 30);
+  const after = f.maxSpeed();
+  assert.ok(after < before, 'unforced flow must slow down: ' + before + ' -> ' + after);
+});
+
+test('fluid: toRGBA writes tone-curved alpha and uses the requested colour', () => {
+  const f = new Fluid({ width: 8, height: 8, seed: 1 });
+  f.d[5] = 0.25;
+  const out = new Uint8ClampedArray(f.n * 4);
+  f.toRGBA(out, { r: 10, g: 20, b: 30 });
+  const o = 5 * 4;
+  assert.equal(out[o], 10);
+  assert.equal(out[o + 1], 20);
+  assert.equal(out[o + 2], 30);
+  assert.ok(out[o + 3] > Math.round(0.25 * 255), 'tone curve must lift low dye above linear');
+  assert.equal(out[0 + 3], 0, 'empty cells stay fully transparent');
+});
+
+/* ---------- 3D Gaussian splatting (software renderer) ---------- */
+
+const splat = await load('engine/modules/splat.js');
+
+test('splat: covariance composition and 2D projection are finite and positive', () => {
+  const rot = splat.eulerToMatrix(0, 0, 0);
+  const cov = splat.covarianceFrom(rot, [0.1, 0.1, 0.1]);
+  assert.ok(Math.abs(cov[0] - 0.01) < 1e-9, 'cov[0] is the x variance: ' + cov[0]);
+  assert.ok(Math.abs(cov[4] - 0.01) < 1e-9, 'cov[4] is the y variance: ' + cov[4]);
+  assert.ok(Math.abs(cov[8] - 0.01) < 1e-9, 'cov[8] is the z variance: ' + cov[8]);
+  const [a, b, c] = splat.projectCovariance(cov, [0, 0, 2], 800, 800);
+  assert.ok(a > 0 && c > 0, 'projected covariance diagonal must be positive');
+  assert.ok(Number.isFinite(b));
+});
+
+test('splat: eigen2 returns the right axes for an axis-aligned covariance', () => {
+  const e = splat.eigen2(4, 0, 1);
+  assert.equal(Math.round(e.major), 2);
+  assert.equal(Math.round(e.minor), 1);
+  const e2 = splat.eigen2(1, 0, 4);
+  assert.equal(Math.round(e2.major), 2);
+});
+
+test('splat: projectSplats culls points behind the camera and sorts far to near', () => {
+  const cam = splat.cameraFrom([0, 0, 0], [0, 0, -1], 60, 640, 480);
+  const sp = [
+    { x: 0, y: 0, z: -5, color: [255, 255, 255], alpha: 1, scale: [0.1, 0.1, 0.1] },
+    { x: 0, y: 0, z: -2, color: [255, 0, 0], alpha: 1, scale: [0.1, 0.1, 0.1] },
+    { x: 0, y: 0, z: 3, color: [0, 255, 0], alpha: 1, scale: [0.1, 0.1, 0.1] },
+  ];
+  const projected = splat.projectSplats(sp, cam);
+  assert.equal(projected.length, 2, 'the point behind the camera must be dropped');
+  assert.ok(projected[0].depth > projected[1].depth, 'output must be sorted far to near');
+});
+
+test('splat: rasterizeSplats writes colour and alpha into the RGBA buffer', () => {
+  const cam = splat.cameraFrom([0, 0, 0], [0, 0, -1], 60, 64, 64);
+  const projected = splat.projectSplats([
+    { x: 0, y: 0, z: -3, color: [200, 40, 40], alpha: 1, scale: [0.4, 0.4, 0.4] },
+  ], cam);
+  const buf = new Uint8ClampedArray(64 * 64 * 4);
+  const drawn = splat.rasterizeSplats(projected, 64, 64, buf);
+  assert.equal(drawn, 1);
+  let lit = 0;
+  for (let i = 3; i < buf.length; i += 4) if (buf[i] > 0) lit += 1;
+  assert.ok(lit > 0, 'the splat must cover some pixels');
+  // Center of the frame should carry the red colour.
+  const ci = (32 * 64 + 32) * 4;
+  assert.ok(buf[ci] > 120, 'centre red channel: ' + buf[ci]);
+  assert.ok(buf[ci + 1] < buf[ci], 'centre green should be below red');
+});
+
+test('splat: sampling a geometry asset scales millimetres to world units', () => {
+  const geometry = {
+    bbox: [-13.68, 0, -5, 956, 620, 117],
+    parts: { bed: { positions: [0, 0, 0, 956, 620, 117] } },
+  };
+  const splats = splat.sampleFromGeometry(geometry, { stride: 1, scale: 0.05 });
+  assert.equal(splats.length, 2);
+  for (const s of splats) {
+    assert.ok(Math.abs(s.x) < 10, 'world x must be in model scale, got ' + s.x);
+    assert.ok(s.y >= 0 && s.y < 8, 'world y must be in model scale, got ' + s.y);
+  }
+});
+
+/* ---------- path tracer (offline GI) ---------- */
+
+const pathtrace = await load('engine/modules/pathtrace.js');
+
+test('pathtrace: buildTriangles converts millimetres to world and counts triangles', () => {
+  const geometry = {
+    bbox: [0, 0, 0, 1000, 600, 100],
+    parts: {
+      ground: { positions: [0, 0, 0, 1000, 0, 0, 0, 0, 1000], indices: [0, 1, 2] },
+    },
+  };
+  const soup = pathtrace.buildTriangles(geometry, { center: { x: 500, z: 0 } });
+  assert.equal(soup.count, 1);
+  assert.ok(soup.bounds.max[0] - soup.bounds.min[0] < 12, 'world bounds must be in metres');
+  // Face normal must be unit length and identical for any winding.
+  const nx = soup.data[9], ny = soup.data[10], nz = soup.data[11];
+  assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-6, 'normal must be unit length, got ' + Math.hypot(nx, ny, nz));
+  assert.ok(ny >= 0, 'winding is normalised so the normal never points down: ' + ny);
+});
+
+test('pathtrace: renderPlate is deterministic for the same seed', () => {
+  const geometry = {
+    bbox: [0, 0, 0, 600, 600, 100],
+    parts: {
+      ground: { positions: [0, 0, 0, 600, 0, 0, 0, 0, 600], indices: [0, 1, 2] },
+      box: { positions: [200, 300, 200, 400, 300, 200, 200, 300, 400], indices: [0, 1, 2] },
+    },
+  };
+  const opts = {
+    width: 12, height: 16, spp: 1, seed: 4, maxDepth: 1,
+    position: [2, 4, 6], target: [0, 0, 0], fov: 50,
+    colors: { ground: [0.5, 0.5, 0.5], box: [0.7, 0.3, 0.2] },
+  };
+  const a = pathtrace.renderPlate(geometry, opts).data;
+  const b = pathtrace.renderPlate(geometry, opts).data;
+  assert.deepEqual(Array.from(a), Array.from(b), 'same seed must reproduce the plate');
+  assert.ok(a.some((v) => v > 0), 'the plate must not be pure black');
+});
+
+test('pathtrace: tonemap is monotonic and stays inside 8-bit range', () => {
+  const plate = { width: 3, height: 1, data: Float32Array.from([0, 0.2, 1, 3, 0.05, 0.5, 0.05, 0.5, 0.05]) };
+  const out = pathtrace.tonemap(plate, 1);
+  assert.ok(out[0] <= out[4], 'brighter linear input must not tone map darker');
+  assert.ok(out[0] >= 0 && out[0] <= 255);
+  for (const v of out) assert.ok(v >= 0 && v <= 255);
+});
+
+/* ---------- OBJ import (space modelling: any OBJ → engine asset) ---------- */
+
+const obj2asset = await load('tools/obj2asset.mjs');
+
+test('obj2asset: parses v/vn/f lines, fan-triangulates quads and computes missing normals', () => {
+  // A horizontal quad in model space (model Z is up): spans X and Y at z=0,
+  // so its geometric normal is ±Z.
+  const obj = [
+    'v 0 0 0', 'v 1000 0 0', 'v 1000 1000 0', 'v 0 1000 0',
+    'f 1 2 3 4',
+  ].join('\n');
+  const raw = obj2asset.parseObj(obj);
+  assert.equal(raw.positions.length / 3, 4, 'four vertices');
+  assert.equal(raw.indices.length / 3, 2, 'a quad must triangulate into two triangles');
+  assert.equal(raw.normals.length, raw.positions.length, 'every vertex gets a normal');
+  // Face normal of a horizontal quad must point along +Z (Z-up model).
+  const nz = raw.normals[2];
+  assert.ok(nz > 0.99, 'quad normal should point +Z, got ' + nz);
+});
+
+test('obj2asset: normalisePart scales into the asset unit and keeps bbox valid', () => {
+  const raw = obj2asset.parseObj('v 0 0 0\nv 1 0 0\nv 1 0 1\nf 1 2 3\n');
+  const part = obj2asset.normalisePart(raw, { scale: 100 });
+  assert.equal(part.positions.length, 9);
+  assert.equal(part.bbox.length, 6);
+  assert.ok(part.bbox[3] === 100, 'bbox must reflect ×100 scale: ' + part.bbox[3]);
+  assert.ok(part.bbox.every((v) => Number.isFinite(v)), 'bbox must be finite');
+});
+
+test('obj2asset: defaultRoles lists the scene-plan role names', () => {
+  const roles = obj2asset.defaultRoles();
+  assert.ok(roles.includes('terracePeak'));
+  assert.ok(roles.includes('roofs'));
+});
+
 /* ---------- run ---------- */
 
-for (const entry of tests) {
-  try {
-    entry.fn();
-    console.log('PASS  ' + entry.name);
-  } catch (error) {
-    failures.push(entry.name + ' :: ' + error.message);
-    console.log('FAIL  ' + entry.name + '  ' + error.message);
+async function runAll() {
+  for (const entry of tests) {
+    try {
+      await entry.fn();
+      console.log('PASS  ' + entry.name);
+    } catch (error) {
+      failures.push(entry.name + ' :: ' + error.message);
+      console.log('FAIL  ' + entry.name + '  ' + error.message);
+    }
   }
+  console.log('\n' + (tests.length - failures.length) + '/' + tests.length + ' 项通过');
+  if (failures.length) process.exitCode = 1;
 }
-console.log('\n' + (tests.length - failures.length) + '/' + tests.length + ' 项通过');
-if (failures.length) process.exitCode = 1;
+await runAll();

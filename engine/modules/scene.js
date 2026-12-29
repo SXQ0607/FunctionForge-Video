@@ -140,7 +140,8 @@ export function buildSandTable(manifest, palette, plan) {
       material.map = surface.map;
       material.normalMap = surface.normalMap;
       material.roughnessMap = surface.roughnessMap;
-      material.normalScale = new THREE.Vector2(1.15, 1.15);
+      material.normalScale = new THREE.Vector2(0.85, 0.85);
+      material.envMapIntensity = 0.45;
       const relief = resolved.relief[name] || 0;
       if (relief) displaceSurface(geometry, relief, name.startsWith('terrace_low') ? 150 : 90, 11 + name.length * 7);
       const finish = resolved.finishes[name];
@@ -158,6 +159,56 @@ export function buildSandTable(manifest, palette, plan) {
     parts[name] = mesh;
   }
   return { group, center: { x: cx, z: cz }, parts };
+}
+
+/**
+ * Create the light rig of a scene.
+ * @param {THREE.Scene} scene Scene to light.
+ * @param {string} palette Palette name.
+ * @param {object} plan Scene plan from the film manifest.
+ * @returns {object} Light handles.
+ */
+/**
+ * Build a small procedural studio/sky environment for PBR reflections (PMREM).
+ * Without scene.environment, metallic PBR surfaces reflect a black void.
+ *
+ * @param {THREE.WebGLRenderer} renderer Renderer owning the PMREM generator.
+ * @param {string} palette Palette name.
+ * @returns {THREE.Texture} Environment texture.
+ */
+export function createEnvironment(renderer, palette) {
+  const envScene = new THREE.Scene();
+  const geometry = new THREE.SphereGeometry(10, 32, 16);
+  const position = geometry.getAttribute('position');
+  const colors = new Float32Array(position.count * 3);
+  const top = new THREE.Color(colorToken(palette, 'ui', 'void')).lerp(new THREE.Color(colorToken(palette, 'scene', 'hemiSky')), 0.45);
+  const bottom = new THREE.Color(colorToken(palette, 'scene', 'floor'));
+  const tmp = new THREE.Color();
+  for (let i = 0; i < position.count; i += 1) {
+    const k = Math.max(0, Math.min(1, position.getY(i) / 10 * 0.5 + 0.5));
+    tmp.copy(bottom).lerp(top, k);
+    colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const sphere = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }));
+  envScene.add(sphere);
+  // Bright soft panel representing the key light so glossy edges catch a highlight.
+  const panel = new THREE.Mesh(
+    new THREE.PlaneGeometry(5, 3),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(colorToken(palette, 'scene', 'keyLight')).multiplyScalar(2.2), side: THREE.DoubleSide }),
+  );
+  panel.position.set(-4, 6, 5);
+  panel.lookAt(0, 0, 0);
+  envScene.add(panel);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const target = pmrem.fromScene(envScene, 0.05);
+  pmrem.dispose();
+  geometry.dispose();
+  sphere.material.dispose();
+  panel.geometry.dispose();
+  panel.material.dispose();
+  return target.texture;
 }
 
 /**

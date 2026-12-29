@@ -155,12 +155,15 @@ export function makeSurface(spec) {
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
   const normalMap = new THREE.CanvasTexture(normal);
   normalMap.wrapS = THREE.RepeatWrapping;
   normalMap.wrapT = THREE.RepeatWrapping;
+  normalMap.anisotropy = 8;
   const roughnessMap = new THREE.CanvasTexture(rough);
   roughnessMap.wrapS = THREE.RepeatWrapping;
   roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.anisotropy = 8;
   return { map, normalMap, roughnessMap };
 }
 
@@ -204,10 +207,16 @@ export function displaceSurface(geometry, amplitude, scale, seed) {
 export function addPlanarUV(geometry, repeatU = 1, repeatV = 1) {
   const position = geometry.getAttribute('position');
   if (!position) return;
+  geometry.computeBoundingBox();
+  const bb = geometry.boundingBox;
+  const spanX = Math.max(1e-6, bb.max.x - bb.min.x);
+  const spanZ = Math.max(1e-6, bb.max.z - bb.min.z);
   const uv = new Float32Array(position.count * 2);
   for (let i = 0; i < position.count; i += 1) {
-    uv[i * 2] = (position.getX(i) / 100) * repeatU;
-    uv[i * 2 + 1] = (position.getZ(i) / 100) * repeatV;
+    // Normalise to [0..repeat] across the part. Previously (pos_mm / 100) * repeat
+    // tiled the 256px texture ~50-90 times per object, turning grain into aliasing.
+    uv[i * 2] = ((position.getX(i) - bb.min.x) / spanX) * repeatU;
+    uv[i * 2 + 1] = ((position.getZ(i) - bb.min.z) / spanZ) * repeatV;
   }
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
@@ -295,10 +304,36 @@ export function gradeFrame(ctx, source, width, height, grade, state) {
   if (state.aberration > 0.01) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = state.aberration;
+    ctx.globalAlpha = Math.min(0.12, state.aberration * 0.5);
     ctx.filter = 'blur(0.6px)';
     ctx.drawImage(source, -state.aberration, 0, width, height);
     ctx.drawImage(source, state.aberration, 0, width, height);
+    ctx.restore();
+  }
+
+  // Soft highlight bloom (canvas-native blur, no per-frame JS pixel loop).
+  const bloomStrength = state.bloomStrength === undefined ? 0 : state.bloomStrength;
+  if (bloomStrength > 0.005) {
+    const bw = Math.max(1, Math.round(width / 4));
+    const bh = Math.max(1, Math.round(height / 4));
+    let bloomCanvas = gradeFrame._bloomCanvas;
+    if (!bloomCanvas) {
+      bloomCanvas = document.createElement('canvas');
+      gradeFrame._bloomCanvas = bloomCanvas;
+    }
+    if (bloomCanvas.width !== bw || bloomCanvas.height !== bh) {
+      bloomCanvas.width = bw;
+      bloomCanvas.height = bh;
+    }
+    const bctx = bloomCanvas.getContext('2d');
+    bctx.clearRect(0, 0, bw, bh);
+    bctx.filter = 'contrast(1.55) brightness(1.25) blur(2px)';
+    bctx.drawImage(ctx.canvas, 0, 0, bw, bh);
+    bctx.filter = 'none';
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = Math.min(0.4, bloomStrength);
+    ctx.drawImage(bloomCanvas, 0, 0, width, height);
     ctx.restore();
   }
 }

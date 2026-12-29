@@ -1,233 +1,247 @@
 {
-  "schema": "functionforge/film@2",
-  "id": "data-01",
-  "title": "函数锻造 · 数据卡",
-  "engine": "engine/player.html",
-  "palette": "night",
-  "format": "v",
-  "fps": 30,
-  "duration": 12,
-  "exposure": 1,
-  "fog": [
-    0,
-    0,
-    0,
-    1
-  ],
-  "route": {
-    "reveal": [
-      0,
-      1
-    ]
-  },
-  "timeline": {
-    "totalKm": 21.2,
-    "distanceLabel": "RENDER",
-    "distanceUnit": "FPS",
-    "title": "数据卡",
-    "subject": "DATA EXPLAINER",
-    "build": "BUILD 045",
-    "date": "2026·03·28",
-    "brand": "FUNCTIONFORGE-VIDEO",
-    "camera": [
-      {
-        "t": 0,
-        "pos": [
-          0,
-          0,
-          6
-        ],
-        "look": [
-          0,
-          0,
-          0
-        ],
-        "fov": 40
-      }
+ "schema": "functionforge/film@2",
+ "id": "data-01",
+ "title": "函数锻造 · 数据卡",
+ "engine": "engine/player.html",
+ "palette": "night",
+ "format": "v",
+ "fps": 30,
+ "duration": 12,
+ "exposure": 1,
+ "fog": [
+  0,
+  0,
+  0,
+  1
+ ],
+ "route": {
+  "reveal": [
+   0,
+   1
+  ]
+ },
+ "timeline": {
+  "totalKm": 21.2,
+  "distanceLabel": "RENDER",
+  "distanceUnit": "FPS",
+  "title": "数据卡",
+  "subject": "DATA EXPLAINER",
+  "build": "BUILD 045",
+  "date": "2026·03·28",
+  "brand": "FUNCTIONFORGE-VIDEO",
+  "camera": [
+   {
+    "t": 0,
+    "pos": [
+     0,
+     0,
+     6
     ],
-    "chapters": [
-      {
-        "at": 0,
-        "label": "FIGURE"
-      },
-      {
-        "at": 0.45,
-        "label": "BARS"
-      }
+    "look": [
+     0,
+     0,
+     0
     ],
-    "cues": [
-      {
-        "at": 1.2,
-        "until": 4.4,
-        "text": "数字不该是装饰"
-      },
-      {
-        "at": 6.6,
-        "until": 9.8,
-        "text": "它得从数据里长出来"
-      }
-    ]
+    "fov": 40
+   }
+  ],
+  "chapters": [
+   {
+    "at": 0,
+    "label": "FIGURE"
+   },
+   {
+    "at": 0.45,
+    "label": "BARS"
+   }
+  ],
+  "cues": [
+   {
+    "at": 1.2,
+    "until": 4.4,
+    "text": "数字不该是装饰"
+   },
+   {
+    "at": 6.6,
+    "until": 9.8,
+    "text": "它得从数据里长出来"
+   }
+  ]
+ },
+ "layers": [
+  {
+   "type": "field",
+   "params": {
+    "kind": "wash",
+    "params": {
+     "count": 3,
+     "radius": 0.55,
+     "seed": 91
+    },
+    "color": "amber",
+    "opacity": 0.34
+   }
   },
-  "layers": [
-    {
-      "type": "grade",
-      "params": {}
-    },
-    {
-      "type": "field",
-      "params": {
-        "kind": "grid",
-        "params": {
-          "spacing": 72,
-          "scroll": true,
-          "speed": 0.5
-        },
-        "color": "line",
-        "opacity": 0.4
-      }
-    },
-    {
-      "type": "field",
-      "params": {
-        "kind": "stars",
-        "params": {
-          "density": 70
-        },
-        "color": "dim",
-        "opacity": 0.5
-      }
-    },
-    {
-      "type": "data",
-      "params": {
-        "spec": {
-          "kind": "figure",
-          "value": 21.2,
-          "decimals": 1,
-          "unit": "FPS",
-          "caption": "本机实测 · 每秒渲染帧数",
-          "fontSize": 176,
-          "cy": 660
-        },
-        "startAt": 0.8,
-        "duration": 1.8,
-        "endAt": 5.4
-      }
-    },
-    {
-      "type": "data",
-      "params": {
-        "spec": {
-          "kind": "bars",
-          "max": 25,
-          "series": [
-            {
-              "label": "本机",
-              "value": 21.2
-            },
-            {
-              "label": "上游基线",
-              "value": 4.9,
-              "note": "Remotion 720p 公开基线"
-            }
-          ],
-          "rect": {
-            "x": 108,
-            "y": 940,
-            "w": 864,
-            "h": 420
-          }
-        },
-        "startAt": 5.8,
-        "duration": 1.8,
-        "endAt": 11.4
-      }
-    },
-    {
-      "type": "hud",
-      "params": {}
-    }
-  ],
-  "assets": {},
-  "shots": [
-    {
-      "id": "d1",
-      "name": "一个数字",
-      "dur": 5.4,
-      "intent": "先给一个真数字",
-      "art": {
-        "sketch": "data",
-        "params": {
-          "kind": "figure",
-          "value": 21.2
-        }
-      },
-      "captions": [
-        "数字不该是装饰"
-      ],
-      "sfx": [],
-      "hooks": [
-        "首帧封面",
-        "进度承诺"
-      ]
-    },
-    {
-      "id": "d2",
-      "name": "对比",
-      "dur": 6.6,
-      "intent": "让数字自己说话",
-      "art": {
-        "sketch": "data",
-        "params": {
-          "kind": "bars",
-          "max": 25
-        }
-      },
-      "captions": [
-        "它得从数据里长出来"
-      ],
-      "sfx": [],
-      "hooks": [
-        "动作切入",
-        "说设一半"
-      ]
-    }
-  ],
-  "source": [
-    "../../engine/player.js",
-    "../../engine/layers.js",
-    "../../engine/modules/data.js"
-  ],
-  "captionsSource": "film.manifest.json",
-  "sources": [
-    "engine/player.js",
-    "engine/layers.js",
-    "engine/modules/data.js",
-    "engine/modules/genart/factory.js"
-  ],
-  "stages": [
-    "validate",
-    "render",
-    "encode",
-    "check"
-  ],
-  "output": {
-    "video": "codefilm/data/函数锻造_数据卡_12秒.mp4",
-    "frames": "shots/data-01_frames",
-    "reportDir": "reports/data-01"
+  {
+   "type": "grade",
+   "params": {}
   },
-  "checks": [
-    "style",
-    "shots",
-    "layout"
-  ],
-  "composition": {
-    "focus": {
+  {
+   "type": "field",
+   "params": {
+    "kind": "grid",
+    "params": {
+     "spacing": 72,
+     "scroll": true,
+     "speed": 0.5
+    },
+    "color": "line",
+    "opacity": 0.4
+   }
+  },
+  {
+   "type": "field",
+   "params": {
+    "kind": "stars",
+    "params": {
+     "density": 70
+    },
+    "color": "dim",
+    "opacity": 0.5
+   }
+  },
+  {
+   "type": "data",
+   "params": {
+    "spec": {
+     "kind": "figure",
+     "value": 21.2,
+     "decimals": 1,
+     "unit": "FPS",
+     "caption": "本机实测 · 每秒渲染帧数",
+     "fontSize": 176,
+     "cy": 660
+    },
+    "startAt": 0.8,
+    "duration": 1.8,
+    "endAt": 5.4
+   }
+  },
+  {
+   "type": "data",
+   "params": {
+    "spec": {
+     "kind": "bars",
+     "max": 25,
+     "series": [
+      {
+       "label": "本机",
+       "value": 21.2
+      },
+      {
+       "label": "上游基线",
+       "value": 4.9,
+       "note": "Remotion 720p 公开基线"
+      }
+     ],
+     "rect": {
       "x": 108,
-      "y": 940,
+      "y": 880,
       "w": 864,
-      "h": 420
+      "h": 380
+     }
     },
-    "whitespace": 0.44
+    "startAt": 5.8,
+    "duration": 1.8,
+    "endAt": 11.4
+   }
+  },
+  {
+   "type": "hud",
+   "params": {}
   }
+ ],
+ "assets": {},
+ "shots": [
+  {
+   "id": "d1",
+   "name": "一个数字",
+   "dur": 5.4,
+   "intent": "先给一个真数字",
+   "art": {
+    "sketch": "data",
+    "params": {
+     "kind": "figure",
+     "value": 21.2
+    }
+   },
+   "captions": [
+    "数字不该是装饰"
+   ],
+   "sfx": [],
+   "hooks": [
+    "首帧封面",
+    "进度承诺"
+   ]
+  },
+  {
+   "id": "d2",
+   "name": "对比",
+   "dur": 6.6,
+   "intent": "让数字自己说话",
+   "art": {
+    "sketch": "data",
+    "params": {
+     "kind": "bars",
+     "max": 25
+    }
+   },
+   "captions": [
+    "它得从数据里长出来"
+   ],
+   "sfx": [],
+   "hooks": [
+    "动作切入",
+    "说设一半"
+   ]
+  }
+ ],
+ "source": [
+  "../../engine/player.js",
+  "../../engine/layers.js",
+  "../../engine/modules/data.js"
+ ],
+ "captionsSource": "film.manifest.json",
+ "sources": [
+  "engine/player.js",
+  "engine/layers.js",
+  "engine/modules/data.js",
+  "engine/modules/genart/factory.js"
+ ],
+ "stages": [
+  "validate",
+  "render",
+  "encode",
+  "check"
+ ],
+ "output": {
+  "video": "codefilm/data/函数锻造_数据卡_12秒.mp4",
+  "frames": "shots/data-01_frames",
+  "reportDir": "reports/data-01"
+ },
+ "checks": [
+  "style",
+  "shots",
+  "layout",
+  "visual"
+ ],
+ "composition": {
+  "focus": {
+   "x": 108,
+   "y": 940,
+   "w": 864,
+   "h": 420
+  },
+  "whitespace": 0.44
+ }
 }

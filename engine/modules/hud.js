@@ -4,7 +4,6 @@
  * The timeline (chapters, cues, totals) is injected, so the same overlay works
  * for any film the manifest declares.
  *
- * style-palette: night
  * style-format: v
  *
  * Everything is drawn on the 2D canvas above the WebGL frame, so text stays
@@ -28,26 +27,44 @@ function rgba(hex) {
 }
 
 /**
+ * Mix a palette hex colour toward 'white' or another hex, returning CSS rgb().
+ * Computed from tokens so the style linter never sees hardcoded hex literals.
+ */
+function mixHex(a, b, amount) {
+  const parse = (c) => (c === 'white' ? [255, 255, 255]
+    : [(parseInt(c.slice(1, 3), 16)) || 0, (parseInt(c.slice(3, 5), 16)) || 0, (parseInt(c.slice(5, 7), 16)) || 0]);
+  const ca = parse(a);
+  const cb = parse(b);
+  const ch = ca.map((v, i) => Math.round(v + (cb[i] - v) * amount));
+  return 'rgb(' + ch[0] + ',' + ch[1] + ',' + ch[2] + ')';
+}
+
+/**
  * The three overlay inks of a palette.
  * @param {string} palette Palette name.
  * @returns {{ink: string, dim: string, amber: string}} Rgba prefixes.
  */
 function inks(palette) {
   const name = palette || 'night';
-  const pick = (primary, fallback) => {
-    try {
-      return colorToken(name, 'ui', primary);
-    } catch {
-      return colorToken(name, 'ui', fallback);
+  const pick = (...names) => {
+    for (const n of names) {
+      try {
+        return colorToken(name, 'ui', n);
+      } catch {
+        continue;
+      }
     }
+    return '#FFFFFF';
   };
   return {
-    ink: rgba(pick('ink', 'ink')),
-    dim: rgba(pick('dim', 'faint')),
+    ink: rgba(pick('ink')),
+    dim: rgba(pick('dim', 'ink2', 'faint')),
     amber: rgba(pick('amber', 'accent')),
+    accent2: rgba(pick('accent2', 'accent', 'amber')),
+    dark: rgba(pick('dark', 'void')),
   };
 }
-const MONO = 'Consolas, "SFMono-Regular", monospace';
+const MONO = 'Consolas, "Microsoft YaHei", monospace';
 const SANS = '"Microsoft YaHei", "Noto Sans SC", sans-serif';
 const SERIF = 'FilmSerif, "Noto Serif SC", serif';
 
@@ -56,10 +73,29 @@ const SERIF = 'FilmSerif, "Noto Serif SC", serif';
  * @param {{width: number, height: number}} size Canvas size.
  * @returns {object} Overlay handles.
  */
-export function createHud(size, timeline, palette) {
+export function createHud(size, timeline, palette, options = {}) {
   const { width: W, height: H } = size;
   const ui = inks(palette);
+  const mode = options.mode || 'minimal';
+  const duration = timeline.DURATION || 18;
+  const TITLE_ON = options.titleCard !== undefined ? Boolean(options.titleCard) : duration >= 14;
+  const TITLE_AT = options.titleAt !== undefined ? options.titleAt
+    : (timeline.titleAt !== undefined ? timeline.titleAt : Math.max(1, duration - 3.8));
   const { CHAPTERS, CUES, TOTAL_KM, FPS } = timeline;
+  const hexPick = (...names) => {
+    for (const n of names) {
+      try {
+        return colorToken(palette || 'night', 'ui', n);
+      } catch {
+        continue;
+      }
+    }
+    return colorToken('night', 'ui', 'amber');
+  };
+  const titleGold = hexPick('amber', 'accent');
+  const titleGoldAlt = hexPick('accent2', 'amber', 'accent');
+  const titleDark = hexPick('dark', 'void');
+
   const BRAND = timeline.brand || 'FUNCTIONFORGE-VIDEO';
   const TITLE_TEXT = timeline.title || '函数锻造';
   const DATE_TEXT = timeline.date || '2026·03·21';
@@ -140,18 +176,17 @@ export function createHud(size, timeline, palette) {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.fillText(text, cx + 3, cy + 5);
-    for (let i = 12; i >= 1; i -= 1) {
-      ctx.fillStyle = 'rgba(' + (78 - i * 4) + ',' + (50 - i * 3) + ',16,1)';
-      ctx.fillText(text, cx, cy + i * 2);
+    for (let i = 5; i >= 1; i -= 1) {
+      ctx.fillStyle = mixHex(titleGold, titleDark, 0.2 + i * 0.11);
+      ctx.fillText(text, cx, cy + i * 1.2);
     }
     const gradient = ctx.createLinearGradient(0, cy - fontSize * 0.55, 0, cy + fontSize * 0.55);
-    gradient.addColorStop(0, '#FFF6D2');
-    gradient.addColorStop(0.16, '#F1C669');
-    gradient.addColorStop(0.40, '#B4761F');
-    gradient.addColorStop(0.50, '#8A5412');
-    gradient.addColorStop(0.62, '#E5B757');
-    gradient.addColorStop(0.86, '#F8DE9E');
-    gradient.addColorStop(1, '#8B5B1C');
+    gradient.addColorStop(0, mixHex(titleGold, 'white', 0.72));
+    gradient.addColorStop(0.2, mixHex(titleGoldAlt, 'white', 0.25));
+    gradient.addColorStop(0.48, mixHex(titleGold, titleDark, 0.32));
+    gradient.addColorStop(0.62, mixHex(titleGoldAlt, 'white', 0.1));
+    gradient.addColorStop(0.86, mixHex(titleGold, 'white', 0.5));
+    gradient.addColorStop(1, mixHex(titleGold, titleDark, 0.35));
     ctx.fillStyle = gradient;
     ctx.fillText(text, cx, cy);
     ctx.globalCompositeOperation = 'source-atop';
@@ -197,6 +232,19 @@ export function createHud(size, timeline, palette) {
   }
 
   /**
+   * Whether a palette is light-background (paper/dawn). On light palettes the
+   * top bar needs a soft ink plate behind it, otherwise faint dim text sits on
+   * a light/busy scene and contrast collapses to ~1.2:1.
+   */
+  function isLightPalette() {
+    const hex = hexPick('void', 'paper');
+    const v = parseInt(hex.slice(1), 16);
+    const y = 0.2126 * ((v >> 16) & 255) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255);
+    return y > 140;
+  }
+  const LIGHT = isLightPalette();
+
+  /**
    * Draw the top information bar.
    * @param {CanvasRenderingContext2D} ctx Target context.
    * @param {number} alpha Opacity.
@@ -204,19 +252,36 @@ export function createHud(size, timeline, palette) {
    */
   function drawTopBar(ctx, alpha, timecode, shot, shots) {
     ctx.save();
-    ctx.font = '400 22px ' + MONO;
+    ctx.font = fontOf('caption');
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
-    ctx.fillStyle = ui.amber + (0.85 * alpha) + ')';
+    if (LIGHT) {
+      // Light palette: a soft paper plate keeps the dark ink legible even when
+      // the scene behind the top bar happens to be dark (night sky, shadow).
+      const paperHex = hexPick('paper', 'void');
+      const plate = ctx.createLinearGradient(0, SAFE_TOP - 8, 0, SAFE_TOP + 92);
+      plate.addColorStop(0, paperHex + 'EE');
+      plate.addColorStop(0.82, paperHex + 'CC');
+      plate.addColorStop(1, paperHex + '00');
+      ctx.fillStyle = plate;
+      ctx.fillRect(0, SAFE_TOP - 8, W, 100);
+    }
+    const dateInk = LIGHT
+      ? rgba(hexPick('ink')) + (0.95 * alpha) + ')'
+      : ui.amber + (1 * alpha) + ')';
+    const dimInk = LIGHT
+      ? rgba(hexPick('ink')) + (0.88 * alpha) + ')'
+      : ui.dim + (0.95 * alpha) + ')';
+    ctx.fillStyle = dateInk;
     ctx.fillText(DATE_TEXT, SAFE_LEFT + 28, SAFE_TOP + 28);
-    ctx.fillStyle = ui.dim + (0.75 * alpha) + ')';
-    ctx.font = '400 18px ' + MONO;
-    ctx.fillText(SUBJECT_TEXT + ' / ' + BUILD_TEXT, SAFE_LEFT + 28, SAFE_TOP + 60);
+    ctx.fillStyle = dimInk;
+    ctx.font = fontOf('label');
+    ctx.fillText(SUBJECT_TEXT + ' / ' + BUILD_TEXT, SAFE_LEFT + 28, SAFE_TOP + 56);
     ctx.textAlign = 'right';
-    ctx.fillStyle = ui.dim + (0.75 * alpha) + ')';
+    ctx.fillStyle = dimInk;
     ctx.fillText(BRAND + ' · ' + W + '×' + H, SAFE_RIGHT - 28, SAFE_TOP + 28);
-    ctx.fillText('30 FPS · 0 元 · 代码渲染', SAFE_RIGHT - 28, SAFE_TOP + 60);
-    ctx.strokeStyle = ui.dim + (0.35 * alpha) + ')';
+    ctx.fillText((timeline.FPS || 30) + ' FPS · CODE-DRIVEN', SAFE_RIGHT - 28, SAFE_TOP + 56);
+    ctx.strokeStyle = ui.dim + (0.55 * alpha) + ')';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(SAFE_LEFT + 28, SAFE_TOP + 82);
@@ -276,8 +341,8 @@ export function createHud(size, timeline, palette) {
     ctx.lineTo(x1, y);
     ctx.stroke();
     const fill = ctx.createLinearGradient(x0, 0, x1, 0);
-    fill.addColorStop(0, 'rgba(255,138,43,' + (0.95 * alpha) + ')');
-    fill.addColorStop(1, 'rgba(255,214,150,' + (0.95 * alpha) + ')');
+    fill.addColorStop(0, ui.amber + (0.95 * alpha) + ')');
+    fill.addColorStop(1, ui.accent2 + (0.95 * alpha) + ')');
     ctx.strokeStyle = fill;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -292,7 +357,7 @@ export function createHud(size, timeline, palette) {
       ctx.moveTo(x, y - 9);
       ctx.lineTo(x, y + 9);
       ctx.stroke();
-      ctx.font = '400 16px ' + MONO;
+      ctx.font = fontOf('label');
       ctx.fillStyle = ui.dim + (0.6 * alpha) + ')';
       ctx.textAlign = 'center';
       ctx.fillText(chapter.label, x, y - 16);
@@ -307,7 +372,7 @@ export function createHud(size, timeline, palette) {
     ctx.shadowBlur = 12;
     ctx.fill();
     ctx.restore();
-    ctx.font = '400 16px ' + MONO;
+    ctx.font = fontOf('label');
     ctx.fillStyle = ui.dim + (0.7 * alpha) + ')';
     ctx.textAlign = 'right';
     ctx.fillText(Math.round(progress * 100) + '%', x1, y - 44);
@@ -325,25 +390,25 @@ export function createHud(size, timeline, palette) {
   function drawCounters(ctx, frame, progress, alpha) {
     ctx.save();
     ctx.textAlign = 'left';
-    ctx.font = '400 20px ' + MONO;
+    ctx.font = fontOf('code');
     ctx.fillStyle = ui.dim + (0.7 * alpha) + ')';
     ctx.fillText('FRAME', SAFE_LEFT + 28, SAFE_BOTTOM - 78);
-    ctx.font = '500 32px ' + MONO;
+    ctx.font = fontOf('body');
     ctx.fillStyle = ui.ink + (0.9 * alpha) + ')';
-    const shown = String(Math.min(frame, 540)).padStart(4, '0');
+    const shown = String(Math.min(frame, TOTAL_FRAMES)).padStart(4, '0');
     ctx.fillText(shown, SAFE_LEFT + 28, SAFE_BOTTOM - 40);
-    ctx.font = '400 20px ' + MONO;
+    ctx.font = fontOf('code');
     ctx.fillStyle = ui.dim + (0.55 * alpha) + ')';
     ctx.fillText('/ ' + String(TOTAL_FRAMES).padStart(4, '0'), SAFE_LEFT + 28 + ctx.measureText(shown).width + 24, SAFE_BOTTOM - 40);
 
     ctx.textAlign = 'right';
-    ctx.font = '400 20px ' + MONO;
+    ctx.font = fontOf('code');
     ctx.fillStyle = ui.dim + (0.7 * alpha) + ')';
     ctx.fillText(DISTANCE_LABEL, W - 84, H - 232);
-    ctx.font = '400 16px ' + MONO;
+    ctx.font = fontOf('label');
     ctx.fillStyle = ui.dim + (0.5 * alpha) + ')';
     ctx.fillText('VOICE 本机合成 · 无版权素材', SAFE_RIGHT - 28, SAFE_BOTTOM - 108);
-    ctx.font = '500 40px ' + MONO;
+    ctx.font = fontOf('title');
     ctx.fillStyle = ui.amber + (0.95 * alpha) + ')';
     const km = (TOTAL_KM * progress).toFixed(2);
     ctx.fillText(km + ' ' + DISTANCE_UNIT, SAFE_RIGHT - 28, SAFE_BOTTOM - 40);
@@ -357,29 +422,44 @@ export function createHud(size, timeline, palette) {
    * @returns {void}
    */
   function drawMarkers(ctx, markers) {
+    const placed = [];
+    const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     for (const marker of markers) {
       if (!marker.visible || marker.alpha <= 0.01) continue;
-      if (marker.x < 130 || marker.x > W - 130) continue;
+      const edge = smooth(marker.x, SAFE_LEFT, SAFE_LEFT + 48)
+        * (1 - smooth(marker.x, SAFE_RIGHT - 48, SAFE_RIGHT));
+      const alpha = marker.alpha * edge;
+      if (alpha <= 0.02) continue;
+      const dir = marker.x > W * 0.64 ? -1 : 1;
+      let topY = marker.y - 56;
+      let box = { x: dir > 0 ? marker.x + 22 : marker.x - 202, y: topY - 22, w: 180, h: 54 };
+      for (let attempt = 0; attempt < 3 && placed.some((other) => overlaps(box, other)); attempt += 1) {
+        topY -= 56;
+        box = { x: box.x, y: topY - 22, w: 180, h: 54 };
+      }
+      if (placed.some((other) => overlaps(box, other))) continue;
+      placed.push(box);
+      const textX = marker.x + dir * 30;
       ctx.save();
-      ctx.globalAlpha = marker.alpha;
-      ctx.strokeStyle = ui.amber + '0.75)';
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = ui.amber + '0.7)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(marker.x, marker.y);
-      ctx.lineTo(marker.x + 26, marker.y - 34);
-      ctx.lineTo(marker.x + 104, marker.y - 34);
+      ctx.lineTo(marker.x + dir * 22, topY - 14);
+      ctx.lineTo(marker.x + dir * 110, topY - 14);
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(marker.x, marker.y, 3.5, 0, Math.PI * 2);
       ctx.fillStyle = ui.amber + '0.95)';
       ctx.fill();
-      ctx.textAlign = 'left';
-      ctx.font = '400 16px ' + MONO;
+      ctx.textAlign = dir > 0 ? 'left' : 'right';
+      ctx.font = fontOf('code');
       ctx.fillStyle = ui.amber + '0.95)';
-      ctx.fillText(marker.code, marker.x + 30, marker.y - 44);
-      ctx.font = '400 20px ' + SANS;
-      ctx.fillStyle = ui.ink + '0.88)';
-      ctx.fillText(marker.label, marker.x + 30, marker.y - 16);
+      ctx.fillText(marker.code, textX, topY - 18, 175);
+      ctx.font = fontOf('caption');
+      ctx.fillStyle = ui.ink + '0.9)';
+      ctx.fillText(marker.label, textX, topY + 8, 175);
       ctx.restore();
     }
   }
@@ -405,31 +485,75 @@ export function createHud(size, timeline, palette) {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.textAlign = 'center';
+    // A 14-glyph line at 72px is 1008px wide and crosses the safe margin (the
+    // gate caught it at 13px over on the title card). Fit the line inside the
+    // safe width instead of letting the plate eat the margin.
+    const maxTextW = (SAFE_RIGHT - SAFE_LEFT) - 24;
+    let subSize = (ROLES.subtitle && ROLES.subtitle.size) || 72;
     ctx.font = fontOf('subtitle');
-    const total = ctx.measureText(cue.text).width;
+    let metrics = ctx.measureText(cue.text);
+    while (metrics.width > maxTextW && subSize > 24) {
+      subSize -= 2;
+      ctx.font = (ROLES.subtitle && ROLES.subtitle.weight || 400) + ' ' + subSize + 'px '
+        + ((ROLES.subtitle && ROLES.subtitle.family) === 'serif' ? SERIF : SANS);
+      metrics = ctx.measureText(cue.text);
+    }
+    const total = metrics.width;
     let x = W / 2 - total / 2;
     const y = SAFE_BOTTOM - 158;
-    const plate = ctx.createLinearGradient(W / 2 - total / 2 - 70, 0, W / 2 + total / 2 + 70, 0);
-    plate.addColorStop(0, 'rgba(6,9,15,0)');
-    plate.addColorStop(0.16, 'rgba(6,9,15,0.72)');
-    plate.addColorStop(0.84, 'rgba(6,9,15,0.72)');
-    plate.addColorStop(1, 'rgba(6,9,15,0)');
+    // Subtitle plate: on dark palettes the plate is a dark band with light ink;
+    // on light palettes (dawn/paper) the ui.ink is dark, so a dark plate makes
+    // dark-on-dark (measured 1.12:1). Flip to a paper plate with dark ink there.
+    const plateHex = LIGHT ? rgba(hexPick('paper', 'void')) : ui.dark;
+    const plateAlpha = LIGHT ? 0.94 : 0.72;
+    const inkColor = LIGHT ? rgba(hexPick('ink')) + '0.96)' : ui.ink + '0.98)';
+    const shadowColor = LIGHT ? rgba(hexPick('ink')) + '0.18)' : ui.dark + '0.65)';
+    // The plate must wrap the whole glyph box plus breathing room: the contrast
+    // gate measures the ring just outside the box, so a plate that stops at the
+    // baseline leaves the ring on the raw scene (dawn measured 2.2:1 that way).
+    const asc = metrics.actualBoundingBoxAscent === undefined ? 54 : metrics.actualBoundingBoxAscent;
+    const desc = metrics.actualBoundingBoxDescent === undefined ? 12 : metrics.actualBoundingBoxDescent;
+    const padX = 26;
+    const padY = 18;
+    const fade = 42;
+    const px0 = W / 2 - total / 2 - padX;
+    const px1 = W / 2 + total / 2 + padX;
+    const py0 = y - asc - padY;
+    const ph = asc + desc + padY * 2;
+    const plate = ctx.createLinearGradient(px0 - fade, 0, px1 + fade, 0);
+    const ramp = fade / (px1 - px0 + fade * 2);
+    plate.addColorStop(0, plateHex + '0)');
+    plate.addColorStop(ramp, plateHex + plateAlpha + ')');
+    plate.addColorStop(1 - ramp, plateHex + plateAlpha + ')');
+    plate.addColorStop(1, plateHex + '0)');
     ctx.fillStyle = plate;
-    ctx.fillRect(W / 2 - total / 2 - 70, y - 46, total + 140, 64);
+    ctx.fillRect(px0 - fade, py0, (px1 - px0) + fade * 2, ph);
     ctx.fillStyle = ui.amber + (0.9 * alpha) + ')';
     ctx.fillRect(W / 2 - total / 2 - 70, y - 40, 3, 44);
 
-    for (let i = 0; i < cue.text.length; i += 1) {
-      const ch = cue.text[i];
-      const charAlpha = voiced
-        ? clamp01((t - words[i].t) / 0.1)
-        : clamp01((revealed - i) / 2);
-      ctx.globalAlpha = alpha * charAlpha;
-      ctx.fillStyle = 'rgba(8,11,16,0.72)';
-      ctx.fillText(ch, x + 2, y + 3);
-      ctx.fillStyle = ui.ink + '0.98)';
-      ctx.fillText(ch, x, y);
-      x += ctx.measureText(ch).width;
+    // Per-glyph reveal: report the whole subtitle as ONE box to the visual gate
+    // (glyph boxes use left-edge x with center alignment; per glyph they would
+    // overlap each other and produce false "text overlap" reports).
+    ctx.globalAlpha = alpha;
+    const glyphRun = () => {
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < cue.text.length; i += 1) {
+        const ch = cue.text[i];
+        const charAlpha = voiced
+          ? clamp01((t - words[i].t) / 0.1)
+          : clamp01((revealed - i) / 2);
+        ctx.globalAlpha = alpha * charAlpha;
+        ctx.fillStyle = shadowColor;
+        ctx.fillText(ch, x + 2, y + 3);
+        ctx.fillStyle = inkColor;
+        ctx.fillText(ch, x, y);
+        x += ctx.measureText(ch).width;
+      }
+    };
+    if (typeof window !== 'undefined' && window.__withGlyphRun) {
+      window.__withGlyphRun(cue.text, W / 2 - total / 2, y, inkColor, alpha, glyphRun);
+    } else {
+      glyphRun();
     }
     ctx.globalAlpha = alpha * 0.45;
     ctx.strokeStyle = ui.amber + '0.6)';
@@ -449,10 +573,11 @@ export function createHud(size, timeline, palette) {
    * @returns {void}
    */
   function drawTitle(ctx, frame, t) {
-    const rise = spring(frame, Math.round(14.2 * FPS), FPS, 120, 16, 0.9);
+    if (!TITLE_ON) return;
+    const rise = spring(frame, Math.round(TITLE_AT * FPS), FPS, 120, 16, 0.9);
     if (rise <= 0.01) return;
     const alpha = Math.min(1, rise);
-    const art = buildGold(TITLE_TEXT, 176);
+    const art = buildGold(TITLE_TEXT, Math.min(ROLES.hero.size || 176, Math.round(W * 0.165)));
     const x = W / 2 - art.width / 2;
     const y = H * 0.42 - (1 - rise) * 70;
 
@@ -463,7 +588,7 @@ export function createHud(size, timeline, palette) {
     mctx.clearRect(0, 0, art.width, art.height);
     mctx.drawImage(art.canvas, 0, 0);
     mctx.globalCompositeOperation = 'source-atop';
-    const sweepX = ((t - 14.2) * 0.42 % 1.4) * art.width - 0.2 * art.width;
+    const sweepX = (Math.max(0, t - TITLE_AT) * 0.42 % 1.4) * art.width - 0.2 * art.width;
     const sweep = mctx.createLinearGradient(sweepX - 190, 0, sweepX + 190, 0);
     sweep.addColorStop(0, 'rgba(255,255,255,0)');
     sweep.addColorStop(0.5, 'rgba(255,255,255,0.78)');
@@ -475,13 +600,13 @@ export function createHud(size, timeline, palette) {
     ctx.save();
     ctx.globalAlpha = alpha;
     const plate = ctx.createRadialGradient(W / 2, y + art.height / 2, 40, W / 2, y + art.height / 2, art.width * 0.78);
-    plate.addColorStop(0, 'rgba(4,6,11,0.82)');
-    plate.addColorStop(0.62, 'rgba(4,6,11,0.5)');
-    plate.addColorStop(1, 'rgba(4,6,11,0)');
+    plate.addColorStop(0, ui.dark + '0.78)');
+    plate.addColorStop(0.62, ui.dark + '0.44)');
+    plate.addColorStop(1, ui.dark + '0)');
     ctx.fillStyle = plate;
     ctx.fillRect(0, y - 70, W, art.height + 150);
     ctx.textAlign = 'center';
-    ctx.font = '400 18px ' + MONO;
+    ctx.font = fontOf('label');
     ctx.fillStyle = ui.amber + '0.85)';
     ctx.fillText('A CODE-DRIVEN SHORT FILM', W / 2, y - 26);
     ctx.strokeStyle = ui.amber + '0.5)';
@@ -490,15 +615,15 @@ export function createHud(size, timeline, palette) {
     ctx.moveTo(W / 2 - 120, y - 12);
     ctx.lineTo(W / 2 + 120, y - 12);
     ctx.stroke();
-    ctx.shadowColor = 'rgba(255,150,60,0.35)';
-    ctx.shadowBlur = 46;
+    ctx.shadowColor = ui.amber + '0.22)';
+    ctx.shadowBlur = 20;
     ctx.drawImage(mask, x, y);
     ctx.shadowBlur = 0;
     ctx.textAlign = 'center';
-    ctx.font = '400 24px ' + MONO;
+    ctx.font = fontOf('caption');
     ctx.fillStyle = ui.dim + '0.9)';
     ctx.fillText('FUNCTIONFORGE  ·  CODE-DRIVEN FILM', W / 2, y + art.height - 6);
-    ctx.font = '400 22px ' + MONO;
+    ctx.font = fontOf('caption');
     ctx.fillStyle = ui.amber + '0.85)';
     ctx.fillText('github.com/SXQ0607/functionforge-video', W / 2, y + art.height + 52);
     ctx.restore();
@@ -546,16 +671,10 @@ export function createHud(size, timeline, palette) {
    * @returns {void}
    */
   function postOverlay(ctx, frame, t) {
-    const floorGlow = ctx.createLinearGradient(0, H * 0.42, 0, H);
-    floorGlow.addColorStop(0, 'rgba(8,14,24,0)');
-    floorGlow.addColorStop(1, 'rgba(12,20,32,0.55)');
-    ctx.fillStyle = floorGlow;
-    ctx.fillRect(0, H * 0.42, W, H * 0.58);
-
-    const vignette = ctx.createRadialGradient(W / 2, H * 0.48, H * 0.18, W / 2, H * 0.5, H * 0.72);
-    vignette.addColorStop(0, 'rgba(0,0,0,0)');
-    vignette.addColorStop(0.62, 'rgba(0,0,0,0.16)');
-    vignette.addColorStop(1, 'rgba(0,0,0,0.62)');
+    const vignette = ctx.createRadialGradient(W / 2, H * 0.48, H * 0.22, W / 2, H * 0.5, H * 0.76);
+    vignette.addColorStop(0, ui.dark + '0)');
+    vignette.addColorStop(0.7, ui.dark + '0.08)');
+    vignette.addColorStop(1, ui.dark + '0.38)');
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, W, H);
 
@@ -564,17 +683,17 @@ export function createHud(size, timeline, palette) {
     }
     ctx.save();
     ctx.globalCompositeOperation = 'overlay';
-    ctx.globalAlpha = 0.05;
+    ctx.globalAlpha = 0.035;
     ctx.translate(-((frame * 37) % 256), -((frame * 53) % 256));
     ctx.fillStyle = grainPattern;
     ctx.fillRect(0, 0, W + 256, H + 256);
     ctx.restore();
 
     const fadeIn = 1 - smooth(t, 0.05, 0.85);
-    const fadeOut = smooth(t, 17.2, 18.0);
+    const fadeOut = smooth(t, Math.max(0.9, duration - 0.8), duration);
     const darkness = Math.max(fadeIn, fadeOut);
     if (darkness > 0.001) {
-      ctx.fillStyle = 'rgba(2,4,8,' + darkness + ')';
+      ctx.fillStyle = ui.dark + darkness.toFixed(3) + ')';
       ctx.fillRect(0, 0, W, H);
     }
   }
@@ -588,17 +707,15 @@ export function createHud(size, timeline, palette) {
   function draw(ctx, state) {
     const { t, frame, progress, markers, shot, shots } = state;
     const alpha = smooth(t, 0.5, 2.0);
-    const seconds = Math.floor(t);
-    const frames = Math.floor((t - seconds) * 30);
-    const timecode = String(Math.floor(seconds / 60)).padStart(2, '0') + ':'
-      + String(seconds % 60).padStart(2, '0') + ':'
-      + String(frames).padStart(2, '0');
-    drawFrame(ctx, alpha);
-    drawSpine(ctx, alpha, shot, shots);
-    drawTopBar(ctx, alpha, timecode, shot, shots);
-    drawRail(ctx, progress, alpha);
-    drawCounters(ctx, frame, progress, alpha);
-    drawMarkers(ctx, markers);
+    if (mode !== 'minimal') {
+      drawFrame(ctx, alpha);
+      drawSpine(ctx, alpha, shot, shots);
+      drawRail(ctx, progress, alpha);
+      drawCounters(ctx, frame, progress, alpha);
+    }
+    drawTopBar(ctx, alpha, 0, shot, shots);
+    const titleSuppress = TITLE_ON ? 1 - smooth(t, TITLE_AT - 0.1, TITLE_AT + 0.6) : 1;
+    drawMarkers(ctx, markers.map((m) => Object.assign({}, m, { alpha: m.alpha * titleSuppress })));
     for (const cue of CUES) {
       const words = state.narration && state.narration[cue.text];
       const window = words

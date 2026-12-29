@@ -1,184 +1,185 @@
 {
-  "schema": "functionforge/film@2",
-  "id": "rain-01",
-  "title": "函数锻造 · 雨帘",
-  "engine": "engine/player.html",
-  "palette": "night",
-  "format": "v",
-  "fps": 30,
-  "duration": 8,
-  "exposure": 1,
-  "fog": [
-    0,
-    0,
-    0,
-    1
-  ],
-  "route": {
-    "reveal": [
-      0,
-      1
-    ]
-  },
-  "timeline": {
-    "totalKm": 6.2,
-    "distanceLabel": "PRECIPITATION",
-    "distanceUnit": "MM/H",
-    "title": "雨帘",
-    "subject": "GENERATIVE ART",
-    "build": "BUILD 044",
-    "date": "2026·03·28",
-    "brand": "FUNCTIONFORGE-VIDEO",
-    "camera": [
-      {
-        "t": 0,
-        "pos": [
-          0,
-          0,
-          6
-        ],
-        "look": [
-          0,
-          0,
-          0
-        ],
-        "fov": 40
-      }
+ "schema": "functionforge/film@2",
+ "id": "rain-01",
+ "title": "函数锻造 · 雨帘",
+ "engine": "engine/player.html",
+ "palette": "night",
+ "format": "v",
+ "fps": 30,
+ "duration": 8,
+ "exposure": 1,
+ "fog": [
+  0,
+  0,
+  0,
+  1
+ ],
+ "route": {
+  "reveal": [
+   0,
+   1
+  ]
+ },
+ "timeline": {
+  "totalKm": 6.2,
+  "distanceLabel": "PRECIPITATION",
+  "distanceUnit": "MM/H",
+  "title": "雨帘",
+  "subject": "GENERATIVE ART",
+  "build": "BUILD 044",
+  "date": "2026·03·28",
+  "brand": "FUNCTIONFORGE-VIDEO",
+  "camera": [
+   {
+    "t": 0,
+    "pos": [
+     0,
+     0,
+     6
     ],
-    "chapters": [
-      {
-        "at": 0,
-        "label": "RAIN"
-      },
-      {
-        "at": 0.55,
-        "label": "TEXT"
-      }
+    "look": [
+     0,
+     0,
+     0
     ],
-    "cues": [
-      {
-        "at": 1.2,
-        "until": 4.6,
-        "text": "雨，是一帧一帧算出来的"
-      }
-    ]
+    "fov": 40
+   }
+  ],
+  "chapters": [
+   {
+    "at": 0,
+    "label": "RAIN"
+   },
+   {
+    "at": 0.55,
+    "label": "TEXT"
+   }
+  ],
+  "cues": [
+   {
+    "at": 1.2,
+    "until": 4.6,
+    "text": "雨，是一帧一帧算出来的"
+   }
+  ]
+ },
+ "layers": [
+  {
+   "type": "grade",
+   "params": {}
   },
-  "layers": [
-    {
-      "type": "grade",
-      "params": {}
+  {
+   "type": "genart",
+   "params": {
+    "template": "rain",
+    "params": {
+     "DENSITY": 170,
+     "ANGLE": 9,
+     "OPACITY": 0.55
     },
-    {
-      "type": "genart",
-      "params": {
-        "template": "rain",
-        "params": {
-          "DENSITY": 170,
-          "ANGLE": 9,
-          "OPACITY": 0.55
-        },
-        "colors": {
-          "COLOR": "ink"
-        },
-        "blend": "screen"
-      }
+    "colors": {
+     "COLOR": "ink"
     },
-    {
-      "type": "hud",
-      "params": {}
-    }
-  ],
-  "assets": {
-    "narration": "codefilm/rain/assets/narration.json"
+    "blend": "screen"
+   }
   },
-  "shots": [
-    {
-      "id": "r1",
-      "name": "雨起",
-      "dur": 4,
-      "intent": "让雨先落下来",
-      "art": {
-        "sketch": "rain",
-        "params": {
-          "DENSITY": 170,
-          "ANGLE": 9,
-          "OPACITY": 0.55
-        }
-      },
-      "captions": [
-        "雨，是一帧一帧算出来的"
-      ],
-      "sfx": [
-        "rain-bed"
-      ],
-      "hooks": [
-        "动作切入",
-        "声音先行"
-      ]
-    },
-    {
-      "id": "r2",
-      "name": "雨停",
-      "dur": 4,
-      "intent": "收在一句说明上",
-      "art": {
-        "sketch": "rain",
-        "params": {
-          "DENSITY": 170,
-          "ANGLE": 9,
-          "OPACITY": 0.55
-        }
-      },
-      "captions": [],
-      "sfx": [
-        "rain-bed-out"
-      ],
-      "hooks": [
-        "删除气口",
-        "进度承诺"
-      ]
-    }
-  ],
-  "source": [
-    "../../engine/player.js",
-    "../../engine/layers.js",
-    "../../engine/modules/genart/index.js"
-  ],
-  "captionsSource": "film.manifest.json",
-  "sources": [
-    "engine/player.js",
-    "engine/layers.js",
-    "engine/modules/genart/index.js"
-  ],
-  "stages": [
-    "validate",
-    "voice",
-    "render",
-    "encode",
-    "mix",
-    "check"
-  ],
-  "audio": {
-    "voice": "codefilm/rain/make_narration.py",
-    "bed": "codefilm/rain/make_audio.py"
-  },
-  "output": {
-    "video": "codefilm/rain/函数锻造_雨帘_8秒.mp4",
-    "frames": "shots/rain-01_frames",
-    "reportDir": "reports/rain-01"
-  },
-  "checks": [
-    "style",
-    "shots",
-    "layout"
-  ],
-  "composition": {
-    "focus": {
-      "x": 108,
-      "y": 500,
-      "w": 864,
-      "h": 800
-    },
-    "whitespace": 0.42
+  {
+   "type": "hud",
+   "params": {}
   }
+ ],
+ "assets": {
+  "narration": "codefilm/rain/assets/narration.json"
+ },
+ "shots": [
+  {
+   "id": "r1",
+   "name": "雨起",
+   "dur": 4,
+   "intent": "让雨先落下来",
+   "art": {
+    "sketch": "rain",
+    "params": {
+     "DENSITY": 170,
+     "ANGLE": 9,
+     "OPACITY": 0.55
+    }
+   },
+   "captions": [
+    "雨，是一帧一帧算出来的"
+   ],
+   "sfx": [
+    "rain-bed"
+   ],
+   "hooks": [
+    "动作切入",
+    "声音先行"
+   ]
+  },
+  {
+   "id": "r2",
+   "name": "雨停",
+   "dur": 4,
+   "intent": "收在一句说明上",
+   "art": {
+    "sketch": "rain",
+    "params": {
+     "DENSITY": 170,
+     "ANGLE": 9,
+     "OPACITY": 0.55
+    }
+   },
+   "captions": [],
+   "sfx": [
+    "rain-bed-out"
+   ],
+   "hooks": [
+    "删除气口",
+    "进度承诺"
+   ]
+  }
+ ],
+ "source": [
+  "../../engine/player.js",
+  "../../engine/layers.js",
+  "../../engine/modules/genart/index.js"
+ ],
+ "captionsSource": "film.manifest.json",
+ "sources": [
+  "engine/player.js",
+  "engine/layers.js",
+  "engine/modules/genart/index.js"
+ ],
+ "stages": [
+  "validate",
+  "voice",
+  "render",
+  "encode",
+  "mix",
+  "check"
+ ],
+ "audio": {
+  "voice": "codefilm/rain/make_narration.py",
+  "bed": "codefilm/rain/make_audio.py"
+ },
+ "output": {
+  "video": "codefilm/rain/函数锻造_雨帘_8秒.mp4",
+  "frames": "shots/rain-01_frames",
+  "reportDir": "reports/rain-01"
+ },
+ "checks": [
+  "style",
+  "shots",
+  "layout",
+  "visual"
+ ],
+ "composition": {
+  "focus": {
+   "x": 108,
+   "y": 500,
+   "w": 864,
+   "h": 800
+  },
+  "whitespace": 0.42
+ }
 }

@@ -13,41 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-
-/**
- * Load the playwright browser API.
- * @returns {any} Playwright module.
- */
-function loadPlaywright() {
-  const candidates = ['playwright-core',
-    'D:/WBCC/tmp_scripts/flowforge/n8n/node_modules/playwright-core'];
-  for (const candidate of candidates) {
-    try {
-      return require(candidate);
-    } catch {
-      continue;
-    }
-  }
-  throw new Error('playwright-core was not found');
-}
-
-/**
- * Locate the local Chromium build.
- * @returns {string|undefined} Executable path.
- */
-function findChromium() {
-  const base = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
-  if (!fs.existsSync(base)) return undefined;
-  const builds = fs.readdirSync(base).filter((name) => name.startsWith('chromium-')).sort().reverse();
-  for (const build of builds) {
-    const exe = path.join(base, build, 'chrome-win64', 'chrome.exe');
-    if (fs.existsSync(exe)) return exe;
-  }
-  return undefined;
-}
+import { loadPlaywright, findChromium } from './browser_bin.mjs';
 
 /**
  * Serve the workspace over loopback.

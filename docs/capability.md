@@ -104,13 +104,26 @@ node tools/ff.mjs preview --manifest codefilm/v5/film.manifest.json
 
 | 环节 | 工具 | 成本 |
 |---|---|---|
-| 建模 | agentcad-K1（自家，纯标准库） | 0 |
+| 建模 | agentcad-K1（自家，纯标准库）；任意 OBJ 走 `tools/obj2asset.mjs` 导入 | 0 |
 | 画面 | three.js + Canvas2D，本机 Chromium | 0 |
 | 口播 | Windows System.Speech（Huihui Desktop） | 0 |
 | 音乐床 | ffmpeg lavfi 合成 | 0 |
 | 封面 | 本机 Playwright 渲模板 | 0 |
 | 字幕对齐 | TTS 实测时长 + 标点加权插值 | 0 |
 | 体检 | 本机 node 检查器 | 0 |
+
+## 八之二、本轮新增的物理与审片能力（2026-12-28）
+
+| 能力 | 做法 | 代码 |
+|---|---|---|
+| 像素 + 文字门禁 | 真渲帧量死黑/过曝/高饱和/层次，逐文字盒量重叠/越界/对比度 | `engine/modules/audit.js`、`tools/audit_visual.mjs`、`player.js __auditFrame` |
+| 光柱体积 | 加性光锥（顶亮底淡 + 法线柔边），可呼吸/摆动 | `engine/layers.js` `volumetric` |
+| 粒子物理 + 碰撞 | 重力/风/阻力 + AABB 反弹，确定性可回放 | `engine/modules/physics.js`、`factory.js` `debris` |
+| 体积雾（雾片） | 多层噪声雾平面，各自相位漂移 + 呼吸 | `engine/modules/mist.js`、`engine/layers.js` mist |
+| 路径追踪（离线 GI） | BVH + 余弦半球路径采样 + 阴影射线 → 线性 HDR → ACES 色调 → PNG 底板 | `engine/modules/pathtrace.js`、`tools/pathtrace.mjs` |
+| 3D 高斯泼溅 | 协方差矩阵 → 雅可比投影 → 2x2 特征分解 → 深度排序软件光栅（无 GPU） | `engine/modules/splat.js`、`engine/layers.js` `splat` |
+| 2D 流体 | 稳定流体：半拉格朗日平流 + Jacobi 压力投影 + 染料密度 | `engine/modules/fluid.js`、`factory.js` `fluid` |
+| 氛围光池 | 柔和径向底色，给暗画面真实影调层次 | `factory.js` `wash` |
 
 ## 九、边界与落后项
 

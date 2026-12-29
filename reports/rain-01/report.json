@@ -6,19 +6,19 @@
   "fps": 30,
   "duration": 8,
   "status": "pass",
-  "skipped": 1,
+  "skipped": 0,
   "checks": [
     {
       "name": "manifest",
       "status": "pass",
-      "detail": "ok",
+      "detail": "manifest 契约与素材文件检查通过",
       "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
     },
     {
       "name": "style",
       "status": "pass",
       "detail": "风格合规：通过（0 条提示）",
-      "output": "--- player.js [night] ---\n  字号:    色值: 0 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- index.js [night] ---\n  字号:    色值: 0 种\n风格合规：通过（0 条提示）"
+      "output": "--- player.js [night] ---\n  字号:    色值: 2 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- index.js [night] ---\n  字号:    色值: 0 种\n风格合规：通过（0 条提示）"
     },
     {
       "name": "shots",
@@ -33,11 +33,17 @@
       "output": ""
     },
     {
+      "name": "visual",
+      "status": "pass",
+      "detail": "VISUAL OK · 6/6 帧通过",
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.71,\"lumaP10\":19,\"lumaP50\":23,\"lumaP90\":64,\"pixels\":129600}\n  [PASS] t=2.2s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.28,\"lumaP10\":18,\"lumaP50\":23,\"lumaP90\":62,\"pixels\":129600}\n  [PASS] t=3.4s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":34.41,\"lumaP10\":18,\"lumaP50\":23,\"lumaP90\":69,\"pixels\":129600}\n  [PASS] t=4.6s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":34.38,\"lumaP10\":19,\"lumaP50\":23,\"lumaP90\":69,\"pixels\":129600}\n  [PASS] t=5.8s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.85,\"lumaP10\":19,\"lumaP50\":23,\"lumaP90\":65,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":34.27,\"lumaP10\":19,\"lumaP50\":23,\"lumaP90\":68,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+    },
+    {
       "name": "media",
-      "status": "skip",
-      "detail": "还没有成片（codefilm\\rain\\函数锻造_雨帘_8秒.mp4），先跑 ff build",
-      "output": ""
+      "status": "pass",
+      "detail": "1080x1920 · 8s · audio -34.1dB · mid luma 35.59",
+      "output": "{\"file\":\"codefilm\\\\rain\\\\函数锻造_雨帘_8秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":8,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":true,\"meanVolume\":-34.1,\"maxVolume\":-7.6,\"blackSegments\":0,\"midFrameMeanLuma\":35.59}"
     }
   ],
-  "generatedAt": "2026-12-28T17:00:59.091Z"
+  "generatedAt": "2026-12-28T21:46:05.062Z"
 }
