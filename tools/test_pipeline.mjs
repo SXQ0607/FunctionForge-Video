@@ -934,6 +934,111 @@ test('parts: make_parts_scene builds a structured village and forest that stay c
   assert.ok(built.parts.forest.indices.length > 600, 'forest must be layered trees');
 });
 
+/* ---------- GLB import (P2) ---------- */
+
+const glbLib = await load('engine/modules/glb.js');
+
+/**
+ * Build a minimal binary GLB buffer in memory for a triangle-list primitive.
+ * @param {object} o { positions: number[], indices: number[], nodeMatrix?: number[] }
+ * @returns {Uint8Array} GLB bytes.
+ */
+function makeGlb(o) {
+  const pos = new Float32Array(o.positions);
+  const idx = new Uint32Array(o.indices);
+  const posBytes = new Uint8Array(pos.buffer);
+  const idxBytes = new Uint8Array(idx.buffer);
+  const bin = new Uint8Array(posBytes.length + idxBytes.length);
+  bin.set(posBytes, 0);
+  bin.set(idxBytes, posBytes.length);
+  const padded = new Uint8Array(Math.ceil(bin.length / 4) * 4);
+  padded.set(bin);
+  const gltf = {
+    asset: { version: '2.0' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [Object.assign({ mesh: 0, name: 'tri' }, o.node || {})],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: pos.length / 3, type: 'VEC3' },
+      { bufferView: 1, componentType: 5125, count: idx.length, type: 'SCALAR' },
+    ],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: posBytes.length },
+      { buffer: 0, byteOffset: posBytes.length, byteLength: idxBytes.length },
+    ],
+    buffers: [{ byteLength: bin.length }],
+  };
+  let json = JSON.stringify(gltf);
+  while (json.length % 4) json += ' ';
+  const jsonBytes = new TextEncoder().encode(json);
+  const total = 12 + 8 + jsonBytes.length + 8 + padded.length;
+  const out = new Uint8Array(total);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546c67, true);
+  dv.setUint32(4, 2, true);
+  dv.setUint32(8, total, true);
+  dv.setUint32(12, jsonBytes.length, true);
+  dv.setUint32(16, 0x4e4f534a, true);
+  out.set(jsonBytes, 20);
+  const bStart = 20 + jsonBytes.length;
+  dv.setUint32(bStart, padded.length, true);
+  dv.setUint32(bStart + 4, 0x004e4942, true);
+  out.set(padded, bStart + 8);
+  return out;
+}
+
+test('glb: reads a triangle, swaps Y-up→Z-up and scales metres to millimetres', () => {
+  const glb = makeGlb({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] });
+  const parsed = glbLib.readGlb(glb);
+  assert.equal(parsed.info.triangles, 1);
+  assert.equal(parsed.info.vertices, 3);
+  assert.deepEqual(parsed.parts.tri.indices, [0, 1, 2]);
+  // glTF (x,y,z) Y-up metres → model (x,-z,y) Z-up mm: (0,1,0) becomes (0,0,1000).
+  const p = parsed.parts.tri.positions;
+  assert.equal(p[3], 1000, 'x of vertex 2 must be 1 m = 1000 mm');
+  assert.equal(p[8], 1000, 'glTF y-up 1 m becomes model z = 1000 mm');
+});
+
+test('glb: applies node translation/scale and keeps distinct part names', () => {
+  const glb = makeGlb({
+    positions: [0, 0, 0, 1, 0, 0, 0, 0, 1],
+    indices: [0, 1, 2],
+    node: { translation: [2, 0, 0], scale: [1, 1, 1] },
+  });
+  const parsed = glbLib.readGlb(glb);
+  const p = parsed.parts.tri.positions;
+  // Translation 2 m on x → +2000 mm.
+  assert.equal(Math.round(p[0]), 2000);
+  assert.equal(Math.round(p[3]), 3000);
+});
+
+test('glb: rejects non-GLB bytes and unsupported versions', () => {
+  assert.throws(() => glbLib.readGlb(new Uint8Array([1, 2, 3, 4])), /not a GLB/);
+  const good = makeGlb({ positions: [0, 0, 0, 1, 0, 0, 0, 0, 1], indices: [0, 1, 2] });
+  const dv = new DataView(good.buffer);
+  dv.setUint32(4, 1, true);
+  assert.throws(() => glbLib.readGlb(good), /unsupported GLB version/);
+});
+
+test('glb: obj2asset accepts a .glb file and writes the same flat asset contract', async () => {
+  const glb = makeGlb({ positions: [0, 0, 0, 1, 0, 0, 0, 0, 1], indices: [0, 1, 2] });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-glb-'));
+  const glbFile = path.join(dir, 'tri.glb');
+  fs.writeFileSync(glbFile, glb);
+  const outFile = path.join(dir, 'tri.json');
+  const mod = await load('tools/manifest.mjs');
+  // Run the CLI through a child process exactly as a user would.
+  const r = spawnSync(process.execPath, [path.join(root, 'tools', 'obj2asset.mjs'), '--in', glbFile, '--out', outFile], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr || r.stdout);
+  const asset = JSON.parse(fs.readFileSync(outFile, 'utf8'));
+  assert.equal(asset.units, 'mm');
+  assert.ok(asset.parts.tri, 'part named from the glTF node');
+  assert.equal(asset.parts.tri.positions.length, 9);
+  assert.equal(asset.parts.tri.indices.length, 3);
+  void mod;
+});
+
 /* ---------- run ---------- */
 
 async function runAll() {

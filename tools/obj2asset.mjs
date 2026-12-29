@@ -19,6 +19,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { readGlb } from '../engine/modules/glb.js';
 
 /**
  * Parse one OBJ file into flat arrays.
@@ -151,7 +152,8 @@ export function defaultRoles() {
 }
 
 /**
- * Entry point.
+ * Entry point. Accepts .obj or .glb/.gltf-binary; the output is always the
+ * same flat asset the engine reads.
  * @returns {void}
  */
 function main() {
@@ -166,22 +168,37 @@ function main() {
     else if (f === '--up') options.up = argv[++i];
   }
   if (!options.in || !options.out) {
-    console.error('usage: node tools/obj2asset.mjs --in <model.obj> --out <assets/model.json> [--part name] [--scale 1000] [--up y|z]');
+    console.error('usage: node tools/obj2asset.mjs --in <model.obj|model.glb> --out <assets/model.json> [--part name] [--scale 100] [--up y|z]');
     process.exitCode = 2;
     return;
   }
-  const text = fs.readFileSync(path.resolve(options.in), 'utf8');
-  const raw = parseObj(text);
-  const part = normalisePart(raw, { scale: options.scale, up: options.up });
-  const name = options.part || path.basename(options.in, path.extname(options.in));
+  const inputPath = path.resolve(options.in);
+  const ext = path.extname(inputPath).toLowerCase();
   const asset = {
     schema: 'agentcad/1',
-    units: options.up === 'z' ? 'mm' : 'mm',
-    source: path.basename(options.in),
-    bbox: part.bbox,
-    parts: { [name]: { positions: part.positions, normals: part.normals, indices: part.indices } },
+    units: 'mm',
+    source: path.basename(inputPath),
     imported: true,
   };
+  if (ext === '.glb') {
+    // GLB is already Y-up metres; readGlb does the axis swap + ×1000 to mm.
+    const parsed = readGlb(fs.readFileSync(inputPath), { partName: options.part || undefined });
+    asset.bbox = parsed.bbox;
+    asset.parts = parsed.parts;
+    fs.mkdirSync(path.dirname(path.resolve(options.out)), { recursive: true });
+    fs.writeFileSync(path.resolve(options.out), JSON.stringify(asset), 'utf8');
+    console.log('imported ' + options.in + ' -> ' + options.out
+      + '  parts=' + parsed.info.parts + '  verts=' + parsed.info.vertices
+      + '  tris=' + parsed.info.triangles
+      + '  bbox=' + parsed.bbox.map((n) => Number(n.toFixed(2))).join(','));
+    return;
+  }
+  const text = fs.readFileSync(inputPath, 'utf8');
+  const raw = parseObj(text);
+  const part = normalisePart(raw, { scale: options.scale, up: options.up });
+  const name = options.part || path.basename(inputPath, ext);
+  asset.bbox = part.bbox;
+  asset.parts = { [name]: { positions: part.positions, normals: part.normals, indices: part.indices } };
   fs.mkdirSync(path.dirname(path.resolve(options.out)), { recursive: true });
   fs.writeFileSync(path.resolve(options.out), JSON.stringify(asset), 'utf8');
   console.log('imported ' + options.in + ' -> ' + options.out

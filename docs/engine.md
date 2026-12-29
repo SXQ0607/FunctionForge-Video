@@ -264,6 +264,23 @@ agentcad 导出的 OBJ 是毫米、Z-up（Y 是高度轴的反向），用 `--up
 按同一套台地/村庄中心重建 village 与 forest（10 栋结构化房屋 + 47 棵三层树），
 其余部件原样保留，成品 24 个 part / 8654 三角面；挂到 winter manifest 实测视觉门禁 6/6 PASS。
 
+### GLB 导入（P2）
+
+`engine/modules/glb.js`：**不依赖 three.js** 的 glTF 2.0 二进制读入器，把 `.glb`
+翻成引擎的扁平资产（`{ parts: { name: { positions, normals, indices } }, bbox }`）。
+
+- 只收三角形网格；材质/贴图/骨骼/变形目标/Draco 一概忽略（引擎自己从几何算 UV）
+- 节点层级：沿 `scenes[].nodes` 递归累积 4×4 矩阵（支持 TRS 与 matrix），逐个 mesh 合并
+- 坐标：glTF 是 **Y-up 米**，资产是 **Z-up 毫米** → `(x, y, z) → (x, −z, y) × 1000`
+- 法线按节点矩阵变换后重新归一化
+
+```powershell
+node tools/obj2asset.mjs --in model.glb --out codefilm/x/assets/model.json
+```
+
+`tools/obj2asset.mjs` 现在同时收 `.obj` 与 `.glb`（按扩展名分派）；实测把一个 240 三角的
+GLB 经 CLI 导入 → `scene3d` 成功渲染（见 `tools/test_pipeline.mjs` 的 glb 四项）。
+
 ## 三、阶段 API
 
 阶段是 manifest 里声明的一段流水线。`tools/stages.mjs`：

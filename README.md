@@ -65,7 +65,7 @@ tools/
   visual_review.mjs    一键看图包（网格版 + 局部放大 + JSON + A/B 对比）
   test_pipeline.mjs    单元测试
   make_sandbox.py      沙盘几何生成脚本（纯标准库自包含生成，打 agentcad/1 schema 标签）
-  obj2asset.mjs       任意 OBJ 导入成引擎几何资产（v/vn/f 解析、四边面三角化、缺法线补面法线、米→资产单位）
+  obj2asset.mjs       任意 OBJ / GLB 导入成引擎几何资产（OBJ v/vn/f 解析 + GLB glTF2 读入、米→毫米、Y-up→Z-up）
   pathtrace.mjs       离线路径追踪出 PNG 底板（BVH + 余弦半球采样 + ACES 色调）
   objpack.py           OBJ → 浏览器直读的扁平几何
   make_cover.mjs       封面渲染

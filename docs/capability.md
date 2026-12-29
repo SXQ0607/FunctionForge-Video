@@ -104,6 +104,7 @@ node tools/ff.mjs preview --manifest codefilm/v5/film.manifest.json
 
 | 环节 | 工具 | 成本 |
 |---|---|---|
+| GLB 导入 | 无依赖 glTF 2.0 二进制读入器（节点 TRS 累积、Y-up→Z-up、米→毫米） | `engine/modules/glb.js`、`tools/obj2asset.mjs` |
 | 建模 | agentcad-K1（自家，纯标准库）；任意 OBJ 走 `tools/obj2asset.mjs` 导入 | 0 |
 | 画面 | three.js + Canvas2D，本机 Chromium | 0 |
 | 口播 | Windows System.Speech（Huihui Desktop） | 0 |
