@@ -41,9 +41,9 @@
     {
       "name": "media",
       "status": "pass",
-      "detail": "1080x1920 · 8s · audio -34.1dB · mid luma 35.59",
-      "output": "{\"file\":\"codefilm\\\\rain\\\\函数锻造_雨帘_8秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":8,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":true,\"meanVolume\":-34.1,\"maxVolume\":-7.6,\"blackSegments\":0,\"midFrameMeanLuma\":35.59}"
+      "detail": "1080x1920 · 8s · audio -34.1dB · mid luma 35.3",
+      "output": "{\"file\":\"codefilm\\\\rain\\\\函数锻造_雨帘_8秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":8,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":true,\"meanVolume\":-34.1,\"maxVolume\":-7.7,\"blackSegments\":0,\"midFrameMeanLuma\":35.3}"
     }
   ],
-  "generatedAt": "2026-12-28T21:46:05.062Z"
+  "generatedAt": "2026-12-29T08:18:59.586Z"
 }

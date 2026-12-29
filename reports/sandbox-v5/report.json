@@ -6,7 +6,7 @@
   "fps": 30,
   "duration": 18,
   "status": "pass",
-  "skipped": 1,
+  "skipped": 0,
   "checks": [
     {
       "name": "manifest",
@@ -40,10 +40,10 @@
     },
     {
       "name": "media",
-      "status": "skip",
-      "detail": "还没成片（预出片检查跳过 media）：codefilm\\v5\\函数锻造_沙盘_18秒.mp4",
-      "output": ""
+      "status": "pass",
+      "detail": "1080x1920 · 18s · audio -43.6dB · mid luma 31.48",
+      "output": "{\"file\":\"codefilm\\\\v5\\\\函数锻造_沙盘_18秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":18,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":true,\"meanVolume\":-43.6,\"maxVolume\":-30.4,\"blackSegments\":0,\"midFrameMeanLuma\":31.48}"
     }
   ],
-  "generatedAt": "2026-12-28T21:46:16.181Z"
+  "generatedAt": "2026-12-29T08:17:19.097Z"
 }

@@ -18,24 +18,84 @@
     "output"
   ],
   "properties": {
-    "schema": { "const": "functionforge/film@2" },
-    "id": { "type": "string", "minLength": 1 },
-    "title": { "type": "string", "minLength": 1 },
-    "engine": { "type": "string", "minLength": 1 },
-    "palette": { "enum": ["paper", "dunhuang", "cinema", "dawn", "studio", "night"] },
-    "format": { "enum": ["h", "v"] },
-    "fps": { "type": "integer", "minimum": 1, "maximum": 120 },
-    "duration": { "type": "number", "exclusiveMinimum": 0 },
-    "exposure": { "type": "number" },
-    "fog": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
-    "route": { "type": "object" },
-    "composition": { "type": "object" },
+    "schema": {
+      "const": "functionforge/film@2"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engine": {
+      "type": "string",
+      "minLength": 1
+    },
+    "palette": {
+      "enum": [
+        "paper",
+        "dunhuang",
+        "cinema",
+        "dawn",
+        "studio",
+        "night"
+      ]
+    },
+    "format": {
+      "enum": [
+        "h",
+        "v"
+      ]
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120
+    },
+    "duration": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "exposure": {
+      "type": "number"
+    },
+    "fog": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "route": {
+      "type": "object"
+    },
+    "composition": {
+      "type": "object"
+    },
     "timeline": {
       "type": "object",
       "properties": {
-        "camera": { "type": "array", "items": { "type": "object" } },
-        "cues": { "type": "array", "items": { "type": "object" } },
-        "chapters": { "type": "array", "items": { "type": "object" } }
+        "camera": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "chapters": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
       }
     },
     "layers": {
@@ -43,36 +103,91 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["type"],
+        "required": [
+          "type"
+        ],
         "properties": {
           "type": {
-            "enum": ["scene3d", "route", "snow", "hud", "grade", "terminal", "genart", "field", "data", "volumetric", "splat", "mist"]
+            "enum": [
+              "scene3d",
+              "route",
+              "snow",
+              "hud",
+              "grade",
+              "terminal",
+              "genart",
+              "field",
+              "data",
+              "volumetric",
+              "splat",
+              "mist"
+            ]
           },
-          "params": { "type": "object" }
+          "params": {
+            "type": "object"
+          }
         }
       }
     },
     "assets": {
       "type": "object"
     },
-    "shots": { "type": "array" },
-    "stages": { "type": "array", "items": { "type": "string" } },
-    "audio": { "type": "object" },
-    "terminal": { "type": "object" },
-    "cover": { "type": "object" },
+    "shots": {
+      "type": "array"
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "audio": {
+      "type": "object"
+    },
+    "terminal": {
+      "type": "object"
+    },
+    "cover": {
+      "type": "object"
+    },
     "output": {
       "type": "object",
-      "required": ["video"],
+      "required": [
+        "video"
+      ],
       "properties": {
-        "video": { "type": "string" },
-        "cover": { "type": "string" },
-        "frames": { "type": "string" },
-        "reportDir": { "type": "string" }
+        "video": {
+          "type": "string"
+        },
+        "cover": {
+          "type": "string"
+        },
+        "frames": {
+          "type": "string"
+        },
+        "reportDir": {
+          "type": "string"
+        }
       }
     },
     "checks": {
       "type": "array",
-      "items": { "enum": ["manifest", "style", "shots", "layout", "visual", "media"] }
+      "items": {
+        "enum": [
+          "manifest",
+          "style",
+          "shots",
+          "layout",
+          "visual",
+          "media"
+        ]
+      }
+    },
+    "gi": {
+      "type": "object"
+    },
+    "visualGate": {
+      "type": "object"
     }
   }
 }

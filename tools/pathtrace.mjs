@@ -22,9 +22,44 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { renderPlate, tonemap } from '../engine/modules/pathtrace.js';
+import { PART_ROLE } from '../engine/modules/plan.js';
+import { colorToken } from '../skills/code-frame-video/scripts/tokens.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
+
+/**
+ * Resolve a hex colour to linear RGB for the path tracer.
+ * @param {string} hex '#RRGGBB'.
+ * @returns {number[]} Linear [r, g, b] in 0..1.
+ */
+function linearOf(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]
+    .map((c) => Math.pow(c, 2.2));
+}
+
+/**
+ * Albedo per part from the manifest's scene plan + palette (so the GI plate is
+ * in the film's own colours instead of a flat default grey).
+ * @param {object} manifest Film manifest.
+ * @param {object} geometry Geometry asset.
+ * @returns {Record<string, number[]>} Part name → linear albedo.
+ */
+function partAlbedos(manifest, geometry) {
+  const palette = manifest.palette || 'night';
+  const roles = Object.assign({}, PART_ROLE, (manifest.scene && manifest.scene.roles) || {});
+  const out = {};
+  for (const name of Object.keys(geometry.parts || {})) {
+    const role = roles[name];
+    try {
+      out[name] = linearOf(colorToken(palette, 'scene', role || 'fallback'));
+    } catch {
+      out[name] = [0.45, 0.48, 0.52];
+    }
+  }
+  return out;
+}
 
 /**
  * Write an RGBA buffer as a PNG (8-bit RGBA, no filtering).
@@ -134,10 +169,22 @@ if (!options.manifest || !options.out) {
     const colors = {};
     const roles = process.env.FF_PLATE_COLORS ? JSON.parse(process.env.FF_PLATE_COLORS) : {};
     Object.assign(colors, roles);
+    // Palette-driven albedo (unless the caller overrode FF_PLATE_COLORS).
+    if (!Object.keys(colors).length) Object.assign(colors, partAlbedos(manifest, geometry));
+    // Sky + light colour from the palette so the plate matches the film grade.
+    const skyHex = colorToken(manifest.palette || 'night', 'ui', 'void');
+    const lightHex = colorToken(manifest.palette || 'night', 'scene', 'keyLight');
+    const sky = linearOf(skyHex);
+    const lightColor = linearOf(lightHex);
     const t0 = Date.now();
     const plate = renderPlate(geometry, {
       width: options.width, height: options.height, spp: options.spp, seed: options.seed,
       maxDepth: options.depth, position: cam.pos, target: cam.look, fov: cam.fov, colors,
+      lightColor,
+      sky,
+      skyTop: sky.map((c) => c * 0.55),
+      lightStrength: 2.4,
+      skyStrength: 1.4,
     });
     const rgba = tonemap(plate, options.exposure);
     writePng(path.resolve(root, options.out), options.width, options.height, rgba);

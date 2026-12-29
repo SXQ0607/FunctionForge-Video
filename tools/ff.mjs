@@ -149,7 +149,10 @@ export function check(options, manifest, manifestPath, root) {
   const report = buildReport(film, {
     root: projectRoot, sources, template, video, manifestPath: file,
     requireMedia: !options.allowMissingMedia,
-    expectAudio: !options.skipAudio,
+    // A film only expects an audio track when its manifest declares audio.
+    // (stageCheck already did this; ff check demanded audio for every film and
+    // failed silent films like winter the moment their mp4 existed.)
+    expectAudio: Boolean(film.audio) && !options.skipAudio,
   });
   const outDir = path.resolve(projectRoot, (film.output && film.output.reportDir) || path.join('reports', film.id));
   const written = writeReport(report, outDir);

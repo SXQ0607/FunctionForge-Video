@@ -6,7 +6,7 @@
   "fps": 30,
   "duration": 10,
   "status": "pass",
-  "skipped": 1,
+  "skipped": 0,
   "checks": [
     {
       "name": "manifest",
@@ -40,10 +40,10 @@
     },
     {
       "name": "media",
-      "status": "skip",
-      "detail": "还没成片（预出片检查跳过 media）：codefilm\\winter\\函数锻造_雪原_10秒.mp4",
-      "output": ""
+      "status": "pass",
+      "detail": "1080x1920 · 10s · no audio · mid luma 78.93",
+      "output": "{\"file\":\"codefilm\\\\winter\\\\函数锻造_雪原_10秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":10,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":false,\"blackSegments\":0,\"midFrameMeanLuma\":78.93}"
     }
   ],
-  "generatedAt": "2026-12-28T21:46:27.360Z"
+  "generatedAt": "2026-12-29T08:07:28.226Z"
 }

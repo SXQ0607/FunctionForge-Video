@@ -6,7 +6,7 @@
   "fps": 30,
   "duration": 12,
   "status": "pass",
-  "skipped": 1,
+  "skipped": 0,
   "checks": [
     {
       "name": "manifest",
@@ -40,10 +40,10 @@
     },
     {
       "name": "media",
-      "status": "skip",
-      "detail": "还没成片（预出片检查跳过 media）：codefilm\\dunhuang\\函数锻造_敦煌色_12秒.mp4",
-      "output": ""
+      "status": "pass",
+      "detail": "1080x1920 · 12s · no audio · mid luma 48.68",
+      "output": "{\"file\":\"codefilm\\\\dunhuang\\\\函数锻造_敦煌色_12秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":12,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":false,\"blackSegments\":0,\"midFrameMeanLuma\":48.68}"
     }
   ],
-  "generatedAt": "2026-12-28T21:46:21.673Z"
+  "generatedAt": "2026-12-29T08:12:32.615Z"
 }
