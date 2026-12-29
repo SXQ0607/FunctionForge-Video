@@ -188,6 +188,12 @@
     },
     "visualGate": {
       "type": "object"
+    },
+    "ao": {
+      "type": "object"
+    },
+    "rigid": {
+      "type": "object"
     }
   }
 }

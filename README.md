@@ -67,6 +67,9 @@ tools/
   make_sandbox.py      沙盘几何生成脚本（纯标准库自包含生成，打 agentcad/1 schema 标签）
   obj2asset.mjs       任意 OBJ / GLB 导入成引擎几何资产（OBJ v/vn/f 解析 + GLB glTF2 读入、米→毫米、Y-up→Z-up）
   pathtrace.mjs       离线路径追踪出 PNG 底板（BVH + 余弦半球采样 + ACES 色调）
+  bake_ao.mjs         离线烘焙逐顶点环境光遮蔽（路径追踪半球采样 → assets.ao）
+  bake_rigid.mjs      Rapier 预模拟刚体 → 轨迹缓存（浏览器只查表）
+  bake_fluid.mjs      流体做离线 flipbook → 每帧 alpha 网格
   objpack.py           OBJ → 浏览器直读的扁平几何
   make_cover.mjs       封面渲染
   preview_server.mjs   实时预览（拖时间轴逐帧、存盘刷新）

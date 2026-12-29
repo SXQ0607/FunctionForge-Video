@@ -291,6 +291,39 @@ GLB 经 CLI 导入 → `scene3d` 成功渲染（见 `tools/test_pipeline.mjs` �
 - `engine/modules/look.js`：`addPlanarUV` / `addBoxUV` 两个 THREE 包装
 - `engine/modules/scene.js`：`manifest.imported` 走 box，自生沙盘保持 planar
 
+### 离线 AO 进实时场景（P2 收尾）
+
+实时场景只有方向光阴影贴图，没有缝里的暗部。现在把路径追踪器当 AO 烘焙器用：
+
+```powershell
+node tools/bake_ao.mjs --manifest codefilm/v5/film.manifest.json --out codefilm/v5/assets/sandbox_parts_ao.json --rays 12
+```
+
+- `engine/modules/pathtrace.js` 的 `bakeVertexAO(geometry, { rays, maxDistance, seed })`：
+  每个顶点沿余弦加权半球打 `rays` 条射线，命中 BVH 即算遮挡，输出 0..1 的逃逸比例
+- `tools/bake_ao.mjs` 写成 `assets.ao`（`{ rays, maxDistance, parts: { part: number[] } }`）
+- `scene3d` 读到 `assets.ao` 时把 AO 乘进 `color` 顶点色（与已有 `bakeContactShade` 相乘不冲突）
+- `stages` 新增 `ao`（烘焙）与 `rigid`（Rapier 预模拟）两个阶段；manifest 的 `stages` 里加 `ao`
+  并写 `assets.ao` 路径即生效
+- 实测：v5/dawn/dunhuang/winter 四片挂 AO 后重渲，六片 `ff check` 全 PASS
+
+### 预模拟回放：Rapier 刚体 + 流体 flipbook（P3 收尾）
+
+「预烘焙 + 查表」让浏览器不做物理：
+
+| 工具 | 产物 | 回放图元 | 说明 |
+|---|---|---|---|
+| `tools/bake_rigid.mjs` | `rigid.json` | `field` 的 `kind: 'rigid'` | Rapier WASM 固定步长跑完，每帧每体 `[x, y, rotZ, rotW, size]` |
+| `tools/bake_fluid.mjs` | `fluid_flipbook.json` | `field` 的 `kind: 'fluidbook'` | 每帧 base64 alpha 网格（44×44），放大时双线性平滑 |
+
+```powershell
+node tools/bake_rigid.mjs --out codefilm/v5/assets/rigid.json --count 24 --duration 6
+node tools/bake_fluid.mjs --out codefilm/v5/assets/fluid_flipbook.json --grid 44 --seconds 6
+```
+
+`rigid` 的 `[x,y,rz,rw,size]` 里四元数按 `theta = 2*atan2(rz, rw)` 还原成 2D 旋转角，
+方块真的会翻滚落地；落地线 `floor = height * floorRatio` 与 Rapier 地板顶面对齐。
+
 ## 三、阶段 API
 
 阶段是 manifest 里声明的一段流水线。`tools/stages.mjs`：

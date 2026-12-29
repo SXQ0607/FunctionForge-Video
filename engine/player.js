@@ -64,11 +64,12 @@ async function loadAsset(path) {
 }
 
 const assetPaths = manifest.assets || {};
-const [geometry, route, narration, terminalData] = await Promise.all([
+const [geometry, route, narration, terminalData, ao] = await Promise.all([
   loadAsset(assetPaths.geometry),
   loadAsset(assetPaths.route),
   loadAsset(assetPaths.narration),
   loadAsset(assetPaths.terminal),
+  loadAsset(assetPaths.ao),
 ]);
 
 const markers = (geometry && geometry.markers) || [];
@@ -108,7 +109,7 @@ const center = { x: (bbox[0] + bbox[3]) / 2, z: (bbox[1] + bbox[4]) / 2 };
 const context = {
   THREE, scene, camera, renderer, ctx, width: WIDTH, height: HEIGHT,
   manifest, timeline, grade: gradeToken(manifest.palette), source: glCanvas,
-  assets: { geometry, route: routePoints, markers, narrationWords, terminal: terminalData },
+  assets: { geometry, route: routePoints, markers, narrationWords, terminal: terminalData, ao },
   center,
   cameraAt: (t) => cameraAt(cameraKeys, t),
   smooth, range, lerp,

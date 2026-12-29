@@ -38,7 +38,7 @@ function scene3d(params, context) {
   if (!scene.environment && context.renderer) {
     scene.environment = createEnvironment(context.renderer, palette);
   }
-  const table = buildSandTable(assets.geometry, palette, plan);
+  const table = buildSandTable(assets.geometry, palette, plan, assets.ao);
   scene.add(table.group);
   const lights = createLights(scene, palette, plan);
   const floor = new T.Mesh(

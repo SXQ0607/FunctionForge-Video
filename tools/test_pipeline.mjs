@@ -1083,6 +1083,79 @@ test('uv: box UV picks the dominant normal axis per vertex', () => {
   assert.ok(Math.abs(uvSide[1] - uvSide[5]) > 0.01, 'y moves V on a +x face');
 });
 
+/* ---------- baked AO (offline GI into the realtime scene) ---------- */
+
+const ptLib = await load('engine/modules/pathtrace.js');
+
+test('pathtrace: bakeVertexAO returns one AO per vertex, in 0..1, and is deterministic', () => {
+  // A floor with a ceiling above it: every upward ray from the floor is
+  // blocked, so the floor must come back visibly occluded (AO < 0.99).
+  const geometry = {
+    bbox: [0, 0, 0, 400, 400, 100],
+    parts: {
+      floor: { positions: [0, 0, 0, 400, 0, 0, 400, 400, 0, 0, 400, 0], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], indices: [0, 1, 2, 0, 2, 3] },
+      ceiling: { positions: [-50, -50, 50, 450, -50, 50, 450, 450, 50, -50, 450, 50], normals: [0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1], indices: [0, 2, 1, 0, 3, 2] },
+    },
+  };
+  const a = ptLib.bakeVertexAO(geometry, { rays: 8, maxDistance: 0.8, seed: 3 });
+  const b = ptLib.bakeVertexAO(geometry, { rays: 8, maxDistance: 0.8, seed: 3 });
+  assert.deepEqual(a, b, 'bake must be deterministic for the same seed');
+  assert.equal(a.floor.length, 4);
+  assert.equal(a.ceiling.length, 4);
+  for (const v of [...a.floor, ...a.ceiling]) assert.ok(v >= 0 && v <= 1, 'AO out of range: ' + v);
+  assert.ok(a.floor.some((v) => v < 0.99), 'floor under a ceiling must be occluded: ' + a.floor.join(','));
+});
+
+/* ---------- baked rigid bodies (Rapier offline) ---------- */
+
+const rigidMod = await load('tools/bake_rigid.mjs');
+
+test('rigid cache: Rapier bake drops every body onto the floor and stays deterministic', async () => {
+  const options = {
+    count: 10, duration: 3, fps: 30, width: 540, height: 960,
+    seed: 7, gravity: 18, restitution: 0.35, friction: 0.7, floorRatio: 0.86,
+  };
+  const cache = await rigidMod.simulate(options);
+  assert.equal(cache.frames, 90);
+  assert.equal(cache.count, 10);
+  assert.equal(cache.trajectory.length, 90);
+  assert.equal(cache.trajectory[0].length, 10);
+  // Each body row is [x, y, rotZ, rotW, size].
+  for (const row of cache.trajectory) {
+    for (const body of row) {
+      assert.equal(body.length, 5, 'row shape');
+      assert.ok(body[1] >= 0 && body[1] <= cache.height + 40, 'y inside the frame: ' + body[1]);
+    }
+  }
+  // After 3s everything has landed near the floor line.
+  const last = cache.trajectory[cache.frames - 1];
+  assert.ok(last.every((b) => b[1] >= cache.floor - 60), 'every body is at/near the floor');
+  // Deterministic re-run (Rapier is seeded by our rng; no wall clock).
+  const again = await rigidMod.simulate(options);
+  assert.deepEqual(again.trajectory[cache.frames - 1], last, 'same seed → same rest positions');
+});
+
+/* ---------- baked fluid flipbook ---------- */
+
+const fluidMod = await load('tools/bake_fluid.mjs');
+
+test('fluid flipbook: bake returns one base64 alpha grid per frame, decodable and bounded', () => {
+  const cache = fluidMod.bake({ grid: 16, fps: 12, seconds: 1, seed: 3, sources: 3, wind: 0.5, dissipation: 0.1 });
+  assert.equal(cache.frames, 12);
+  assert.equal(cache.data.length, 12);
+  assert.equal(cache.width, 16);
+  assert.equal(cache.height, 16);
+  for (const frame of cache.data) {
+    const bytes = Buffer.from(frame, 'base64');
+    assert.equal(bytes.length, 16 * 16, 'one byte of alpha per cell');
+    assert.ok(bytes.some((v) => v > 0), 'frame must contain some dye');
+    assert.ok(bytes.every((v) => v >= 0 && v <= 255));
+  }
+  // Deterministic: same options → identical bytes.
+  const again = fluidMod.bake({ grid: 16, fps: 12, seconds: 1, seed: 3, sources: 3, wind: 0.5, dissipation: 0.1 });
+  assert.deepEqual(again.data, cache.data);
+});
+
 /* ---------- run ---------- */
 
 async function runAll() {

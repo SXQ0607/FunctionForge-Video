@@ -121,6 +121,9 @@ node tools/ff.mjs preview --manifest codefilm/v5/film.manifest.json
 | 光柱体积 | 加性光锥（顶亮底淡 + 法线柔边），可呼吸/摆动 | `engine/layers.js` `volumetric` |
 | 粒子物理 + 碰撞 | 重力/风/阻力 + AABB 反弹，确定性可回放 | `engine/modules/physics.js`、`factory.js` `debris` |
 | 体积雾（雾片） | 多层噪声雾平面，各自相位漂移 + 呼吸 | `engine/modules/mist.js`、`engine/layers.js` mist |
+| Rapier 刚体预模拟 | 离线固定步长解算 → 轨迹缓存；回放只查表（rigid 图元） | `tools/bake_rigid.mjs` |
+| 流体 flipbook | 离线稳定流体 → 每帧 alpha 网格，双线性放大回放（fluidbook 图元） | `tools/bake_fluid.mjs` |
+| 逐顶点 AO | 路径追踪器打半球射线烘焙 AO，乘入顶点色 | `engine/modules/pathtrace.js` `bakeVertexAO`、`tools/bake_ao.mjs` |
 | 路径追踪（离线 GI） | BVH + 余弦半球路径采样 + 阴影射线 → 线性 HDR → ACES 色调 → PNG 底板 | `engine/modules/pathtrace.js`、`tools/pathtrace.mjs` |
 | 镜头母版库 | 8 个锁死构图母版（空镜/数据卡/双柱/网格/3D慢推/浅底标题/流体/点云）+ `shot_templates.mjs` |
 | 一键看图包 | 网格版 + 字幕/主体放大裁片 + 逐盒 JSON + A/B 对比 | `tools/visual_review.mjs` |

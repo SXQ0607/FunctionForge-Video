@@ -133,7 +133,8 @@
  ],
  "assets": {
   "geometry": "codefilm/v5/assets/sandbox_parts.json",
-  "route": "codefilm/v5/assets/route.json"
+  "route": "codefilm/v5/assets/route.json",
+  "ao": "codefilm/v5/assets/sandbox_parts_ao.json"
  },
  "shots": [
   {
@@ -193,6 +194,7 @@
  ],
  "stages": [
   "validate",
+  "ao",
   "render",
   "encode",
   "gi",

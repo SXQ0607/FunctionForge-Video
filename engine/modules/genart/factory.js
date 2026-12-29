@@ -485,6 +485,81 @@ function debris(ctx, frame, width, height, p) {
 }
 
 /**
+ * Draw rigid bodies from a baked trajectory cache (tools/bake_rigid.mjs).
+ *
+ * The browser never runs physics: each body's [x, y, rotZ, rotW, size] per
+ * frame was solved offline by Rapier at a fixed step. Playback is a pure
+ * lookup, so it is deterministic and instant, and the bodies really tumble
+ * and come to rest (positions and rotation both come from the cache).
+ *
+ * The cache is loaded asynchronously once per URL; until it arrives the
+ * primitive draws nothing (a frame of empty ground, never a crash).
+ *
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function rigid(ctx, frame, width, height, p) {
+  const cache = rigidCache(p.src);
+  if (!cache) return;
+  const f = Math.max(0, Math.min(cache.frames - 1, Math.round(frame)));
+  const row = cache.trajectory[f];
+  if (!row) return;
+  ctx.save();
+  ctx.fillStyle = p.color;
+  for (const body of row) {
+    const [x, y, rz, rw, size] = body;
+    // Quaternion z,w → 2D angle: theta = 2 atan2(z, w).
+    const angle = 2 * Math.atan2(rz, rw);
+    const alpha = (p.opacity === undefined ? 0.9 : p.opacity);
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    if ((p.shape || 'box') === 'box') {
+      const hw = size, hh = size * 0.7;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      const pts = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
+      pts.forEach(([px, py], i) => {
+        const rx = x + px * c - py * s;
+        const ry = y + px * s + py * c;
+        if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      });
+      ctx.closePath();
+    } else {
+      ctx.arc(x, y, size * 0.8, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Per-primitive rigid cache: URL → parsed cache (or null while loading).
+ * @type {Map<string, object|null>}
+ */
+const rigidCaches = new Map();
+
+/**
+ * Fetch a rigid trajectory cache once (no-op in Node, where fetch of local
+ * files is not available — the unit tests only check the cache shape).
+ * @param {string} src URL path under the server root.
+ * @returns {object|null} Cache or null.
+ */
+function rigidCache(src) {
+  if (!src || typeof fetch !== 'function') return null;
+  if (!rigidCaches.has(src)) {
+    rigidCaches.set(src, null);
+    fetch('/' + String(src).replace(/^\/+/, ''))
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => rigidCaches.set(src, data))
+      .catch(() => rigidCaches.set(src, null));
+  }
+  return rigidCaches.get(src);
+}
+
+/**
  * Draw a 2D fluid dye field (stable-fluids simulation, see engine/modules/fluid.js).
  *
  * The simulation is stepped to the frame's time on a small grid, blitted into an
@@ -498,6 +573,97 @@ function debris(ctx, frame, width, height, p) {
  * @param {object} p Primitive parameters.
  * @returns {void}
  */
+/**
+ * Play back a baked fluid flipbook (tools/bake_fluid.mjs): per-frame base64
+ * alpha grids, decoded to an ImageData and drawn scaled up with smoothing.
+ *
+ * Same trade as `rigid`: the expensive solve happened offline, so playback is
+ * an array lookup — cheap and identical on every seek.
+ * @param {CanvasRenderingContext2D} ctx Target context.
+ * @param {number} frame Frame index.
+ * @param {number} width Frame width.
+ * @param {number} height Frame height.
+ * @param {object} p Primitive parameters.
+ * @returns {void}
+ */
+function fluidbook(ctx, frame, width, height, p) {
+  const cache = fluidBookCache(p.src);
+  if (!cache) return;
+  const f = Math.max(0, cache.frames ? Math.min(cache.frames - 1, Math.round(frame * (cache.fps / (p.fps || 30)))) : 0, 0);
+  const b64 = cache.data[Math.min(cache.data.length - 1, Math.round(f))];
+  if (!b64) return;
+  const bytes = base64Bytes(b64);
+  const gw = cache.width;
+  const gh = cache.height;
+  let canvas = fluidBookCache.canvas;
+  if (!canvas) {
+    canvas = fluidBookCache.canvas = { c: null, img: null, gw: 0, gh: 0 };
+  }
+  if (!canvas.c || canvas.gw !== gw || canvas.gh !== gh) {
+    canvas.c = document.createElement('canvas');
+    canvas.c.width = gw;
+    canvas.c.height = gh;
+    canvas.gw = gw;
+    canvas.gh = gh;
+    canvas.img = canvas.c.getContext('2d').createImageData(gw, gh);
+  }
+  const image = canvas.img;
+  const rgb = p.rgb || { r: 206, g: 220, b: 235 };
+  for (let i = 0; i < gw * gh; i += 1) {
+    const a = bytes[i] || 0;
+    const o = i * 4;
+    image.data[o] = rgb.r;
+    image.data[o + 1] = rgb.g;
+    image.data[o + 2] = rgb.b;
+    image.data[o + 3] = a;
+  }
+  canvas.c.getContext('2d').putImageData(image, 0, 0);
+  ctx.save();
+  ctx.globalAlpha = p.opacity === undefined ? 0.95 : p.opacity;
+  ctx.globalCompositeOperation = p.blend || 'screen';
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(canvas.c, 0, 0, width, height);
+  ctx.restore();
+}
+
+/**
+ * Per-URL flipbook cache.
+ * @type {Map<string, object|null>}
+ */
+const fluidBookCaches = new Map();
+
+/**
+ * Fetch a fluid flipbook once.
+ * @param {string} src URL path.
+ * @returns {object|null} Cache or null while loading.
+ */
+function fluidBookCache(src) {
+  if (!src || typeof fetch !== 'function') return null;
+  if (!fluidBookCaches.has(src)) {
+    fluidBookCaches.set(src, null);
+    fetch('/' + String(src).replace(/^\/+/, ''))
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => fluidBookCaches.set(src, data))
+      .catch(() => fluidBookCaches.set(src, null));
+  }
+  return fluidBookCaches.get(src);
+}
+
+/**
+ * Decode base64 to bytes (works in the browser and in Node).
+ * @param {string} b64 Base64 text.
+ * @returns {Uint8Array} Bytes.
+ */
+function base64Bytes(b64) {
+  if (typeof atob === 'function') {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  return new Uint8Array(Buffer.from(b64, 'base64'));
+}
+
 function fluid(ctx, frame, width, height, p) {
   const grid = p.grid || 44;
   const simFps = p.simFps || 24;
@@ -594,7 +760,9 @@ export const PRIMITIVES = {
   marquee: { draw: marquee, defaults: { fontSize: 28, speed: 1.6 }, label: '走字' },
   wash: { draw: wash, defaults: { count: 3, radius: 0.55, drift: 0.06, opacity: 0.2 }, label: '氛围光池' },
   debris: { draw: debris, defaults: { count: 140, size: 3, gravity: 1200, wind: 160, drag: 0.35, restitution: 0.42, friction: 0.22, life: 6, floorRatio: 0.86, fps: 30 }, label: '碰撞碎屑' },
+  rigid: { draw: rigid, defaults: { src: '', shape: 'box', opacity: 0.9 }, label: '刚体回放' },
   fluid: { draw: fluid, defaults: { grid: 44, seed: 7, sources: 4, simFps: 24, wind: 0, dissipation: 0.22, opacity: 0.55, fps: 30 }, label: '流体染料' },
+  fluidbook: { draw: fluidbook, defaults: { src: '', opacity: 0.95, fps: 30 }, label: '流体回放' },
 };
 
 /**

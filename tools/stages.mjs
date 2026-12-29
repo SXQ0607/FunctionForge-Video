@@ -299,6 +299,57 @@ function stageGi(ctx) {
 }
 
 /**
+ * Bake per-vertex ambient occlusion for the 3D scene (offline path tracer).
+ *
+ * Writes `assets.ao` next to the geometry: a per-part array of 0..1 values
+ * that `scene3d` multiplies into vertex colour. Without `assets.ao` in the
+ * manifest this is a no-op, so films can opt in by adding the path.
+ * @param {object} ctx Stage context.
+ * @returns {number} Exit code.
+ */
+function stageAo(ctx) {
+  const manifest = ctx.manifest;
+  const aoPath = manifest.assets && manifest.assets.ao;
+  if (!aoPath) {
+    ctx.say('ao skipped: manifest has no assets.ao');
+    return 0;
+  }
+  const code = run(process.execPath, [
+    path.join(ctx.root, 'tools', 'bake_ao.mjs'),
+    '--manifest', ctx.manifestPath, '--out', aoPath,
+    '--rays', String((manifest.ao && manifest.ao.rays) || 12),
+    '--max-distance', String((manifest.ao && manifest.ao.maxDistance) || 0.35),
+  ], ctx.root);
+  if (code === 0) ctx.say('ao -> ' + aoPath);
+  return code;
+}
+
+/**
+ * Pre-simulate rigid bodies with Rapier and write the trajectory cache.
+ * Manifests opt in with `rigid: { out, count, duration, fps }`.
+ * @param {object} ctx Stage context.
+ * @returns {number} Exit code.
+ */
+function stageRigid(ctx) {
+  const manifest = ctx.manifest;
+  const spec = manifest.rigid;
+  if (!spec || !spec.out) return 0;
+  const isLandscape = manifest.format === 'h';
+  const code = run(process.execPath, [
+    path.join(ctx.root, 'tools', 'bake_rigid.mjs'),
+    '--out', spec.out,
+    '--count', String(spec.count || 24),
+    '--duration', String(spec.duration || manifest.duration || 6),
+    '--fps', String(spec.fps || manifest.fps || 30),
+    '--width', String(spec.width || (isLandscape ? 1920 : 1080)),
+    '--height', String(spec.height || (isLandscape ? 1080 : 1920)),
+    '--seed', String(spec.seed || 7),
+  ], ctx.root);
+  if (code === 0) ctx.say('rigid -> ' + spec.out);
+  return code;
+}
+
+/**
  * Run every checker and write the report.
  * @param {object} ctx Stage context.
  * @returns {number} Exit code.
@@ -338,6 +389,8 @@ export const STAGES = {
   mix: { name: 'mix', description: '混音床与口播', run: stageMix },
   cover: { name: 'cover', description: '渲染封面', run: stageCover },
   gi: { name: 'gi', description: '离线路径追踪出 GI 底板（静态镜头）', run: stageGi },
+  ao: { name: 'ao', description: '离线烘焙逐顶点 AO（路径追踪半球采样）', run: stageAo },
+  rigid: { name: 'rigid', description: 'Rapier 预模拟刚体并写轨迹缓存', run: stageRigid },
   check: { name: 'check', description: '体检并写报告', run: stageCheck },
 };
 

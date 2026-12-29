@@ -36,14 +36,14 @@
       "name": "visual",
       "status": "pass",
       "detail": "VISUAL OK · 6/6 帧通过",
-      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0.0001,\"highSat\":0.0005,\"meanLuma\":37.07,\"lumaP10\":14,\"lumaP50\":27,\"lumaP90\":75,\"pixels\":129600}\n  [PASS] t=3s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0007,\"meanLuma\":44.23,\"lumaP10\":12,\"lumaP50\":26,\"lumaP90\":90,\"pixels\":129600}\n  [PASS] t=5s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0019,\"meanLuma\":49.88,\"lumaP10\":12,\"lumaP50\":30,\"lumaP90\":97,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0016,\"meanLuma\":48.47,\"lumaP10\":12,\"lumaP50\":30,\"lumaP90\":97,\"pixels\":129600}\n  [PASS] t=9s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0022,\"meanLuma\":47.76,\"lumaP10\":12,\"lumaP50\":28,\"lumaP90\":94,\"pixels\":129600}\n  [PASS] t=11s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0.0023,\"meanLuma\":45.97,\"lumaP10\":12,\"lumaP50\":26,\"lumaP90\":91,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0.0001,\"highSat\":0.0005,\"meanLuma\":35.6,\"lumaP10\":14,\"lumaP50\":27,\"lumaP90\":74,\"pixels\":129600}\n  [PASS] t=3s  pixels={\"deadBlack\":0.0003,\"blownWhite\":0,\"highSat\":0.0006,\"meanLuma\":41.82,\"lumaP10\":12,\"lumaP50\":26,\"lumaP90\":88,\"pixels\":129600}\n  [PASS] t=5s  pixels={\"deadBlack\":0.0003,\"blownWhite\":0,\"highSat\":0.0017,\"meanLuma\":46.99,\"lumaP10\":12,\"lumaP50\":30,\"lumaP90\":92,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0.0002,\"blownWhite\":0,\"highSat\":0.0017,\"meanLuma\":45.53,\"lumaP10\":12,\"lumaP50\":30,\"lumaP90\":92,\"pixels\":129600}\n  [PASS] t=9s  pixels={\"deadBlack\":0.0002,\"blownWhite\":0,\"highSat\":0.0022,\"meanLuma\":45.01,\"lumaP10\":12,\"lumaP50\":28,\"lumaP90\":91,\"pixels\":129600}\n  [PASS] t=11s  pixels={\"deadBlack\":0.0004,\"blownWhite\":0,\"highSat\":0.0023,\"meanLuma\":43.44,\"lumaP10\":12,\"lumaP50\":26,\"lumaP90\":88,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
     },
     {
       "name": "media",
       "status": "pass",
-      "detail": "1080x1920 · 12s · no audio · mid luma 49.27",
-      "output": "{\"file\":\"codefilm\\\\dunhuang\\\\函数锻造_敦煌色_12秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":12,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":false,\"blackSegments\":0,\"midFrameMeanLuma\":49.27}"
+      "detail": "1080x1920 · 12s · no audio · mid luma 46.32",
+      "output": "{\"file\":\"codefilm\\\\dunhuang\\\\函数锻造_敦煌色_12秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":12,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":false,\"blackSegments\":0,\"midFrameMeanLuma\":46.32}"
     }
   ],
-  "generatedAt": "2026-12-29T16:37:27.314Z"
+  "generatedAt": "2026-12-29T18:43:44.843Z"
 }

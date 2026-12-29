@@ -392,3 +392,72 @@ function normalize3(a) {
   const l = Math.hypot(a[0], a[1], a[2]) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 }
+
+/**
+ * Bake per-vertex ambient occlusion with the same BVH the path tracer uses.
+ *
+ * This is the "GI into the realtime scene" half: each vertex shoots K
+ * cosine-weighted hemisphere rays (exactly the sampling the tracer does for its
+ * first bounce) and keeps the fraction that escape. That scalar is written as
+ * a vertex colour the material multiplies in — real occlusion in the creases
+ * and around building bases, instead of the neighbour-average hack in
+ * `bakeContactShade`.
+ *
+ * Returns one AO value per vertex, in the same vertex order the engine's
+ * `makeGeometry` produces (per part: positions as stored; no reordering).
+ *
+ * @param {object} geometry Geometry asset (mm, model Z-up).
+ * @param {object} [options] Bake options.
+ * @param {number} [options.rays] Rays per vertex (default 12).
+ * @param {number} [options.maxDistance] Occlusion distance in metres (default 0.35).
+ * @param {number} [options.seed] Seed (deterministic).
+ * @param {number} [options.strength] How strongly occlusion darkens (0..1).
+ * @returns {Record<string, number[]>} Part name → per-vertex AO in 0..1.
+ */
+export function bakeVertexAO(geometry, options = {}) {
+  const rays = Math.max(1, options.rays || 12);
+  const maxDistance = options.maxDistance || 0.35;
+  const strength = options.strength === undefined ? 1 : options.strength;
+  const seed = options.seed || 1;
+  const bbox = geometry.bbox || [0, 0, 0, 0, 0, 0];
+  const center = { x: (bbox[0] + bbox[3]) / 2, z: (bbox[1] + bbox[4]) / 2 };
+  const soup = buildTriangles(geometry, { center });
+  const bvh = new BVH(soup.data, soup.count);
+
+  const perVertex = {};
+  let partIndex = 0;
+  for (const name of Object.keys(geometry.parts || {})) {
+    const part = geometry.parts[name];
+    const pos = part.positions || [];
+    const nrm = part.normals || [];
+    const count = pos.length / 3;
+    const ao = new Array(count);
+    // Independent RNG per part so adding a part never shifts earlier results.
+    const rnd = mulberry32((seed * 7919 + partIndex * 104729) >>> 0);
+    partIndex += 1;
+
+    for (let i = 0; i < count; i += 1) {
+      // Same world transform as buildTriangles: mm → m, Y↔Z swap.
+      const px = (pos[i * 3] - center.x) * 0.01;
+      const py = pos[i * 3 + 2] * 0.01;
+      const pz = (pos[i * 3 + 1] - center.z) * 0.01;
+      let nx = nrm[i * 3], ny = nrm[i * 3 + 2], nz = nrm[i * 3 + 1];
+      const nl = Math.hypot(nx, ny, nz);
+      if (nl > 1e-9) { nx /= nl; ny /= nl; nz /= nl; } else { nx = 0; ny = 1; nz = 0; }
+      const origin = [px + nx * 1e-4, py + ny * 1e-4, pz + nz * 1e-4];
+      let occluded = 0;
+      let total = 0;
+      for (let r = 0; r < rays; r += 1) {
+        const dir = hemisphere(nx, ny, nz, rnd);
+        total += 1;
+        const hit = bvh.hit(origin, dir, maxDistance);
+        if (hit) occluded += 1;
+      }
+      // 1 = fully open (sky), 0 = fully occluded. Cosine-weighted sampling
+      // gives the right weighted integral for a diffuse hemisphere.
+      ao[i] = 1 - (occluded / total) * strength;
+    }
+    perVertex[name] = ao;
+  }
+  return perVertex;
+}

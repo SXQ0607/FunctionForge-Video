@@ -11,5 +11,8 @@
   },
   "devDependencies": {
     "playwright-core": "^1.55.0"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0"
   }
 }

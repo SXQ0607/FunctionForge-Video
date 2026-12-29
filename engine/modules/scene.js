@@ -105,9 +105,10 @@ function makeGeometry(part, cx, cz) {
  * @param {object} manifest Geometry manifest.
  * @param {string} palette Palette name.
  * @param {object} plan Scene plan from the film manifest.
+ * @param {object} [ao] Baked per-vertex AO: part → number[] (0..1), from tools/bake_ao.mjs.
  * @returns {{group: THREE.Group, center: {x: number, z: number}, parts: object}} The scene.
  */
-export function buildSandTable(manifest, palette, plan) {
+export function buildSandTable(manifest, palette, plan, ao) {
   const group = new THREE.Group();
   const resolved = resolveScenePlan(plan, palette || 'night');
   const bbox = manifest.bbox;
@@ -155,6 +156,27 @@ export function buildSandTable(manifest, palette, plan) {
       const finish = resolved.finishes[name];
       if (finish && finish.ao) {
         bakeContactShade(geometry, 26, finish.ao);
+        material.vertexColors = true;
+      }
+      // Real path-traced AO (tools/bake_ao.mjs) beats the neighbour-average
+      // contact shade: it sees the whole scene's crevices and building bases,
+      // not just this part's own vertices. Multiplied into the same vertex
+      // colour channel, so the two never fight over the same material.
+      // ao is the baked asset ({rays, maxDistance, parts}); accept a bare part
+      // map as well so callers can pass either shape.
+      const baked = ao && (ao.parts ? ao.parts[name] : ao[name]);
+      if (Array.isArray(baked) && baked.length === geometry.getAttribute('position').count) {
+        const count = geometry.getAttribute('position').count;
+        const colors = geometry.getAttribute('color')
+          ? geometry.getAttribute('color').array.slice()
+          : new Float32Array(count * 3).fill(1);
+        for (let i = 0; i < count; i += 1) {
+          const k = Math.max(0, Math.min(1, baked[i]));
+          colors[i * 3] *= k;
+          colors[i * 3 + 1] *= k;
+          colors[i * 3 + 2] *= k;
+        }
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         material.vertexColors = true;
       }
       material.needsUpdate = true;

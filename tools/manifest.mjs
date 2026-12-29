@@ -147,7 +147,7 @@ export function validateManifest(manifest, options = {}) {
     if (manifest.engine && !fs.existsSync(path.resolve(root, manifest.engine))) {
       errors.push('engine page missing on disk: ' + manifest.engine);
     }
-    const generatedAssets = new Set(['narration', 'terminal']);
+    const generatedAssets = new Set(['narration', 'terminal', 'ao']);
     for (const [key, value] of Object.entries(manifest.assets || {})) {
       if (typeof value !== 'string' || !value.trim()) continue;
       if (fs.existsSync(path.resolve(root, value))) continue;
