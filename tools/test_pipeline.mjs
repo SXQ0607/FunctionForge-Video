@@ -876,6 +876,64 @@ test('visual_review: summarise keeps overlap/contrast/outside problem lists', as
   assert.ok(!/\bexecSync\b/.test(src), 'review must not shell out');
 });
 
+/* ---------- structured parts + placement queries (P2) ---------- */
+
+const partsLib = await load('engine/modules/parts.js');
+
+test('parts: a house has plinth, walls, eaves, door, windows and a chimney', () => {
+  const h = partsLib.makeHouse({ w: 46, d: 36, h: 30, roof: 27 });
+  assert.ok(h.indices.length / 3 > 40, 'house should be more than a box: ' + h.indices.length / 3 + ' tris');
+  const b = partsLib.boundsOf([h]);
+  assert.ok(b[2] <= 0.001, 'house base sits at z=0, got ' + b[2]);
+  assert.ok(b[5] > 50, 'roof must add height: ' + b[5]);
+  assert.equal(h.positions.length, h.normals.length, 'one normal per vertex');
+});
+
+test('parts: a tree has a trunk and layered canopy, taller than it is wide', () => {
+  const t = partsLib.makeTree({ h: 34, r: 10, layers: 3 });
+  assert.ok(t.indices.length / 3 >= 3 * 10 + 10, 'trunk + 3 canopy layers: ' + t.indices.length / 3);
+  const b = partsLib.boundsOf([t]);
+  assert.ok(b[5] > 20, 'tree height: ' + b[5]);
+  assert.ok(b[3] - b[0] <= 22, 'tree footprint stays within radius: ' + (b[3] - b[0]));
+});
+
+test('parts: groundHeight returns the top terrace containing a point', () => {
+  const terraces = [
+    { cx: 0, cy: 0, rx: 100, ry: 100, exponent: 2, top: 15 },
+    { cx: 0, cy: 0, rx: 40, ry: 40, exponent: 2, top: 40 },
+  ];
+  assert.equal(partsLib.groundHeight(terraces, 0, 0, 8), 40);
+  assert.equal(partsLib.groundHeight(terraces, 80, 0, 8), 15);
+  assert.equal(partsLib.groundHeight(terraces, 500, 500, 8), 8);
+});
+
+test('parts: snapToGround puts the base on the surface (no floating, no sinking)', () => {
+  const h = partsLib.makeHouse();
+  const b = partsLib.boundsOf([h]);
+  const z = partsLib.snapToGround(b, 31.5);
+  const placed = partsLib.place(h, 100, 200, z, 0);
+  const pb = partsLib.boundsOf([placed]);
+  assert.ok(Math.abs(pb[2] - 31.5) < 0.001, 'base must sit at surface height, got ' + pb[2]);
+});
+
+test('parts: canPlace rejects overlapping footprints and accepts clear ones', () => {
+  const a = [0, 0, 0, 10, 10, 0];
+  const b = [12, 0, 0, 22, 10, 0];
+  const c = [8, 8, 0, 18, 18, 0];
+  assert.equal(partsLib.canPlace([a], b), true, 'clear of a');
+  assert.equal(partsLib.canPlace([a], c), false, 'overlaps a');
+  assert.equal(partsLib.canPlace([a], b, 5), false, 'margin 5 makes 2-unit gap too tight');
+});
+
+test('parts: make_parts_scene builds a structured village and forest that stay clear of each other', async () => {
+  const mod = await load('tools/make_parts_scene.mjs');
+  const built = mod.buildStructured({ seed: 7 });
+  assert.ok(built.houses >= 6, 'expected a village, got ' + built.houses + ' houses');
+  assert.ok(built.trees >= 20, 'expected a forest, got ' + built.trees + ' trees');
+  assert.ok(built.parts.village.indices.length > 200, 'village must be structured parts, not 8-vertex boxes');
+  assert.ok(built.parts.forest.indices.length > 600, 'forest must be layered trees');
+});
+
 /* ---------- run ---------- */
 
 async function runAll() {

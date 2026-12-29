@@ -219,7 +219,7 @@
   }
  ],
  "assets": {
-  "geometry": "codefilm/v5/assets/sandbox.json",
+  "geometry": "codefilm/v5/assets/sandbox_parts.json",
   "route": "codefilm/v5/assets/route.json"
  },
  "shots": [

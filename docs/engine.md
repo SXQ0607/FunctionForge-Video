@@ -246,6 +246,24 @@ node tools/visual_review.mjs --manifest ... --compare shots/old.png   # 左右 A
 agentcad 导出的 OBJ 是毫米、Z-up（Y 是高度轴的反向），用 `--up z --scale 1` 保持毫米即可，引擎的 mm→m 换算在 scene.js。
 实测：`D:/projects/agentcad-K1/out/bracket/bracket.obj`（3156 顶点 / 1052 三角）→ 导入 → scene3d 渲染成功。
 
+## 二之十一、参数化部件库 + 贴地/避让查询（P2）
+
+`engine/modules/parts.js` 给场景一套有结构的部件（不再只有 8 顶点盒子 + 单锥树）：
+
+- `makeHouse({w,d,h,eave,roof})` 台基 + 墙 + 挑檐四坡屋顶 + 门 + 窗 + 烟囱（每栋 76 三角面）
+- `makeTree({h,r,layers})` 树干 + 3 层锥形树冠（每棵 50 三角面）
+- `place(mesh,x,y,z,yaw)` 平移 + 绕 Z 旋转；`merge(meshes)` 合批
+
+贴地与避让查询（放置物不悬空、不重叠）：
+
+- `groundHeight(terraces, x, y, base)` 超椭圆台地叠层中该点最高面
+- `snapToGround(bbox, surfaceZ)` 底部贴到地面
+- `canPlace(placed, candidate, margin)` 平面占地重叠判定（`true` = 可放）
+
+`tools/make_parts_scene.mjs --in codefilm/v5/assets/sandbox.json --out codefilm/v5/assets/sandbox_parts.json`
+按同一套台地/村庄中心重建 village 与 forest（10 栋结构化房屋 + 47 棵三层树），
+其余部件原样保留，成品 24 个 part / 8654 三角面；挂到 winter manifest 实测视觉门禁 6/6 PASS。
+
 ## 三、阶段 API
 
 阶段是 manifest 里声明的一段流水线。`tools/stages.mjs`：
