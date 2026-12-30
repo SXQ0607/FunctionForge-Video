@@ -1,0 +1,9 @@
+{
+  "id": "case-swiss",
+  "title": "函数锻造 · 瑞士网格（案例母版）",
+  "outDir": "codefilm/case-swiss",
+  "shots": [
+    { "name": "网格", "intent": "案例配方变母版", "caption": "一个案例，变成母版", "dur": 4, "chapter": "GRID" },
+    { "name": "数字", "intent": "大数字压网格", "caption": "六项体检，一次就过", "dur": 4, "chapter": "DATA" }
+  ]
+}

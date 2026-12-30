@@ -1,0 +1,185 @@
+{
+ "schema": "functionforge/film@2",
+ "id": "case-swiss",
+ "title": "函数锻造 · 瑞士网格（案例母版）",
+ "engine": "engine/player.html",
+ "palette": "night",
+ "format": "v",
+ "fps": 30,
+ "duration": 8,
+ "timeline": {
+  "totalKm": 0,
+  "title": "新片子",
+  "distanceLabel": "",
+  "camera": [
+   {
+    "t": 0,
+    "pos": [
+     0,
+     0,
+     4
+    ],
+    "look": [
+     0,
+     0,
+     0
+    ],
+    "fov": 40
+   },
+   {
+    "t": 8,
+    "pos": [
+     0,
+     0,
+     4
+    ],
+    "look": [
+     0,
+     0,
+     0
+    ],
+    "fov": 40
+   }
+  ],
+  "chapters": [
+   {
+    "at": 0,
+    "label": "GRID"
+   },
+   {
+    "at": 0.5,
+    "label": "DATA"
+   }
+  ],
+  "cues": [
+   {
+    "at": 0.8,
+    "until": 3.6,
+    "text": "一个案例，变成母版"
+   },
+   {
+    "at": 4.8,
+    "until": 7.6,
+    "text": "六项体检，一次就过"
+   }
+  ]
+ },
+ "shots": [
+  {
+   "id": "r1",
+   "name": "网格",
+   "dur": 4,
+   "intent": "案例配方变母版",
+   "art": {
+    "sketch": "sandbox",
+    "params": {}
+   },
+   "captions": [
+    "一个案例，变成母版"
+   ],
+   "sfx": [],
+   "hooks": [
+    "首帧封面",
+    "动作切入",
+    "进度承诺"
+   ]
+  },
+  {
+   "id": "r2",
+   "name": "数字",
+   "dur": 4,
+   "intent": "大数字压网格",
+   "art": {
+    "sketch": "sandbox",
+    "params": {}
+   },
+   "captions": [
+    "六项体检，一次就过"
+   ],
+   "sfx": [],
+   "hooks": [
+    "进度承诺"
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "type": "field",
+   "params": {
+    "kind": "grid",
+    "params": {
+     "spacing": 72,
+     "scroll": false
+    },
+    "color": "dim",
+    "opacity": 0.5
+   }
+  },
+  {
+   "type": "field",
+   "params": {
+    "kind": "wash",
+    "params": {
+     "count": 3,
+     "radius": 0.62,
+     "seed": 5
+    },
+    "color": "amber",
+    "opacity": 0.42
+   }
+  },
+  {
+   "type": "grade",
+   "params": {}
+  },
+  {
+   "type": "data",
+   "params": {
+    "spec": {
+     "kind": "figure",
+     "value": 163,
+     "decimals": 0,
+     "unit": "STYLES",
+     "caption": "案例库：163 条竖屏风格",
+     "fontSize": 176,
+     "cy": 660
+    },
+    "startAt": 0.6,
+    "duration": 1.6,
+    "endAt": 6.8
+   }
+  },
+  {
+   "type": "hud",
+   "params": {
+    "titleCard": false
+   }
+  }
+ ],
+ "composition": {
+  "focus": {
+   "x": 108,
+   "y": 480,
+   "w": 864,
+   "h": 460
+  },
+  "whitespace": 0.52
+ },
+ "assets": {},
+ "output": {
+  "video": "codefilm/case-swiss/函数锻造 · 瑞士网格（案例母版）_8秒.mp4",
+  "frames": "shots/case-swiss_frames",
+  "reportDir": "reports/case-swiss"
+ },
+ "stages": [
+  "validate",
+  "render",
+  "encode",
+  "check"
+ ],
+ "checks": [
+  "shots",
+  "layout",
+  "visual"
+ ]
+}

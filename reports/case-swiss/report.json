@@ -1,0 +1,43 @@
+{
+  "id": "case-swiss",
+  "title": "函数锻造 · 瑞士网格（案例母版）",
+  "palette": "night",
+  "format": "v",
+  "fps": 30,
+  "duration": 8,
+  "status": "pass",
+  "skipped": 0,
+  "checks": [
+    {
+      "name": "manifest",
+      "status": "pass",
+      "detail": "manifest 契约与素材文件检查通过",
+      "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
+    },
+    {
+      "name": "shots",
+      "status": "pass",
+      "detail": "镜头配方卡：通过",
+      "output": "note  cards declare no source files, scene parameters are not cross-checked\n镜头配方卡：通过"
+    },
+    {
+      "name": "layout",
+      "status": "pass",
+      "detail": "构图与排版合规",
+      "output": ""
+    },
+    {
+      "name": "visual",
+      "status": "pass",
+      "detail": "VISUAL OK · 6/6 帧通过",
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":38.54,\"lumaP10\":22,\"lumaP50\":40,\"lumaP90\":49,\"pixels\":129600}\n  [PASS] t=2.2s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":40.03,\"lumaP10\":22,\"lumaP50\":40,\"lumaP90\":49,\"pixels\":129600}\n  [PASS] t=3.4s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":40.01,\"lumaP10\":22,\"lumaP50\":40,\"lumaP90\":49,\"pixels\":129600}\n  [PASS] t=4.6s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":39.67,\"lumaP10\":24,\"lumaP50\":40,\"lumaP90\":49,\"pixels\":129600}\n  [PASS] t=5.8s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":39.79,\"lumaP10\":22,\"lumaP50\":40,\"lumaP90\":50,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":38.69,\"lumaP10\":21,\"lumaP50\":40,\"lumaP90\":49,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+    },
+    {
+      "name": "media",
+      "status": "pass",
+      "detail": "1080x1920 · 8s · no audio · mid luma 40.82",
+      "output": "{\"file\":\"codefilm\\\\case-swiss\\\\函数锻造 · 瑞士网格（案例母版）_8秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":8,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":false,\"blackSegments\":0,\"midFrameMeanLuma\":40.82}"
+    }
+  ],
+  "generatedAt": "2026-12-30T15:59:56.621Z"
+}
