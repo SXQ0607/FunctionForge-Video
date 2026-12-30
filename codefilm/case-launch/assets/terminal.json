@@ -1,0 +1,8 @@
+{
+  "command": "node tools/case_library.mjs --check",
+  "title": "$ node tools/case_library.mjs --check",
+  "exitCode": 0,
+  "lines": [
+    "CHECK OK  cases=39 templates=23 styles=16 lumreelsCards=163"
+  ]
+}

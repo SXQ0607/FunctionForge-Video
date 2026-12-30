@@ -1,0 +1,14 @@
+{
+  "id": "case-launch",
+  "title": "函数锻造 · 案例库上架",
+  "outDir": "codefilm/case-launch",
+  "shots": [
+    { "name": "案例库", "intent": "39个案例入库", "caption": "39 个案例，已经入库", "dur": 4, "chapter": "CASES" },
+    { "name": "体检", "intent": "一条命令过六项", "caption": "一条命令，六项体检全过", "dur": 4, "chapter": "CHECK" }
+  ],
+  "terminal": {
+    "command": ["node", "tools/case_library.mjs", "--check"],
+    "title": "$ node tools/case_library.mjs --check",
+    "maxLines": 6
+  }
+}

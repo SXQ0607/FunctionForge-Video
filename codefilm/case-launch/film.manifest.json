@@ -1,0 +1,283 @@
+{
+ "schema": "functionforge/film@2",
+ "id": "case-launch",
+ "title": "函数锻造 · 案例库上架",
+ "engine": "engine/player.html",
+ "palette": "night",
+ "format": "v",
+ "fps": 30,
+ "duration": 8,
+ "exposure": 1.25,
+ "fog": [
+  0.04,
+  0.014,
+  0.1,
+  3
+ ],
+ "route": {
+  "reveal": [
+   0,
+   1
+  ]
+ },
+ "timeline": {
+  "totalKm": 2.86,
+  "distanceLabel": "TRIANGLES",
+  "distanceUnit": "K",
+  "title": "建模到成片",
+  "subject": "AGENTCAD × FUNCTIONFORGE",
+  "build": "BUILD 048",
+  "date": "2026·12·29",
+  "brand": "FUNCTIONFORGE-VIDEO",
+  "camera": [
+   {
+    "t": 0,
+    "pos": [
+     2.15,
+     2.85,
+     7.7
+    ],
+    "look": [
+     0,
+     0.38,
+     0
+    ],
+    "fov": 42
+   },
+   {
+    "t": 2.67,
+    "pos": [
+     0.58,
+     2.6,
+     7.1
+    ],
+    "look": [
+     0,
+     0.4,
+     0
+    ],
+    "fov": 42
+   },
+   {
+    "t": 5.33,
+    "pos": [
+     -1.62,
+     2.95,
+     6.8
+    ],
+    "look": [
+     0,
+     0.5,
+     0
+    ],
+    "fov": 42
+   },
+   {
+    "t": 8,
+    "pos": [
+     0.2,
+     2.7,
+     7.25
+    ],
+    "look": [
+     0,
+     0.4,
+     0
+    ],
+    "fov": 42
+   }
+  ],
+  "chapters": [
+   {
+    "at": 0,
+    "label": "CASES"
+   },
+   {
+    "at": 0.5,
+    "label": "CHECK"
+   }
+  ],
+  "cues": [
+   {
+    "at": 0.8,
+    "until": 3.6,
+    "text": "39 个案例，已经入库"
+   },
+   {
+    "at": 4.8,
+    "until": 7.6,
+    "text": "一条命令，六项体检全过"
+   }
+  ]
+ },
+ "layers": [
+  {
+   "type": "scene3d",
+   "params": {}
+  },
+  {
+   "type": "grade",
+   "params": {}
+  },
+  {
+   "type": "terminal",
+   "params": {
+    "startAt": 4.6,
+    "y": 1220,
+    "fontSize": 17,
+    "lineHeight": 24
+   }
+  },
+  {
+   "type": "hud",
+   "params": {
+    "titleCard": false
+   }
+  }
+ ],
+ "assets": {
+  "geometry": "codefilm/cad-demo/assets/models.json",
+  "terminal": "codefilm/case-launch/assets/terminal.json",
+  "ao": "codefilm/case-launch/assets/ao.json"
+ },
+ "terminal": {
+  "command": [
+   "node",
+   "tools/case_library.mjs",
+   "--check"
+  ],
+  "asset": "codefilm/case-launch/assets/terminal.json",
+  "title": "$ node tools/case_library.mjs --check",
+  "maxLines": 6
+ },
+ "stages": [
+  "validate",
+  "terminal",
+  "ao",
+  "render",
+  "encode",
+  "check"
+ ],
+ "shots": [
+  {
+   "id": "r1",
+   "name": "案例库",
+   "dur": 4,
+   "intent": "39个案例入库",
+   "art": {
+    "sketch": "sandbox",
+    "params": {}
+   },
+   "captions": [
+    "39 个案例，已经入库"
+   ],
+   "sfx": [],
+   "hooks": [
+    "首帧封面",
+    "动作切入",
+    "进度承诺"
+   ]
+  },
+  {
+   "id": "r2",
+   "name": "体检",
+   "dur": 4,
+   "intent": "一条命令过六项",
+   "art": {
+    "sketch": "sandbox",
+    "params": {}
+   },
+   "captions": [
+    "一条命令，六项体检全过"
+   ],
+   "sfx": [],
+   "hooks": [
+    "进度承诺"
+   ]
+  }
+ ],
+ "source": [
+  "../../engine/player.js",
+  "../../engine/layers.js",
+  "../../engine/modules/scene.js",
+  "../../engine/modules/camera.js",
+  "../../engine/modules/terminal.js"
+ ],
+ "captionsSource": "film.manifest.json",
+ "sources": [
+  "engine/player.js",
+  "engine/layers.js",
+  "engine/modules/scene.js"
+ ],
+ "output": {
+  "video": "codefilm/case-launch/函数锻造 · 案例库上架_8秒.mp4",
+  "frames": "shots/case-launch_frames",
+  "reportDir": "reports/case-launch"
+ },
+ "checks": [
+  "style",
+  "shots",
+  "layout",
+  "visual"
+ ],
+ "composition": {
+  "focus": {
+   "x": 108,
+   "y": 360,
+   "w": 864,
+   "h": 860
+  },
+  "whitespace": 0.46
+ },
+ "scene": {
+  "roles": {
+   "flange": "stakes",
+   "pattern": "outpost",
+   "cut": "stakes"
+  },
+  "surfaces": {
+   "flange": "metal",
+   "pattern": "metal",
+   "cut": "metal"
+  },
+  "finish": {
+   "flange": {
+    "roughness": 0.46,
+    "metalness": 0.35
+   },
+   "pattern": {
+    "roughness": 0.46,
+    "metalness": 0.35
+   },
+   "cut": {
+    "roughness": 0.5,
+    "metalness": 0.28
+   }
+  },
+  "lights": {
+   "key": {
+    "intensity": 2.5,
+    "position": [
+     -6,
+     8,
+     7
+    ],
+    "color": "keyLight"
+   },
+   "fill": {
+    "intensity": 0.55,
+    "color": "fillLight"
+   },
+   "rim": {
+    "intensity": 0.85,
+    "color": "rimLight"
+   },
+   "hemi": {
+    "intensity": 0.8,
+    "sky": "snow",
+    "ground": "hemiGround"
+   }
+  }
+ },
+ "video": {}
+}

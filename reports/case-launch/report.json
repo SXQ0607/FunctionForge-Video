@@ -1,0 +1,49 @@
+{
+  "id": "case-launch",
+  "title": "函数锻造 · 案例库上架",
+  "palette": "night",
+  "format": "v",
+  "fps": 30,
+  "duration": 8,
+  "status": "pass",
+  "skipped": 0,
+  "checks": [
+    {
+      "name": "manifest",
+      "status": "pass",
+      "detail": "manifest 契约与素材文件检查通过",
+      "output": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
+    },
+    {
+      "name": "style",
+      "status": "pass",
+      "detail": "风格合规：通过（0 条提示）",
+      "output": "--- player.js [night] ---\n  字号:    色值: 2 种\n--- layers.js [night] ---\n  字号:    色值: 0 种\n--- scene.js [night] ---\n  字号:    色值: 1 种\n风格合规：通过（0 条提示）"
+    },
+    {
+      "name": "shots",
+      "status": "pass",
+      "detail": "镜头配方卡：通过",
+      "output": "镜头配方卡：通过"
+    },
+    {
+      "name": "layout",
+      "status": "pass",
+      "detail": "构图与排版合规",
+      "output": ""
+    },
+    {
+      "name": "visual",
+      "status": "pass",
+      "detail": "VISUAL OK · 6/6 帧通过",
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0.1458,\"blownWhite\":0,\"highSat\":0.0024,\"meanLuma\":33.4,\"lumaP10\":3,\"lumaP50\":31,\"lumaP90\":44,\"pixels\":129600}\n  [PASS] t=2.2s  pixels={\"deadBlack\":0.1458,\"blownWhite\":0,\"highSat\":0.0014,\"meanLuma\":39.23,\"lumaP10\":3,\"lumaP50\":32,\"lumaP90\":57,\"pixels\":129600}\n  [PASS] t=3.4s  pixels={\"deadBlack\":0.1458,\"blownWhite\":0.0002,\"highSat\":0.0012,\"meanLuma\":40.17,\"lumaP10\":3,\"lumaP50\":32,\"lumaP90\":60,\"pixels\":129600}\n  [PASS] t=4.6s  pixels={\"deadBlack\":0.1257,\"blownWhite\":0.01,\"highSat\":0.0004,\"meanLuma\":41.6,\"lumaP10\":3,\"lumaP50\":31,\"lumaP90\":58,\"pixels\":129600}\n  [PASS] t=5.8s  pixels={\"deadBlack\":0.1239,\"blownWhite\":0.0067,\"highSat\":0.0004,\"meanLuma\":41.74,\"lumaP10\":3,\"lumaP50\":30,\"lumaP90\":80,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0.1458,\"blownWhite\":0.0093,\"highSat\":0.0007,\"meanLuma\":40.82,\"lumaP10\":3,\"lumaP50\":29,\"lumaP90\":64,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+    },
+    {
+      "name": "media",
+      "status": "pass",
+      "detail": "1080x1920 · 8s · no audio · mid luma 42.05",
+      "output": "{\"file\":\"codefilm\\\\case-launch\\\\函数锻造 · 案例库上架_8秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":8,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":false,\"blackSegments\":0,\"midFrameMeanLuma\":42.05}"
+    }
+  ],
+  "generatedAt": "2026-12-30T15:36:54.238Z"
+}
