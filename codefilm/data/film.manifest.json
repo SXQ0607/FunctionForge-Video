@@ -233,15 +233,75 @@
   "style",
   "shots",
   "layout",
-  "visual"
+  "visual",
+  "contrast"
  ],
  "composition": {
   "focus": {
    "x": 108,
-   "y": 940,
+   "y": 430,
    "w": 864,
-   "h": 420
+   "h": 560
   },
   "whitespace": 0.44
+ },
+ "contrast": {
+  "pairs": [
+   {
+    "fg": "ink",
+    "bg": "panel",
+    "kind": "text"
+   },
+   {
+    "fg": "dim",
+    "bg": "panel",
+    "kind": "text"
+   },
+   {
+    "fg": "amber",
+    "bg": "panel",
+    "kind": "text"
+   },
+   {
+    "fg": "line",
+    "bg": "panel",
+    "kind": "graphic"
+   },
+   {
+    "fg": "ink",
+    "bg": "void",
+    "kind": "text"
+   },
+   {
+    "fg": "dim",
+    "bg": "void",
+    "kind": "text"
+   },
+   {
+    "fg": "amber",
+    "bg": "void",
+    "kind": "text"
+   },
+   {
+    "fg": "line",
+    "bg": "void",
+    "kind": "graphic"
+   },
+   {
+    "fg": "ink",
+    "bg": "fog",
+    "kind": "text"
+   },
+   {
+    "fg": "dim",
+    "bg": "fog",
+    "kind": "text"
+   },
+   {
+    "fg": "amber",
+    "bg": "fog",
+    "kind": "text"
+   }
+  ]
  }
 }

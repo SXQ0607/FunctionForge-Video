@@ -190,7 +190,8 @@
   "style",
   "shots",
   "layout",
-  "visual"
+  "visual",
+  "contrast"
  ],
  "audio": {
   "voice": "codefilm/dawn/make_narration.py",
@@ -327,5 +328,29 @@
    "h": 700
   },
   "whitespace": 0.4
+ },
+ "contrast": {
+  "pairs": [
+   {
+    "fg": "ink",
+    "bg": "paper",
+    "kind": "text"
+   },
+   {
+    "fg": "ink2",
+    "bg": "paper",
+    "kind": "text"
+   },
+   {
+    "fg": "accent",
+    "bg": "paper",
+    "kind": "text"
+   },
+   {
+    "fg": "line",
+    "bg": "paper",
+    "kind": "graphic"
+   }
+  ]
  }
 }

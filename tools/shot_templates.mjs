@@ -166,7 +166,15 @@ export const MASTERS = {
     palette: 'night',
     supportsFormats: ['v', 'h'],
     build(o) {
-      const m = base({ ...o, id: o.id || 'data-bars', name: '柱图' });
+      const format = o.format || 'v';
+      const m = base({ ...o, id: o.id || 'data-bars', name: '柱图', format });
+      // The chart has to sit in the upper-middle of the frame, not on the floor:
+      // the subtitle plate owns the bottom, and a subject parked at 0.57 of the
+      // frame height falls out of the vertical safe band (0.28-0.52). The rect
+      // is derived from the format's safe box so both orientations hold.
+      const chart = format === 'h'
+        ? { rect: { x: 460, y: 150, w: 1000, h: 330 }, focus: { x: 460, y: 150, w: 1000, h: 380 } }
+        : { rect: { x: 108, y: 520, w: 864, h: 420 }, focus: { x: 108, y: 500, w: 864, h: 520 } };
       m.layers = [
         { type: 'field', params: { kind: 'wash', params: { count: 3, radius: 0.55, seed: 91 }, color: 'amber', opacity: 0.34 } },
         { type: 'grade', params: {} },
@@ -177,13 +185,13 @@ export const MASTERS = {
               { label: o.leftLabel || '本机', value: o.left === undefined ? 21.2 : Number(o.left) },
               { label: o.rightLabel || '基线', value: o.right === undefined ? 4.9 : Number(o.right), note: o.rightNote || '' },
             ],
-            rect: { x: 108, y: 880, w: 864, h: 380 },
+            rect: chart.rect,
           },
           startAt: 0.6, duration: 1.6, endAt: m.duration - 1.2,
         } },
         { type: 'hud', params: {} },
       ];
-      m.composition = { focus: { x: 108, y: 880, w: 864, h: 420 }, whitespace: 0.44 };
+      m.composition = { focus: chart.focus, whitespace: 0.44 };
       return withCue(m, o.copy || '对比一句话', 1.2, m.duration - 1.4);
     },
   },

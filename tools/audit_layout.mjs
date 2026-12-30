@@ -13,6 +13,7 @@ import path from 'node:path';
 import {
   LAYOUT_RULES, TYPOGRAPHY_RULES, safeArea, typeRoles,
 } from '../skills/code-frame-video/scripts/tokens.js';
+import { evaluateComposition } from '../engine/modules/composition.js';
 
 /**
  * Frame size of a format.
@@ -71,6 +72,14 @@ export function auditLayout(manifest) {
       } else if (composition.whitespace < LAYOUT_RULES.minWhitespaceRatio) {
         problems.push('whitespace ' + Math.round(composition.whitespace * 100) + '% is under the '
           + Math.round(LAYOUT_RULES.minWhitespaceRatio * 100) + '% floor');
+      }
+    }
+    if (composition.focus) {
+      // 进阶构图：重心落在上中部、主体贴三分点、视线通道够长、上方留白在带内。
+      // 主体占比与留白下限上面查过，这里跳过，免得同一件事报两遍。
+      const advanced = evaluateComposition(manifest, { skip: ['subjectShare', 'whitespace'] });
+      for (const problem of advanced) {
+        problems.push(problem);
       }
     }
   }

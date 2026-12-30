@@ -12,6 +12,7 @@
 
 import { clamp01, range, smooth, spring } from './timeline.js';
 import { colorToken, safeArea, typeRoles } from '../../../skills/code-frame-video/scripts/tokens.js';
+import { needsSpaceBetween, quarterEm, squeezePunctuation } from './punctuation.js';
 
 /**
  * Turn a hex colour into an rgba string with a trailing comma slot.

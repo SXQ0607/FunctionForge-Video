@@ -21,6 +21,7 @@ import { drawData } from './modules/data.js';
 import { sampleFromGeometry, cameraFrom, projectSplats, rasterizeSplats } from './modules/splat.js';
 import { createMist } from './modules/mist.js';
 import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
+import { drawIcon, ICONS } from './modules/icons.js';
 
 /**
  * A 3D scene: a model plus a plan that says what every part wears.
@@ -525,8 +526,67 @@ function mistLayer(params, context) {
  * Every layer type a film may use.
  * @type {Record<string, (params: object, context: object) => object>}
  */
+/**
+ * Programmatic vector icons: the marks a manifest places on the frame.
+ *
+ * The layer window is in seconds (at, endAt, fade); the position of each
+ * icon is normalised, 0 to 1, across the frame. Icons fade in and out on an
+ * eased curve computed from the frame number, so a frame is still a pure
+ * function of its time.
+ *
+ * @param {object} params Layer parameters.
+ * @param {object} context Player context.
+ * @returns {object} Layer handle.
+ */
+function icons(params, context) {
+  const { ctx, width, height, manifest, timeline } = context;
+  const palette = manifest.palette || 'night';
+  const fps = timeline.FPS || 30;
+  const known = Object.keys(ICONS);
+  const items = (params.icons || []).filter((item) => item && known.indexOf(item.name) !== -1);
+  const start = params.at === undefined ? (params.startAt || 0) : params.at;
+  const end = params.endAt === undefined ? Infinity : params.endAt;
+  const fade = params.fade === undefined ? 0.4 : params.fade;
+  const mono = 'Consolas, "Microsoft YaHei", monospace';
+  return {
+    pass: 'frame',
+    update(t, state) {
+      const frame = state && state.frame !== undefined ? state.frame : Math.round(t * fps);
+      const startFrame = start * fps;
+      const endFrame = end * fps;
+      if (frame < startFrame || frame > endFrame) return;
+      const fadeFrames = Math.max(0, fade * fps);
+      const appear = fadeFrames > 0
+        ? smooth(frame, startFrame, startFrame + fadeFrames)
+        : (frame >= startFrame ? 1 : 0);
+      const vanish = endFrame === Infinity || fadeFrames <= 0
+        ? 1
+        : 1 - smooth(frame, endFrame - fadeFrames, endFrame);
+      const alpha = appear * vanish * (params.opacity === undefined ? 1 : params.opacity);
+      if (alpha <= 0.001) return;
+      for (const item of items) {
+        const place = iconPosition(item, width, height);
+        const size = item.size === undefined ? 48 : item.size;
+        const color = iconRole(palette, item.color);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        drawIcon(ctx, item.name, place.x, place.y, size, color, item.options);
+        if (item.label) {
+          ctx.font = '400 ' + Math.max(12, Math.round(size * 0.3)) + 'px ' + mono;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = color;
+          ctx.fillText(item.label, place.x + size * 0.62, place.y);
+        }
+        ctx.restore();
+      }
+    },
+  };
+}
+
 export const LAYERS = {
   scene3d, route, snow, hud, grade, terminal, genart, field, data, volumetric, splat, mist: mistLayer,
+  icons,
 };
 
 /**

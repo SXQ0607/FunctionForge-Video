@@ -22,7 +22,7 @@ export const SCHEMA = 'functionforge/film@2';
 
 /** Layer types the runtime player supports. Keep in sync with engine/layers.js LAYERS. */
 export const LAYER_TYPES = [
-  'scene3d', 'route', 'snow', 'hud', 'grade', 'terminal', 'genart', 'field', 'data', 'volumetric', 'splat', 'mist',
+  'scene3d', 'route', 'snow', 'hud', 'grade', 'terminal', 'genart', 'field', 'data', 'volumetric', 'splat', 'mist', 'icons',
 ];
 
 /**

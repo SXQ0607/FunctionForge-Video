@@ -27,6 +27,12 @@
       "output": "镜头配方卡：通过"
     },
     {
+      "name": "contrast",
+      "status": "pass",
+      "detail": "对比度：通过（259 组）",
+      "output": "WARN  分类色 tableau 第 2 个 #F28E2B 与第 8 个 #FF9DA7 只有 1.23:1，低于 1.25:1：相邻系列会分不出来\nWARN  分类色 tableau 第 2 个 #F28E2B 与第 10 个 #BAB0AC 只有 1.14:1，低于 1.25:1：相邻系列会分不出来\nWARN  分类色 tableau 第 3 个 #E15759 与第 5 个 #59A14F 只有 1.16:1，低于 1.25:1：相邻系列会分不出来\nWARN  分类色 tableau 第 3 个 #E15759 与第 7 个 #B07AA1 只有 1.08:1，低于 1.25:1：相邻系列会分不出来\nWARN  分类色 tableau 第 3 个 #E15759 与第 9 个 #9C755F 只有 1.11:1，低于 1.25:1：相邻系列会分不出来\nWARN  分类色 tableau 第 4 个 #76B7B2 与第 8 个 #FF9DA7 只有 1.16:1，低于 1.25:1：相邻系列会分不出来\nWARN  分类色 tableau 第 4 个 #76B7B2 与第 10 个 #BAB0AC 只有 1.08:1，低于 1.25:1：相邻系列会分不出来\nWARN  分类色 tableau 第 5 个 #59A14F 与第 7 个 #B07AA1 只有 1.08:1，低于 1.25:1：相邻系列会分不出来\nWARN  分类色 tableau 第 6 个 #EDC948 与第 8 个 #FF9DA7 只有 1.23:1，低于 1.25:1：相邻系列会分不出来\nWARN  分类色 tableau 第 7 个 #B07AA1 与第 9 个 #9C755F 只有 1.20:1，低于 1.25:1：相邻系列会分不出来\nWARN  分类色 tableau 第 8 个 #FF9DA7 与第 10 个 #BAB0AC 只有 1.07:1，低于 1.25:1：相邻系列会分不出来\n对比度：通过（259 组）"
+    },
+    {
       "name": "layout",
       "status": "pass",
       "detail": "构图与排版合规",
@@ -36,7 +42,7 @@
       "name": "visual",
       "status": "pass",
       "detail": "VISUAL OK · 6/6 帧通过",
-      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":32.68,\"lumaP10\":18,\"lumaP50\":21,\"lumaP90\":60,\"pixels\":129600}\n  [PASS] t=2.2s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":32.28,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":57,\"pixels\":129600}\n  [PASS] t=3.4s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.39,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":64,\"pixels\":129600}\n  [PASS] t=4.6s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.41,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":65,\"pixels\":129600}\n  [PASS] t=5.8s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":32.86,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":61,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.36,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":66,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
+      "output": "  [PASS] t=1s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":32.68,\"lumaP10\":18,\"lumaP50\":21,\"lumaP90\":60,\"pixels\":129600}\n  [PASS] t=2.2s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":32.28,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":58,\"pixels\":129600}\n  [PASS] t=3.4s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.39,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":64,\"pixels\":129600}\n  [PASS] t=4.6s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.42,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":65,\"pixels\":129600}\n  [PASS] t=5.8s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":32.87,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":61,\"pixels\":129600}\n  [PASS] t=7s  pixels={\"deadBlack\":0,\"blownWhite\":0,\"highSat\":0,\"meanLuma\":33.37,\"lumaP10\":18,\"lumaP50\":22,\"lumaP90\":66,\"pixels\":129600}\nVISUAL OK · 6/6 帧通过"
     },
     {
       "name": "media",
@@ -45,5 +51,5 @@
       "output": "{\"file\":\"codefilm\\\\rain\\\\函数锻造_雨帘_8秒.mp4\",\"ok\":true,\"problems\":[],\"duration\":8,\"width\":1080,\"height\":1920,\"fps\":30,\"hasVideo\":true,\"hasAudio\":true,\"meanVolume\":-34.1,\"maxVolume\":-7.7,\"blackSegments\":0,\"midFrameMeanLuma\":35.3}"
     }
   ],
-  "generatedAt": "2026-12-29T18:43:59.537Z"
+  "generatedAt": "2026-12-30T16:49:09.041Z"
 }

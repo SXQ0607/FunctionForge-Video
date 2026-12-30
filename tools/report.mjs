@@ -168,6 +168,15 @@ export function buildReport(manifest, options) {
     const args = [path.join(root, 'tools', 'audit_shots.mjs'), manifestPath,
       options.template, '--palette=' + (manifest.palette || 'paper')];
     checks.push(runChecker({ name: 'shots', command: process.execPath, args, cwd: root }));
+    if (manifest.checks && manifest.checks.includes('contrast')) {
+      const contrastPath = options.manifestPath || path.join(root, 'film.manifest.json');
+      checks.push(runChecker({
+        name: 'contrast',
+        command: process.execPath,
+        args: [path.join(root, 'tools', 'audit_contrast.mjs'), contrastPath],
+        cwd: root,
+      }));
+    }
   }
 
   if (manifest.checks && manifest.checks.includes('layout')) {

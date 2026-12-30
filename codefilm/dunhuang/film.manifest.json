@@ -209,7 +209,8 @@
   "style",
   "shots",
   "layout",
-  "visual"
+  "visual",
+  "contrast"
  ],
  "composition": {
   "focus": {
@@ -219,5 +220,49 @@
    "h": 700
   },
   "whitespace": 0.4
+ },
+ "contrast": {
+  "pairs": [
+   {
+    "fg": "ink",
+    "bg": "panel",
+    "kind": "text"
+   },
+   {
+    "fg": "dim",
+    "bg": "panel",
+    "kind": "text"
+   },
+   {
+    "fg": "accent",
+    "bg": "panel",
+    "kind": "text"
+   },
+   {
+    "fg": "line",
+    "bg": "panel",
+    "kind": "graphic"
+   },
+   {
+    "fg": "ink",
+    "bg": "void",
+    "kind": "text"
+   },
+   {
+    "fg": "dim",
+    "bg": "void",
+    "kind": "text"
+   },
+   {
+    "fg": "accent",
+    "bg": "void",
+    "kind": "text"
+   },
+   {
+    "fg": "line",
+    "bg": "void",
+    "kind": "graphic"
+   }
+  ]
  }
 }
