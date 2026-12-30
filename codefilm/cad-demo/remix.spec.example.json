@@ -1,0 +1,9 @@
+{
+  "id": "cad-demo-remix",
+  "title": "函数锻造 · 阵列与布尔",
+  "outDir": "codefilm/cad-demo-remix",
+  "shots": [
+    { "name": "阵列", "intent": "六个凸台绕一个圆", "caption": "六个凸台绕一个圆", "dur": 4, "chapter": "PATTERN" },
+    { "name": "布尔", "intent": "开一个孔切一道槽", "caption": "开一个孔，切一道槽", "dur": 4, "chapter": "BOOLEAN" }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "command": "python tools/cad_trace.py",
+  "title": "$ python tools/cad_trace.py",
+  "exitCode": 0,
+  "lines": [
+    "agentcad-K1  ·  3 solids  ·  build trace",
+    "flange   revolve     768 tri   386 v  watertight",
+    "pattern  union      1676 tri   852 v  watertight",
+    "boolean  boolean     416 tri   266 v  open shell",
+    "built 3/3  ·  2860 tri  ·  watertight 2  ->  OBJ ready"
+  ]
+}
