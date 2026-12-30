@@ -1,0 +1,308 @@
+{
+ "schema": "functionforge/film@2",
+ "id": "cad-demo",
+ "title": "函数锻造 · 建模到成片",
+ "engine": "engine/player.html",
+ "palette": "night",
+ "format": "v",
+ "fps": 30,
+ "duration": 15,
+ "exposure": 1.25,
+ "fog": [
+  0.04,
+  0.014,
+  0.1,
+  3
+ ],
+ "route": {
+  "reveal": [
+   0,
+   1
+  ]
+ },
+ "timeline": {
+  "totalKm": 2.86,
+  "distanceLabel": "TRIANGLES",
+  "distanceUnit": "K",
+  "title": "建模到成片",
+  "subject": "AGENTCAD × FUNCTIONFORGE",
+  "build": "BUILD 048",
+  "date": "2026·12·29",
+  "brand": "FUNCTIONFORGE-VIDEO",
+  "camera": [
+   {
+    "t": 0,
+    "pos": [
+     2.15,
+     2.85,
+     7.7
+    ],
+    "look": [
+     0,
+     0.38,
+     0
+    ],
+    "fov": 42
+   },
+   {
+    "t": 5,
+    "pos": [
+     0.58,
+     2.6,
+     7.1
+    ],
+    "look": [
+     0,
+     0.4,
+     0
+    ],
+    "fov": 42
+   },
+   {
+    "t": 10,
+    "pos": [
+     -1.62,
+     2.95,
+     6.8
+    ],
+    "look": [
+     0,
+     0.5,
+     0
+    ],
+    "fov": 42
+   },
+   {
+    "t": 15,
+    "pos": [
+     0.2,
+     2.7,
+     7.25
+    ],
+    "look": [
+     0,
+     0.4,
+     0
+    ],
+    "fov": 42
+   }
+  ],
+  "chapters": [
+   {
+    "at": 0,
+    "label": "REVOLVE"
+   },
+   {
+    "at": 0.33,
+    "label": "PATTERN"
+   },
+   {
+    "at": 0.66,
+    "label": "RENDER"
+   }
+  ],
+  "cues": [
+   {
+    "at": 1.0,
+    "until": 4.6,
+    "text": "一句 JSON，旋成一个法兰"
+   },
+   {
+    "at": 6.0,
+    "until": 9.6,
+    "text": "六个凸台，一道布尔开槽"
+   },
+   {
+    "at": 11.0,
+    "until": 14.2,
+    "text": "同一个引擎，直接出片"
+   }
+  ]
+ },
+ "layers": [
+  {
+   "type": "scene3d",
+   "params": {}
+  },
+  {
+   "type": "grade",
+   "params": {}
+  },
+  {
+   "type": "terminal",
+   "params": {
+    "startAt": 5.6,
+    "y": 1220,
+    "fontSize": 17,
+    "lineHeight": 24
+   }
+  },
+  {
+   "type": "hud",
+   "params": {
+    "titleCard": false
+   }
+  }
+ ],
+ "assets": {
+  "geometry": "codefilm/cad-demo/assets/models.json",
+  "terminal": "codefilm/cad-demo/assets/terminal.json",
+  "ao": "codefilm/cad-demo/assets/ao.json"
+ },
+ "terminal": {
+  "command": [
+   "python",
+   "tools/cad_trace.py"
+  ],
+  "asset": "codefilm/cad-demo/assets/terminal.json",
+  "title": "$ python tools/cad_trace.py",
+  "maxLines": 10
+ },
+ "stages": [
+  "validate",
+  "terminal",
+  "ao",
+  "render",
+  "encode",
+  "check"
+ ],
+ "shots": [
+  {
+   "id": "c1",
+   "name": "法兰",
+   "dur": 5,
+   "intent": "一句JSON旋成法兰",
+   "art": {
+    "sketch": "sandbox",
+    "params": {}
+   },
+   "captions": [
+    "一句 JSON，旋成一个法兰"
+   ],
+   "sfx": [],
+   "hooks": [
+    "首帧封面",
+    "动作切入",
+    "进度承诺"
+   ]
+  },
+  {
+   "id": "c2",
+   "name": "阵列与布尔",
+   "dur": 5,
+   "intent": "六个凸台一道开槽",
+   "art": {
+    "sketch": "sandbox",
+    "params": {}
+   },
+   "captions": [
+    "六个凸台，一道布尔开槽"
+   ],
+   "sfx": [],
+   "hooks": [
+    "定格标注"
+   ]
+  },
+  {
+   "id": "c3",
+   "name": "导入成片",
+   "dur": 5,
+   "intent": "模型进引擎变场景",
+   "art": {
+    "sketch": "sandbox",
+    "params": {}
+   },
+   "captions": [
+    "同一个引擎，直接出片"
+   ],
+   "sfx": [],
+   "hooks": [
+    "声音先行"
+   ]
+  }
+ ],
+ "source": [
+  "../../engine/player.js",
+  "../../engine/layers.js",
+  "../../engine/modules/scene.js",
+  "../../engine/modules/camera.js",
+  "../../engine/modules/terminal.js"
+ ],
+ "captionsSource": "film.manifest.json",
+ "sources": [
+  "engine/player.js",
+  "engine/layers.js",
+  "engine/modules/scene.js"
+ ],
+ "output": {
+  "video": "codefilm/cad-demo/函数锻造_建模到成片_15秒.mp4",
+  "frames": "shots/cad-demo_frames",
+  "reportDir": "reports/cad-demo"
+ },
+ "checks": [
+  "style",
+  "shots",
+  "layout",
+  "visual"
+ ],
+ "composition": {
+  "focus": {
+   "x": 108,
+   "y": 360,
+   "w": 864,
+   "h": 860
+  },
+  "whitespace": 0.46
+ },
+ "scene": {
+  "roles": {
+   "flange": "stakes",
+   "pattern": "outpost",
+   "cut": "stakes"
+  },
+  "surfaces": {
+   "flange": "metal",
+   "pattern": "metal",
+   "cut": "metal"
+  },
+  "finish": {
+   "flange": {
+    "roughness": 0.46,
+    "metalness": 0.35
+   },
+   "pattern": {
+    "roughness": 0.46,
+    "metalness": 0.35
+   },
+   "cut": {
+    "roughness": 0.5,
+    "metalness": 0.28
+   }
+  },
+  "lights": {
+   "key": {
+    "intensity": 2.5,
+    "position": [
+     -6,
+     8,
+     7
+    ],
+    "color": "keyLight"
+   },
+   "fill": {
+    "intensity": 0.55,
+    "color": "fillLight"
+   },
+   "rim": {
+    "intensity": 0.85,
+    "color": "rimLight"
+   },
+   "hemi": {
+    "intensity": 0.8,
+    "sky": "snow",
+    "ground": "hemiGround"
+   }
+  }
+ },
+ "video": {}
+}
