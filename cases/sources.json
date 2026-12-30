@@ -1,0 +1,38 @@
+{
+ "note": "案例库来源登记。每一条必须可商用（Apache-2.0 / MIT），并写明入库时的上游 commit。",
+ "sources": [
+  {
+   "key": "html-video",
+   "repo": "nexu-io/html-video",
+   "url": "https://github.com/nexu-io/html-video",
+   "license": "Apache-2.0",
+   "commit": "016f888f1947",
+   "commitDate": "2026-12-23",
+   "stars": 5088,
+   "role": "成品模板库：24 个模板（template.html-video.yaml 描述 + 源码 index.html + SKILL/example + 预览图）",
+   "dir": "cases/html-video"
+  },
+  {
+   "key": "claude-styles",
+   "repo": "artemnovitckii/claude-animation-skills",
+   "url": "https://github.com/artemnovitckii/claude-animation-skills",
+   "license": "MIT",
+   "commit": "e225238a715e",
+   "commitDate": "2026-12-14",
+   "stars": 4568,
+   "role": "16 个风格技能：SKILL.md 写死风格配方（配色/材质/镜头/字体），template.html 是可运行样例",
+   "dir": "cases/claude-styles"
+  },
+  {
+   "key": "lumreels",
+   "repo": "lumtekvn/lumreels",
+   "url": "https://github.com/lumtekvn/lumreels",
+   "license": "MIT",
+   "commit": "7d85351cccb8",
+   "commitDate": "2026-12-30",
+   "stars": 1058,
+   "role": "163 条竖屏风格目录（名称/体裁/技法/难度），当选题索引",
+   "dir": "cases/lumreels"
+  }
+ ]
+}

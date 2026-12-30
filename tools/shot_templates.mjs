@@ -288,6 +288,34 @@ export const MASTERS = {
       return withCue(m, o.copy || '一句话说清这一镜', 1.2, m.duration - 1.6);
     },
   },
+
+  // 案例来源：nexu-io/html-video templates/frame-swiss-grid（Apache-2.0，commit 016f888f1947）
+  // 抽的是配方不是代码：72px 细网格 + 无衬线大数字 + 单一强调色。原案例是浅底（#F2F2F2），
+  // 本引擎的纯 2D 图层没有「铺满画布的浅色底」（浅色底靠 scene3d 的 scene.background 出），
+  // 所以先落成暗底白网格版；浅底版等 backdrop 图层有了再用 paper/dawn 色板补。
+  'swiss-grid': {
+    description: '瑞士网格：全画幅 72px 细网格 + 无衬线大数字 + 单一强调色，编辑式数据镜头（案例：html-video frame-swiss-grid）',
+    palette: 'night',
+    supportsFormats: ['v', 'h'],
+    build(o) {
+      const m = base({ ...o, id: o.id || 'swiss-grid', name: '瑞士网格', palette: o.palette || 'night' });
+      m.layers = [
+        { type: 'field', params: { kind: 'grid', params: { spacing: 72, scroll: false }, color: 'dim', opacity: 0.5 } },
+        { type: 'field', params: { kind: 'wash', params: { count: 3, radius: 0.62, seed: 5 }, color: 'amber', opacity: 0.42 } },
+        { type: 'grade', params: {} },
+        { type: 'data', params: {
+          spec: {
+            kind: 'figure', value: o.value === undefined ? 163 : Number(o.value), decimals: o.decimals === undefined ? 0 : Number(o.decimals),
+            unit: o.unit || 'STYLES', caption: o.copy || '案例库：163 条竖屏风格', fontSize: 176, cy: 660,
+          },
+          startAt: 0.6, duration: 1.6, endAt: m.duration - 1.2,
+        } },
+        { type: 'hud', params: { titleCard: false } },
+      ];
+      m.composition = { focus: { x: 108, y: 480, w: 864, h: 460 }, whitespace: 0.52 };
+      return withCue(m, o.copy || '案例库：163 条竖屏风格', 1.2, m.duration - 1.6);
+    },
+  },
 };
 
 /**

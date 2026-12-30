@@ -1,0 +1,1726 @@
+{
+ "schema": "functionforge/cases@1",
+ "note": "由 tools/case_library.mjs --build 生成；只放可商用（Apache-2.0/MIT）的成品案例。",
+ "sources": [
+  {
+   "key": "html-video",
+   "repo": "nexu-io/html-video",
+   "url": "https://github.com/nexu-io/html-video",
+   "license": "Apache-2.0",
+   "commit": "016f888f1947",
+   "commitDate": "2026-12-23",
+   "stars": 5088
+  },
+  {
+   "key": "claude-styles",
+   "repo": "artemnovitckii/claude-animation-skills",
+   "url": "https://github.com/artemnovitckii/claude-animation-skills",
+   "license": "MIT",
+   "commit": "e225238a715e",
+   "commitDate": "2026-12-14",
+   "stars": 4568
+  },
+  {
+   "key": "lumreels",
+   "repo": "lumtekvn/lumreels",
+   "url": "https://github.com/lumtekvn/lumreels",
+   "license": "MIT",
+   "commit": "7d85351cccb8",
+   "commitDate": "2026-12-30",
+   "stars": 1058
+  }
+ ],
+ "counts": {
+  "cases": 39,
+  "templates": 23,
+  "styles": 16,
+  "lumreelsCards": 163
+ },
+ "lumreels": {
+  "count": 163,
+  "categories": {
+   "faceless": 38,
+   "ads": 64,
+   "multi-style": 34,
+   "viet-nam": 27
+  }
+ },
+ "cases": [
+  {
+   "id": "html-video/frame-bold-poster",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Bold Poster",
+   "summary": "A 1970s European editorial poster, in motion. A red rule draws across under a mono kicker, a giant Shrikhand figure rotates and drops in, a three-line headline rises line-by-line each on its own tilt, an italic serif standfirst fades up, and an ink footer rule draws in. Loud, confident, unmistakably print. Distilled from the frontend-slides \"Bold Poster\" template. engine: hyperframes",
+   "tags": [
+    "poster",
+    "editorial",
+    "bold",
+    "serif",
+    "red",
+    "print",
+    "manifesto",
+    "tilted",
+    "high-impact"
+   ],
+   "category": "presentation/statement-title",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-bold-poster",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "preview.png",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#1C1410",
+     "n": 9
+    },
+    {
+     "hex": "#D8000F",
+     "n": 5
+    },
+    {
+     "hex": "#F5F2EF",
+     "n": 3
+    }
+   ],
+   "fonts": [
+    "Space Grotesk",
+    "Shrikhand",
+    "Libre Baskerville"
+   ]
+  },
+  {
+   "id": "html-video/frame-bold-signal",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Bold Signal",
+   "summary": "Bold colored card on a dark gradient — a big section number rolls in, a nav breadcrumb fades, a vibrant orange card slides in from the right and the title rises. Confident, high-impact, modern. Distilled from the frontend-slides \"Bold Signal\" preset. engine: hyperframes",
+   "tags": [
+    "bold",
+    "card",
+    "dark",
+    "orange",
+    "section",
+    "signal",
+    "high-impact"
+   ],
+   "category": "presentation/section-title",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-bold-signal",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "preview.png",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#1A1A1A",
+     "n": 4
+    },
+    {
+     "hex": "#FFFFFF",
+     "n": 4
+    },
+    {
+     "hex": "#FF5722",
+     "n": 3
+    },
+    {
+     "hex": "#2D2D2D",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Space Grotesk",
+    "Archivo Black"
+   ]
+  },
+  {
+   "id": "html-video/frame-build-minimal",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Build Minimal",
+   "summary": "Luxury-minimal whitespace hero — a single word reveals letter by letter in ultra-thin Inter, a warm-gold hairline extends, thin indicators rise and breathe. Calm, premium, 70%+ whitespace. Distilled from the huashu-design \"Build Studio\" philosophy. engine: hyperframes",
+   "tags": [
+    "minimal",
+    "luxury",
+    "whitespace",
+    "hero",
+    "gold",
+    "build",
+    "thin"
+   ],
+   "category": "presentation/hero",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-build-minimal",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "preview.png",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#D4A574",
+     "n": 7
+    },
+    {
+     "hex": "#1A1A18",
+     "n": 2
+    },
+    {
+     "hex": "#FAFAF8",
+     "n": 1
+    },
+    {
+     "hex": "#CBC7C0",
+     "n": 1
+    },
+    {
+     "hex": "#B0ACA4",
+     "n": 1
+    },
+    {
+     "hex": "#A8A4A0",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter"
+   ]
+  },
+  {
+   "id": "html-video/frame-creative-voltage",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Creative Voltage",
+   "summary": "Electric-blue / dark offset split with a hand-drawn script accent — panels slide in offset, a display title rises with one electric outlined word, and a handwritten script strokes itself in over a swept underline. Energetic, retro-modern, playful. Distilled from the frontend-slides \"Creative Voltage\" preset. engine: hyperframes",
+   "tags": [
+    "split-panel",
+    "electric",
+    "script",
+    "retro-modern",
+    "voltage",
+    "energetic"
+   ],
+   "category": "presentation/title-card",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-creative-voltage",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "preview.png",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 3
+    },
+    {
+     "hex": "#0D0D14",
+     "n": 2
+    },
+    {
+     "hex": "#2F4BFF",
+     "n": 2
+    },
+    {
+     "hex": "#6F86FF",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Syne",
+    "Caveat",
+    "Space Mono"
+   ]
+  },
+  {
+   "id": "html-video/frame-data-chart-nyt",
+   "kind": "template",
+   "group": "html-video",
+   "title": "NYT Data Chart",
+   "summary": "New York Times-style animated data chart with counter animation and editorial typography. engine: hyperframes",
+   "tags": [
+    "chart",
+    "bar",
+    "data",
+    "nyt",
+    "journalism",
+    "number-counter"
+   ],
+   "category": "data-viz/bar-chart",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-data-chart-nyt",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#1A1A1A",
+     "n": 12
+    },
+    {
+     "hex": "#A91D1D",
+     "n": 5
+    },
+    {
+     "hex": "#F7F5EE",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "IBM Plex Sans",
+    "Source Serif Pro",
+    "IBM Plex Mono"
+   ]
+  },
+  {
+   "id": "html-video/frame-data-rollup",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Data Rollup",
+   "summary": "A native Remotion data-animation frame: bars grow from zero by real data via spring physics while the figures roll up from 0 to their target in sync. The first template that uses Remotion's frame clock directly (useCurrentFrame + interpolate + spring) rather than the HTML bridge — this is what makes numbers visibly come alive, which a static HTML chart can't. Meant to be dropped onto a single data frame inside an otherwise hyperframes video, as a user-chosen motion enhancement. engine: remotion",
+   "tags": [
+    "data",
+    "chart",
+    "bar",
+    "rollup",
+    "count-up",
+    "remotion",
+    "native",
+    "animated",
+    "kpi"
+   ],
+   "category": "data-viz/bar-chart",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-data-rollup",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "preview.png",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [],
+   "fonts": []
+  },
+  {
+   "id": "html-video/frame-decision-tree",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Decision Tree",
+   "summary": "Animated flowchart with branching paths engine: hyperframes",
+   "tags": [
+    "explainer",
+    "flowchart",
+    "decision",
+    "branching",
+    "diagram"
+   ],
+   "category": "explainer/flowchart",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-decision-tree",
+   "license": "Apache-2.0",
+   "files": [
+    "index.html",
+    "poster.svg",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter"
+   ]
+  },
+  {
+   "id": "html-video/frame-electric-studio",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Electric Studio",
+   "summary": "Two-panel vertical split with a quote as the hero — white top and electric-blue bottom panels open from the center, a black accent bar grows on the seam, and the quote reveals line by line across the divide. Clean, professional, high contrast. Distilled from the frontend-slides \"Electric Studio\" preset. engine: hyperframes",
+   "tags": [
+    "split-panel",
+    "quote",
+    "blue",
+    "high-contrast",
+    "studio",
+    "editorial"
+   ],
+   "category": "presentation/quote-card",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-electric-studio",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "preview.png",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 5
+    },
+    {
+     "hex": "#0A0A0A",
+     "n": 4
+    },
+    {
+     "hex": "#4361EE",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Manrope"
+   ]
+  },
+  {
+   "id": "html-video/frame-glitch-title",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Glitch Title",
+   "summary": "Cyberpunk-style glitch title with RGB shift, scanline, and chromatic aberration effects. engine: hyperframes",
+   "tags": [
+    "title",
+    "glitch",
+    "cyberpunk",
+    "rgb-shift",
+    "tech",
+    "scanline"
+   ],
+   "category": "presentation/text-card",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-glitch-title",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#FF2BD6",
+     "n": 2
+    },
+    {
+     "hex": "#0D0E10",
+     "n": 1
+    },
+    {
+     "hex": "#F5F5F7",
+     "n": 1
+    },
+    {
+     "hex": "#00F0FF",
+     "n": 1
+    },
+    {
+     "hex": "#FFB547",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Space Grotesk",
+    "JetBrains Mono"
+   ]
+  },
+  {
+   "id": "html-video/frame-kinetic-type",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Kinetic Type",
+   "summary": "Bold kinetic typography promo engine: hyperframes",
+   "tags": [
+    "kinetic",
+    "typography",
+    "promo",
+    "bold",
+    "motion-text"
+   ],
+   "category": "presentation/text-card",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-kinetic-type",
+   "license": "Apache-2.0",
+   "files": [
+    "index.html",
+    "poster.svg",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#0A0A0F",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter"
+   ]
+  },
+  {
+   "id": "html-video/frame-light-leak-cinema",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Light Leak Cinema",
+   "summary": "Cinematic light leak frame — film grain, lens flare, and editorial 35mm warmth over a hero shot. engine: hyperframes",
+   "tags": [
+    "cinema",
+    "light-leak",
+    "film",
+    "35mm",
+    "grain",
+    "lens-flare"
+   ],
+   "category": "ambient/cinematic",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-light-leak-cinema",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#F5E9D6",
+     "n": 4
+    },
+    {
+     "hex": "#000000",
+     "n": 2
+    },
+    {
+     "hex": "#1A0D08",
+     "n": 2
+    },
+    {
+     "hex": "#FFB547",
+     "n": 1
+    },
+    {
+     "hex": "#FF7E3F",
+     "n": 1
+    },
+    {
+     "hex": "#D97757",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Source Serif Pro",
+    "IBM Plex Mono",
+    "EB Garamond"
+   ]
+  },
+  {
+   "id": "html-video/frame-liquid-bg-hero",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Liquid Background Hero",
+   "summary": "Hero card over a flowing liquid mesh-gradient background — magazine-style cover with editorial typography. engine: hyperframes",
+   "tags": [
+    "hero",
+    "liquid",
+    "gradient",
+    "mesh",
+    "editorial",
+    "cover"
+   ],
+   "category": "marketing/hero",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-liquid-bg-hero",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#FAFAF8",
+     "n": 2
+    },
+    {
+     "hex": "#1E1B4B",
+     "n": 1
+    },
+    {
+     "hex": "#A78BFA",
+     "n": 1
+    },
+    {
+     "hex": "#7C5CFF",
+     "n": 1
+    },
+    {
+     "hex": "#EC4899",
+     "n": 1
+    },
+    {
+     "hex": "#06B6D4",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter Tight",
+    "Source Serif Pro"
+   ]
+  },
+  {
+   "id": "html-video/frame-logo-outro",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Logo Outro Frame",
+   "summary": "Segmented logo assembly + glow bloom + tagline reveal — perfect for video outros and brand closing frames. engine: hyperframes",
+   "tags": [
+    "logo",
+    "outro",
+    "branding",
+    "end-card",
+    "frame",
+    "glow"
+   ],
+   "category": "intro-outro/outro",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-logo-outro",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#7C5CFF",
+     "n": 5
+    },
+    {
+     "hex": "#F5F5F7",
+     "n": 3
+    },
+    {
+     "hex": "#1A1535",
+     "n": 1
+    },
+    {
+     "hex": "#08090C",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter Tight"
+   ]
+  },
+  {
+   "id": "html-video/frame-nyt-graph",
+   "kind": "template",
+   "group": "html-video",
+   "title": "NYT Graph",
+   "summary": "Animated data chart in print editorial style engine: hyperframes",
+   "tags": [
+    "data",
+    "chart",
+    "editorial",
+    "nyt",
+    "line-graph"
+   ],
+   "category": "data-viz/editorial",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-nyt-graph",
+   "license": "Apache-2.0",
+   "files": [
+    "index.html",
+    "poster.svg",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#FAF9F6",
+     "n": 1
+    }
+   ],
+   "fonts": []
+  },
+  {
+   "id": "html-video/frame-pentagram-stat",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Pentagram Stat",
+   "summary": "Swiss-grid statistic anchor — a giant number bleeds off the edge while grid rules sweep in, a bar chart grows, and a black data bar slides up. Rational, editorial, high-contrast. Distilled from the huashu-design \"Pentagram\" design philosophy. engine: hyperframes",
+   "tags": [
+    "stat",
+    "swiss-grid",
+    "editorial",
+    "data",
+    "pentagram",
+    "number",
+    "benchmark"
+   ],
+   "category": "data-viz/stat-card",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-pentagram-stat",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "preview.png",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#000000",
+     "n": 6
+    },
+    {
+     "hex": "#E63946",
+     "n": 5
+    },
+    {
+     "hex": "#FFFFFF",
+     "n": 3
+    },
+    {
+     "hex": "#999999",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Archivo"
+   ]
+  },
+  {
+   "id": "html-video/frame-play-mode",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Play Mode",
+   "summary": "Playful elastic animations engine: hyperframes",
+   "tags": [
+    "playful",
+    "elastic",
+    "fun",
+    "bouncy",
+    "social"
+   ],
+   "category": "social-shorts/playful",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-play-mode",
+   "license": "Apache-2.0",
+   "files": [
+    "index.html",
+    "poster.svg",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 6
+    },
+    {
+     "hex": "#0057FF",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Nunito"
+   ]
+  },
+  {
+   "id": "html-video/frame-product-promo",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Product Promo",
+   "summary": "Multi-scene product showcase with SVG assets engine: hyperframes",
+   "tags": [
+    "product",
+    "promo",
+    "multi-scene",
+    "showcase",
+    "svg"
+   ],
+   "category": "product-demo/multi-scene",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-product-promo",
+   "license": "Apache-2.0",
+   "files": [
+    "index.html",
+    "poster.svg",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#0A0A0F",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter"
+   ]
+  },
+  {
+   "id": "html-video/frame-product-promo-30s",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Product Promo · 30s",
+   "summary": "Multi-scene 30-second product promo: problem-type intro, brand reveal, benefits flowchart, product surfaces, value pillars, foundation, CTA outro. Forked from Nate Herk's hyperframes-student-kit (linear-promo-30s); brand-specific copy + assets replaced with generic placeholders. engine: hyperframes",
+   "tags": [
+    "product",
+    "promo",
+    "multi-scene",
+    "30s",
+    "benefits",
+    "flowchart",
+    "sfx"
+   ],
+   "category": "product-demo/multi-scene",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-product-promo-30s",
+   "license": "Apache-2.0",
+   "files": [
+    "index.html",
+    "poster.svg",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 2
+    },
+    {
+     "hex": "#000000",
+     "n": 1
+    }
+   ],
+   "fonts": []
+  },
+  {
+   "id": "html-video/frame-swiss-grid",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Swiss Grid",
+   "summary": "Structured grid layout engine: hyperframes",
+   "tags": [
+    "swiss",
+    "grid",
+    "minimal",
+    "corporate",
+    "typography"
+   ],
+   "category": "presentation/corporate",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-swiss-grid",
+   "license": "Apache-2.0",
+   "files": [
+    "index.html",
+    "poster.svg",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#F2F2F2",
+     "n": 1
+    },
+    {
+     "hex": "#000000",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Helvetica"
+   ]
+  },
+  {
+   "id": "html-video/frame-takram-organic",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Takram Organic",
+   "summary": "Soft-tech radial node graph as art — a frosted rounded card holds the message while curved links draw and eight nodes pop outward around an evolving core, then everything gently floats. Warm, natural, organic. Distilled from the huashu-design \"Takram\" philosophy. engine: hyperframes",
+   "tags": [
+    "organic",
+    "soft-tech",
+    "radial",
+    "node-graph",
+    "takram",
+    "beige",
+    "diagram"
+   ],
+   "category": "explainer/concept-diagram",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-takram-organic",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "preview.png",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#7A9E7F",
+     "n": 2
+    },
+    {
+     "hex": "#C98A5E",
+     "n": 2
+    },
+    {
+     "hex": "#EFEAE0",
+     "n": 1
+    },
+    {
+     "hex": "#3A3A34",
+     "n": 1
+    },
+    {
+     "hex": "#2E2E28",
+     "n": 1
+    },
+    {
+     "hex": "#8A867C",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Manrope"
+   ]
+  },
+  {
+   "id": "html-video/frame-vignelli",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Vignelli",
+   "summary": "Bold typography with red accents engine: hyperframes",
+   "tags": [
+    "vignelli",
+    "red",
+    "bold",
+    "portrait",
+    "9:16"
+   ],
+   "category": "social-shorts/portrait-bold",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-vignelli",
+   "license": "Apache-2.0",
+   "files": [
+    "index.html",
+    "poster.svg",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 2
+    },
+    {
+     "hex": "#1A1A1A",
+     "n": 1
+    },
+    {
+     "hex": "#CC0000",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Helvetica"
+   ]
+  },
+  {
+   "id": "html-video/frame-warm-grain",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Warm Grain",
+   "summary": "Cream aesthetic with grain texture engine: hyperframes",
+   "tags": [
+    "lifestyle",
+    "warm",
+    "grain",
+    "cream",
+    "editorial"
+   ],
+   "category": "presentation/hero",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/frame-warm-grain",
+   "license": "Apache-2.0",
+   "files": [
+    "index.html",
+    "poster.svg",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": true,
+   "colours": [
+    {
+     "hex": "#F5F0E0",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Outfit"
+   ]
+  },
+  {
+   "id": "html-video/vfx-text-cursor",
+   "kind": "template",
+   "group": "html-video",
+   "title": "Text + Cursor VFX",
+   "summary": "Typewriter text effect with blinking terminal cursor — perfect for code-style reveals or tech demos. engine: hyperframes",
+   "tags": [
+    "text",
+    "typewriter",
+    "cursor",
+    "terminal",
+    "code",
+    "reveal"
+   ],
+   "category": "presentation/text-card",
+   "source": "html-video",
+   "sourceUrl": "https://github.com/nexu-io/html-video/tree/main/templates/vfx-text-cursor",
+   "license": "Apache-2.0",
+   "files": [
+    "SKILL.md",
+    "example.md",
+    "index.html",
+    "template.html-video.yaml"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#FF3B6F",
+     "n": 5
+    },
+    {
+     "hex": "#06070A",
+     "n": 1
+    },
+    {
+     "hex": "#F5F5F7",
+     "n": 1
+    },
+    {
+     "hex": "#00D4FF",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter Tight",
+    "JetBrains Mono"
+   ]
+  },
+  {
+   "id": "claude-styles/anthropic",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "anthropic",
+   "summary": "Makes a quiet, film-like \"locked horizon\" animation for a reel, in the style of Anthropic's launch films. One curved horizon stays on exactly the same pixels while whole worlds hard-cut around it and a tiny traveller keeps walking at the sa",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/anthropic",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#3A2419",
+     "n": 4
+    },
+    {
+     "hex": "#3A3F48",
+     "n": 3
+    },
+    {
+     "hex": "#17110E",
+     "n": 3
+    },
+    {
+     "hex": "#000000",
+     "n": 2
+    },
+    {
+     "hex": "#5A3A28",
+     "n": 2
+    },
+    {
+     "hex": "#DCCDB0",
+     "n": 2
+    }
+   ],
+   "fonts": [
+    "Newsreader"
+   ]
+  },
+  {
+   "id": "claude-styles/breakdown",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "breakdown",
+   "summary": "Makes a 3D exploded-view animation for a reel. A phone floats on a dark studio backdrop, comes apart layer by layer (glass, screen, frame, board and battery, back), and each part gets a thin leader line and a label. Use when the user runs /",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/breakdown",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#2A2D33",
+     "n": 2
+    },
+    {
+     "hex": "#0B0C0E",
+     "n": 1
+    },
+    {
+     "hex": "#16181B",
+     "n": 1
+    },
+    {
+     "hex": "#0A0B0D",
+     "n": 1
+    },
+    {
+     "hex": "#7D828A",
+     "n": 1
+    },
+    {
+     "hex": "#E9E6E1",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter",
+    "JB"
+   ]
+  },
+  {
+   "id": "claude-styles/dan-koe",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "dan-koe",
+   "summary": "Makes Dan Koe style minimal black-and-white line art for a reel. One white dot on pure black grows into a hairline tree that splits in two at every step, the tips light up, a pulse ring and sparks go off, and one quiet lowercase line swaps ",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/dan-koe",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#000000",
+     "n": 4
+    },
+    {
+     "hex": "#F4F4F4",
+     "n": 2
+    },
+    {
+     "hex": "#FFFFFF",
+     "n": 2
+    },
+    {
+     "hex": "#111111",
+     "n": 2
+    },
+    {
+     "hex": "#F2F2F2",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Poppins"
+   ]
+  },
+  {
+   "id": "claude-styles/graph",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "graph",
+   "summary": "Makes a minimal line-graph animation for a reel. A smooth black line draws itself on white (or white on black) while one big number counts up with the tip, then lands on the final value. Use when the user runs /graph or asks for a growth ch",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/graph",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 2
+    },
+    {
+     "hex": "#000000",
+     "n": 2
+    },
+    {
+     "hex": "#8C8C8C",
+     "n": 1
+    },
+    {
+     "hex": "#A3A3A3",
+     "n": 1
+    },
+    {
+     "hex": "#E6E6E6",
+     "n": 1
+    },
+    {
+     "hex": "#8A8A8A",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter",
+    "Inter Tight"
+   ]
+  },
+  {
+   "id": "claude-styles/kurzgesagt",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "kurzgesagt",
+   "summary": "Makes a Kurzgesagt style flat-vector space explainer shot for a reel. Deep navy-purple space with twinkling stars, flat planets lit from one side with a dark crescent and a soft glow, bright rounded label tags and a white caption low in the",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/kurzgesagt",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 3
+    },
+    {
+     "hex": "#3CF2A0",
+     "n": 3
+    },
+    {
+     "hex": "#0D0930",
+     "n": 2
+    },
+    {
+     "hex": "#3A1F86",
+     "n": 2
+    },
+    {
+     "hex": "#8D7DFF",
+     "n": 2
+    },
+    {
+     "hex": "#E9A45A",
+     "n": 2
+    }
+   ],
+   "fonts": [
+    "Poppins"
+   ]
+  },
+  {
+   "id": "claude-styles/low-poly",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "low-poly",
+   "summary": "Makes a PS1/N64-era low-poly 3D animation for a reel, in the style of \"low poly shorts\". Chunky low-resolution pixels, wobbly vertices, dithering, flat warm lighting and small yellow captions with a thin black outline. The built-in scene is",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/low-poly",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#000000",
+     "n": 9
+    },
+    {
+     "hex": "#3A2A1F",
+     "n": 2
+    },
+    {
+     "hex": "#FFF21A",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter"
+   ]
+  },
+  {
+   "id": "claude-styles/map-route",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "map-route",
+   "summary": "Makes a 3D map animation for a reel. A clean white city with parks and a river, a coloured route that draws itself from start to destination while the camera follows, a red pin that drops with a bounce, an ETA card that counts down and a de",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/map-route",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 6
+    },
+    {
+     "hex": "#EEF0F1",
+     "n": 2
+    },
+    {
+     "hex": "#16181B",
+     "n": 2
+    },
+    {
+     "hex": "#6B6F75",
+     "n": 2
+    },
+    {
+     "hex": "#77797C",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Inter"
+   ]
+  },
+  {
+   "id": "claude-styles/minecraft",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "minecraft",
+   "summary": "Makes a Minecraft-style blocky voxel animation for a reel. A cottage builds itself block by block on a grassy hill, about 165 blocks dropping in with a bounce, then the chimney slams in with a puff of dust, the windows light up warm, smoke ",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/minecraft",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#86B3F5",
+     "n": 2
+    },
+    {
+     "hex": "#2F2A25",
+     "n": 2
+    },
+    {
+     "hex": "#7D7A76",
+     "n": 2
+    },
+    {
+     "hex": "#FFFFFF",
+     "n": 1
+    },
+    {
+     "hex": "#5C9B3B",
+     "n": 1
+    },
+    {
+     "hex": "#65A443",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Pixelify"
+   ]
+  },
+  {
+   "id": "claude-styles/minimalistic-graphics",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "minimalistic-graphics",
+   "summary": "Makes a minimal black-and-white line-art animation for a reel. Thin outlined steps rise one by one, a white dot hops up them, and at the top an orbit draws around it and a short second line swaps in. One quiet lowercase line of text on top.",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/minimalistic-graphics",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 3
+    },
+    {
+     "hex": "#000000",
+     "n": 1
+    },
+    {
+     "hex": "#F4F4F4",
+     "n": 1
+    },
+    {
+     "hex": "#BDBDBD",
+     "n": 1
+    },
+    {
+     "hex": "#111111",
+     "n": 1
+    },
+    {
+     "hex": "#555555",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Poppins"
+   ]
+  },
+  {
+   "id": "claude-styles/ps2",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "ps2",
+   "summary": "Makes a PlayStation-2-era game scene for a reel, like an open-world game from 2001 to 2005 on an old TV. Soft low-resolution 3D, low-poly people and cars with painted textures, neon on wet streets, thick night fog, interlace lines and a gam",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/ps2",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 12
+    },
+    {
+     "hex": "#000000",
+     "n": 6
+    },
+    {
+     "hex": "#05040C",
+     "n": 5
+    },
+    {
+     "hex": "#E6B08C",
+     "n": 4
+    },
+    {
+     "hex": "#14161F",
+     "n": 3
+    },
+    {
+     "hex": "#FFD9A0",
+     "n": 3
+    }
+   ],
+   "fonts": [
+    "Newsreader",
+    "Archivo Black"
+   ]
+  },
+  {
+   "id": "claude-styles/roblox",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "roblox",
+   "summary": "Makes a Roblox-style 3D animation for a reel, with blocky game people. Soft rounded plastic, simple drawn faces, bright clean rooms and one-word white captions. The built-in scene is \"The floor is lava, at school\" - the classroom floor crac",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/roblox",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 39
+    },
+    {
+     "hex": "#2F7BE0",
+     "n": 6
+    },
+    {
+     "hex": "#FFC928",
+     "n": 5
+    },
+    {
+     "hex": "#FFD667",
+     "n": 5
+    },
+    {
+     "hex": "#59B84A",
+     "n": 5
+    },
+    {
+     "hex": "#8F9BAB",
+     "n": 4
+    }
+   ],
+   "fonts": [
+    "Montserrat"
+   ]
+  },
+  {
+   "id": "claude-styles/sims",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "sims",
+   "summary": "Makes a 2004 life-sim game scene for a reel, in the style of The Sims. A house with the walls cut away seen from above, striped wallpaper, a slightly stiff game person with painted clothes and a floating crystal over the head, glossy blue n",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/sims",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#FFFFFF",
+     "n": 8
+    },
+    {
+     "hex": "#123A78",
+     "n": 4
+    },
+    {
+     "hex": "#16301F",
+     "n": 2
+    },
+    {
+     "hex": "#D4EBFF",
+     "n": 2
+    },
+    {
+     "hex": "#54738A",
+     "n": 2
+    },
+    {
+     "hex": "#A8642C",
+     "n": 2
+    }
+   ],
+   "fonts": [
+    "Poppins"
+   ]
+  },
+  {
+   "id": "claude-styles/stick-figure",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "stick-figure",
+   "summary": "Makes a code-animated stick-figure explainer reel (9:16, 30 to 45 s) from a question or topic. A bright cartoon world with thick outlines, stick people with big white heads and faces, constant camera motion, whip transitions, 1 to 2 word ca",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/stick-figure",
+   "license": "MIT",
+   "files": [
+    "SKILL.md"
+   ],
+   "hasPreview": false,
+   "colours": [],
+   "fonts": []
+  },
+  {
+   "id": "claude-styles/vox",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "vox",
+   "summary": "Makes a Vox style paper-collage explainer shot for a reel. A real desk with a folded paper map, halftone black-and-white cut-outs with white scissor edges and soft shadows, flat yellow, red yarn, bold label strips and a serif headline that ",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/vox",
+   "license": "MIT",
+   "files": [
+    "SKILL.md",
+    "template.html",
+    "world.json"
+   ],
+   "hasPreview": false,
+   "colours": [
+    {
+     "hex": "#B9AD98",
+     "n": 3
+    },
+    {
+     "hex": "#FFFFFF",
+     "n": 2
+    },
+    {
+     "hex": "#39342F",
+     "n": 2
+    },
+    {
+     "hex": "#2A2725",
+     "n": 2
+    },
+    {
+     "hex": "#4A443E",
+     "n": 2
+    },
+    {
+     "hex": "#F6F0E3",
+     "n": 1
+    }
+   ],
+   "fonts": [
+    "Archivo Black",
+    "Newsreader"
+   ]
+  },
+  {
+   "id": "claude-styles/zach-3d-films",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "zach-3d-films",
+   "summary": "Makes a 3D cartoon \"what if\" explainer short (9:16) entirely in code with three.js, in the style of Zack D. Films-type videos. The same skill as /zach-d-films under the name used in the reel. Procedural cartoon people, props and effects, sl",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/zach-3d-films",
+   "license": "MIT",
+   "files": [
+    "SKILL.md"
+   ],
+   "hasPreview": false,
+   "colours": [],
+   "fonts": []
+  },
+  {
+   "id": "claude-styles/zach-d-films",
+   "kind": "style",
+   "group": "claude-styles",
+   "title": "zach-d-films",
+   "summary": "Makes a 3D cartoon \"what if\" explainer short (9:16) in the style of Zack D. Films-type videos, entirely in code with three.js. Procedural cartoon people, props and effects, a blue studio sky, slow-motion impacts, a red force-ripple overlay,",
+   "tags": [
+    "style"
+   ],
+   "category": "style",
+   "source": "claude-styles",
+   "sourceUrl": "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/zach-d-films",
+   "license": "MIT",
+   "files": [
+    "SKILL.md"
+   ],
+   "hasPreview": false,
+   "colours": [],
+   "fonts": []
+  }
+ ]
+}
