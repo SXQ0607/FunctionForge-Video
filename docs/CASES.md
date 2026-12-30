@@ -11,7 +11,7 @@
 
 | 来源 | 协议 | 入库 commit | 数量 | 入库路径 | 能拿来干嘛 |
 |---|---|---|---|---|---|
-| [nexu-io/html-video](https://github.com/nexu-io/html-video) ★5,088 | Apache-2.0 | `016f888f1947` | **23 个成品模板** | `cases/html-video/<id>/`（yaml 元数据 + 源码 index.html + 预览图/poster + SKILL/example） | 每个模板带 `template.html-video.yaml`（id、描述、tags、场景）+ 可直接看的源码，抽配色/版式/节奏 |
+| [nexu-io/html-video](https://github.com/nexu-io/html-video) ★5,088 | Apache-2.0 | `016f888f1947` | **23 个成品模板** | `cases/html-video/<id>/`（yaml 元数据 + 源码 index.html + poster.svg + SKILL/example；预览 png 被 `.gitignore` 的 `*.png` 忽略，只在本地） | 每个模板带 `template.html-video.yaml`（id、描述、tags、场景）+ 可直接看的源码，抽配色/版式/节奏 |
 | [artemnovitckii/claude-animation-skills](https://github.com/artemnovitckii/claude-animation-skills) ★4,568 | MIT | `e225238a715e` | **16 个风格配方** | `cases/claude-styles/<id>/`（`SKILL.md` 配方 + `template.html` 样例） | anthropic / vox / kurzgesagt / dan-koe / ps2 / sims / roblox / minecraft / low-poly / stick-figure / map-route / graph / breakdown / minimalistic-graphics / zach-3d-films / zach-d-films |
 | [lumtekvn/lumreels](https://github.com/lumtekvn/lumreels) ★1,058 | MIT | `7d85351cccb8` | **163 条竖屏风格目录** | `cases/lumreels/catalog.json` | 选题索引：id / 名称 / 体裁 / 技法（shader·svg·dom）/ 难度 / 是否口播 |
 
