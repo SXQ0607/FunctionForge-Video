@@ -1,0 +1,31 @@
+{
+  "manifest": "rain-01",
+  "machine": {
+    "platform": "win32 x64",
+    "node": "v24.15.0",
+    "logicalCpus": 32,
+    "totalMemoryGb": 31.7
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920
+  },
+  "frames": 240,
+  "startup": {
+    "coldSeconds": 0.525,
+    "warmSeconds": 0.094,
+    "drawPerFrameMs": 1.51,
+    "drawDrainMs": 548.2
+  },
+  "capture": {
+    "oneFrameSeconds": 1.638,
+    "manyFrameSeconds": 4.625,
+    "perFrameMs": 49.78,
+    "fps": 20.09
+  },
+  "checksSeconds": 4.26,
+  "estimates": {
+    "renderSecondsForFilm": 11.9,
+    "note": "render time is extrapolated from the measured per-frame capture cost"
+  }
+}

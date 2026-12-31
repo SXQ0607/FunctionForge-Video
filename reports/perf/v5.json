@@ -1,0 +1,31 @@
+{
+  "manifest": "sandbox-v5",
+  "machine": {
+    "platform": "win32 x64",
+    "node": "v24.15.0",
+    "logicalCpus": 32,
+    "totalMemoryGb": 31.7
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920
+  },
+  "frames": 540,
+  "startup": {
+    "coldSeconds": 1.375,
+    "warmSeconds": 0.686,
+    "drawPerFrameMs": 1.07,
+    "drawDrainMs": 1352.2
+  },
+  "capture": {
+    "oneFrameSeconds": 2.635,
+    "manyFrameSeconds": 4.798,
+    "perFrameMs": 36.05,
+    "fps": 27.74
+  },
+  "checksSeconds": 2.96,
+  "estimates": {
+    "renderSecondsForFilm": 19.5,
+    "note": "render time is extrapolated from the measured per-frame capture cost"
+  }
+}
