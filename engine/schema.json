@@ -121,7 +121,8 @@
               "volumetric",
               "splat",
               "mist",
-              "icons"
+              "icons",
+              "story3d"
             ]
           },
           "params": {

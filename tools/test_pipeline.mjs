@@ -1156,6 +1156,66 @@ test('fluid flipbook: bake returns one base64 alpha grid per frame, decodable an
   assert.deepEqual(again.data, cache.data);
 });
 
+
+/* ---------- story3d layer & gltf helpers ---------- */
+
+const storyMod = await load('engine/modules/story.js');
+const gltfUtil = await load('engine/modules/gltf_util.js');
+const { LAYER_TYPES: STORY3D_LAYERS } = await load('tools/manifest.mjs');
+
+test('story3d is registered in LAYER_TYPES and schema.json', () => {
+  assert.ok(STORY3D_LAYERS.includes('story3d'));
+  const schema = JSON.parse(fs.readFileSync(path.join(root, 'engine/schema.json'), 'utf-8'));
+  const raw = JSON.stringify(schema);
+  assert.ok(raw.includes('"story3d"'));
+});
+
+test('gltf clipLocalTime handles repeat wrapping and once clamping', () => {
+  assert.equal(gltfUtil.clipLocalTime(2.5, 0, 0, 1, 2, 'repeat'), 0.5);
+  assert.equal(gltfUtil.clipLocalTime(2.5, 0, 0, 1, 2, 'once'), 1.9999);
+  assert.ok(Math.abs(gltfUtil.clipLocalTime(5, 1, 0, 2, 3, 'repeat') - 2.0) < 1e-9);
+});
+
+test('gltf resolveBoneAlias matches sanitized bone names and explicit override', () => {
+  const bones = ['Spine2', 'Palm2R', 'Head'];
+  assert.equal(gltfUtil.resolveBoneAlias(bones, ['Palm2.R', 'LowerArm.R']), 'Palm2R');
+  assert.equal(gltfUtil.resolveBoneAlias(bones, ['Palm2.R'], 'head'), 'Head');
+  assert.equal(gltfUtil.resolveBoneAlias([], ['Palm2.R']), null);
+});
+
+test('gltf activeAnimSegment picks latest started segment regardless of order', () => {
+  const seg = gltfUtil.activeAnimSegment(7, [[5, 'B'], [0, 'A'], [3, 'Mid']], { clip: 'Idle' });
+  assert.equal(seg.clip, 'B');
+  assert.equal(seg.tStart, 5);
+  const fallback = gltfUtil.activeAnimSegment(-1, [[0, 'A']], { clip: 'Idle' });
+  assert.equal(fallback.clip, 'Idle');
+});
+
+test('story sampleTrack interpolates deterministically (linear and smooth)', () => {
+  const keys = [[0, [0, 0]], [2, [10, 4]]];
+  assert.deepEqual(storyMod.sampleTrack(keys, -1, 'linear'), [0, 0]);
+  assert.deepEqual(storyMod.sampleTrack(keys, 3, 'linear'), [10, 4]);
+  assert.deepEqual(storyMod.sampleTrack(keys, 1, 'linear'), [5, 2]);
+  const s1 = storyMod.sampleTrack(keys, 0.5, 'smooth');
+  const s2 = storyMod.sampleTrack(keys, 0.5, 'smooth');
+  assert.deepEqual(s1, s2);
+  assert.ok(s1[0] > 0 && s1[0] < 5);
+});
+
+test('validateManifest accepts story3d layer and rejects missing gltf asset path', () => {
+  const m = skeletonManifest({ id: 'story-check', format: 'h' });
+  m.layers = [{ type: 'grade', params: {} }, { type: 'story3d', params: {} }];
+  const okRes = validateManifest(m, { root });
+  assert.equal(okRes.ok, true, 'expected valid story3d manifest, got ' + JSON.stringify(okRes.errors));
+
+  const mBad = skeletonManifest({ id: 'story-bad', format: 'h' });
+  mBad.layers = [{ type: 'story3d', params: {} }];
+  mBad.assets = { gltf: { hero: 'nonexistent/__missing_test_asset__.glb' } };
+  const badRes = validateManifest(mBad, { root });
+  assert.equal(badRes.ok, false);
+  assert.ok(badRes.errors.some((e) => e.includes('asset missing on disk')), badRes.errors.join('; '));
+});
+
 /* ---------- run ---------- */
 
 async function runAll() {

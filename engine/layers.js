@@ -22,6 +22,7 @@ import { sampleFromGeometry, cameraFrom, projectSplats, rasterizeSplats } from '
 import { createMist } from './modules/mist.js';
 import { colorToken } from '../../skills/code-frame-video/scripts/tokens.js';
 import { drawIcon, ICONS } from './modules/icons.js';
+import { story3d } from './modules/story.js';
 
 /**
  * A 3D scene: a model plus a plan that says what every part wears.
@@ -324,7 +325,9 @@ function grade(params, context) {
   return {
     pass: 'frame',
     update(t) {
-      gradeFrame(ctx, source, width, height, gradeParams, {
+      const g = params.saturate === undefined ? gradeParams
+        : Object.assign({}, gradeParams, { saturate: Number(params.saturate) });
+      gradeFrame(ctx, source, width, height, g, {
         aberration: gradeParams.aberration,
         bloomStrength: params.bloom === undefined ? (gradeParams.bloomStrength || 0) * 0.35 : params.bloom,
       });
@@ -586,7 +589,7 @@ function icons(params, context) {
 
 export const LAYERS = {
   scene3d, route, snow, hud, grade, terminal, genart, field, data, volumetric, splat, mist: mistLayer,
-  icons,
+  icons, story3d,
 };
 
 /**

@@ -10,6 +10,8 @@
  */
 
 import * as THREE from 'three';
+import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
+import { clone as skeletonClone } from './vendor/jsm/utils/SkeletonUtils.js';
 import { createLayer } from './layers.js';
 import { cameraAt, smooth, range, lerp } from './modules/camera.js';
 import { toWorld } from './modules/scene.js';
@@ -72,6 +74,30 @@ const [geometry, route, narration, terminalData, ao] = await Promise.all([
   loadAsset(assetPaths.ao),
 ]);
 
+// Preload external GLB/glTF assets declared in assets.gltf ({ id: repoRelativePath })
+// before any layer is constructed so story3d layer factories and updates stay synchronous.
+const gltfModels = {};
+if (assetPaths.gltf && typeof assetPaths.gltf === 'object') {
+  const gltfLoader = new GLTFLoader();
+  await Promise.all(Object.entries(assetPaths.gltf).map(async ([id, p]) => {
+    if (typeof p !== 'string' || !p.trim()) return;
+    const url = '/' + p.replace(/^\/+/, '');
+    try {
+      gltfModels[id] = await gltfLoader.loadAsync(url);
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : String(err);
+      throw new Error('gltf load failed for "' + id + '" (' + url + '): ' + msg);
+    }
+  }));
+}
+// Deep-clone an already-loaded GLTF scene graph with skeletons correctly rebound
+// to the cloned bones so multiple actor instances animate independently.
+function cloneGltfAsset(id) {
+  const src = gltfModels[id];
+  if (!src) throw new Error('gltf asset not loaded: ' + id);
+  return { root: skeletonClone(src.scene), animations: src.animations || [] };
+}
+
 const markers = (geometry && geometry.markers) || [];
 const routePoints = (route && route.route) || [];
 for (const marker of markers) {
@@ -109,7 +135,8 @@ const center = { x: (bbox[0] + bbox[3]) / 2, z: (bbox[1] + bbox[4]) / 2 };
 const context = {
   THREE, scene, camera, renderer, ctx, width: WIDTH, height: HEIGHT,
   manifest, timeline, grade: gradeToken(manifest.palette), source: glCanvas,
-  assets: { geometry, route: routePoints, markers, narrationWords, terminal: terminalData, ao },
+  assets: { geometry, route: routePoints, markers, narrationWords, terminal: terminalData, ao, gltf: gltfModels },
+  cloneGltf: cloneGltfAsset,
   center,
   cameraAt: (t) => cameraAt(cameraKeys, t),
   smooth, range, lerp,
@@ -240,8 +267,16 @@ function drawFrame(t) {
   camera.fov = cam.fov;
   camera.updateProjectionMatrix();
   camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
-  const fog = manifest.fog || [0.062, 0.019, 0.1, 3.2];
-  scene.fog.density = fog[0] + (fog[1] - fog[0]) * smooth(t, fog[2], fog[3]);
+  if (typeof manifest.fog === 'number' && Number.isFinite(manifest.fog)) {
+    scene.fog.density = manifest.fog;
+  } else {
+    const fog = Array.isArray(manifest.fog) ? manifest.fog : [0.062, 0.019, 0.1, 3.2];
+    const f0 = Number.isFinite(fog[0]) ? fog[0] : 0.062;
+    const f1 = Number.isFinite(fog[1]) ? fog[1] : f0;
+    const t0 = Number.isFinite(fog[2]) ? fog[2] : 0.1;
+    const t1 = Number.isFinite(fog[3]) ? fog[3] : 3.2;
+    scene.fog.density = f0 + (f1 - f0) * smooth(t, t0, t1);
+  }
   for (const layer of sceneLayers) layer.update(t, state);
   if (sceneLayers.length) renderer.render(scene, camera);
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
@@ -366,6 +401,8 @@ let lastT = 0;
 
 window.__setT = (t) => drawFrame(Math.min(t, timeline.DURATION));
 window.__manifest = manifest;
+window.__scene = scene;
+window.__camera = camera;
 window.__auditReady = true;
 window.__setT(0);
 window.__ready = true;

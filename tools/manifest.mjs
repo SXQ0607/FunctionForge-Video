@@ -22,7 +22,7 @@ export const SCHEMA = 'functionforge/film@2';
 
 /** Layer types the runtime player supports. Keep in sync with engine/layers.js LAYERS. */
 export const LAYER_TYPES = [
-  'scene3d', 'route', 'snow', 'hud', 'grade', 'terminal', 'genart', 'field', 'data', 'volumetric', 'splat', 'mist', 'icons',
+  'scene3d', 'route', 'snow', 'hud', 'grade', 'terminal', 'genart', 'field', 'data', 'volumetric', 'splat', 'mist', 'icons', 'story3d',
 ];
 
 /**
@@ -153,6 +153,20 @@ export function validateManifest(manifest, options = {}) {
       if (fs.existsSync(path.resolve(root, value))) continue;
       if (generatedAssets.has(key)) warnings.push('generated asset not yet built: ' + key + ' -> ' + value);
       else errors.push('asset missing on disk: ' + key + ' -> ' + value);
+    }
+    const gltfMap = manifest.assets.gltf;
+    if (gltfMap !== undefined) {
+      if (!gltfMap || typeof gltfMap !== 'object' || Array.isArray(gltfMap)) {
+        errors.push('assets.gltf must be an object mapping asset id -> .glb path');
+      } else {
+        for (const [gk, gv] of Object.entries(gltfMap)) {
+          if (typeof gv !== 'string' || !gv.trim()) {
+            errors.push('assets.gltf entry must be a non-empty path string: ' + gk);
+          } else if (!fs.existsSync(path.resolve(root, gv))) {
+            errors.push('asset missing on disk: gltf.' + gk + ' -> ' + gv);
+          }
+        }
+      }
     }
   }
   if (manifest.stages !== undefined && !Array.isArray(manifest.stages)) {
