@@ -38,6 +38,14 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 REEXEC_GUARD = "FF_TTS_VOICEOVER_REEXEC"
 
+# Ensure UTF-8 stdout/stderr on Windows so callers (node/python pipelines) never read GBK mojibake in logs.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
 VOICES = ("zh-CN-YunxiNeural", "zh-CN-XiaoxiaoNeural")
 DEFAULT_VOICE = "zh-CN-YunxiNeural"
 DEFAULT_RATE = 0
