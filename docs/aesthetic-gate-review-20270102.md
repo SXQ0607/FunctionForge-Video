@@ -54,3 +54,14 @@
 ## 4. 测试（已入 test_all）
 
 `tools/test_aesthetic_gate_review.mjs`：7 项 —— 阈值数字锁、帧级像素四条边界、构图竖屏安全带/三分点/对称、11 片真实基线全过、声明对为空时门禁通过+加失败对变红、两套字幕上限差值锁、player.js 大字判据存在性。
+
+## 5. 修复落地（WB 2027-01-02，经豆包授权）
+
+| 发现 | 修复 | 文件 |
+|---|---|---|
+| 3.1 对比度门禁 declaredPairs=0 空转 | `auditContrast` 在 manifest 未声明 `contrast.pairs` 时回落 `defaultContrastPairs(palette)`（ink/dim/amber/line 压 void/panel 等，按调色板实际存在的 token 动态取），结果新增 `declaredSource: 'manifest' \| 'default_fallback'`，CLI 打印通知 | `tools/audit_contrast.mjs` |
+| 3.2 字幕 40 字 vs 18 字两套上限 | `TYPOGRAPHY_RULES.cjkMaxCharsPerLine` 40 → **18**（layout 门禁随之收紧）；`audit_shots.mjs` `LINE_MAX` 改为读同一常量（单一来源） | `skills/.../tokens.js`、`tools/audit_shots.mjs` |
+| 3.4 `visualGate.minRange` 死参数 + 上限过宽 | `evaluateMetrics` 真读 `limits.minRange`（默认 24）；`vessel_reel.mjs` visualGate 上限收拢：deadBlack 0.24→0.20、highSat 0.34→0.20（blownWhite 0.08、minRange 24 不变） | `engine/modules/audit.js`、`tools/vessel_reel.mjs` |
+
+- 复核测试同步更新：`tools/test_aesthetic_gate_review.mjs` 7 项（含 default_fallback 断言、minRange 生效断言、统一 18 字断言）。
+- 回归：`node tools/test_all.mjs` 9/9 通过；11 片 in-repo 基线仍全过（cues 最长 18 = dawn，正好卡线通过）。

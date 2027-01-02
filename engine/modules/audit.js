@@ -220,6 +220,9 @@ export function evaluateMetrics(metrics, limits = {}) {
   const maxDead = limits.deadBlack === undefined ? 0.18 : limits.deadBlack;
   const maxBlown = limits.blownWhite === undefined ? 0.06 : limits.blownWhite;
   const maxSat = limits.highSat === undefined ? 0.12 : limits.highSat;
+  // WB-2027-01-02: visualGate.minRange used to be a dead parameter (hard-coded 24 below);
+  // now a film's visualGate can actually tune the tonal-range floor.
+  const minRange = limits.minRange === undefined ? 24 : Number(limits.minRange);
   const problems = [];
   if (metrics.deadBlack > maxDead) {
     problems.push('死黑像素占比 ' + Math.round(metrics.deadBlack * 100) + '% 超过上限 ' + Math.round(maxDead * 100) + '%');
@@ -230,8 +233,9 @@ export function evaluateMetrics(metrics, limits = {}) {
   if (metrics.highSat > maxSat) {
     problems.push('高饱和像素占比 ' + Math.round(metrics.highSat * 100) + '% 超过上限 ' + Math.round(maxSat * 100) + '%');
   }
-  if (metrics.lumaP90 - metrics.lumaP10 < 24) {
-    problems.push('明度层次不足（p10=' + metrics.lumaP10 + ' p90=' + metrics.lumaP90 + '）');
+  if (metrics.lumaP90 - metrics.lumaP10 < minRange) {
+    problems.push('明度层次不足（p10=' + metrics.lumaP10 + ' p90=' + metrics.lumaP90
+      + '，下限 ' + minRange + '）');
   }
   return problems;
 }

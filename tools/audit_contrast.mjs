@@ -60,6 +60,37 @@ const SCENE_SURFACES = ['bed', 'floor', 'ground'];
  * @param {string} palette Palette name.
  * @returns {{surfaces: object[], textPairs: object[], graphicPairs: object[]}} The pairs.
  */
+/**
+ * Core colour pairs used when a film declares no `contrast.pairs` (WB 2027-01-02).
+ * Before: 5/11 shipped films declared nothing and the contrast gate passed
+ * vacuously. Now those films are audited against these mandatory core pairs.
+ * @param {string} palette Palette name.
+ * @returns {{fg: string, bg: string, kind: string}[]} Pairs that exist in the palette.
+ */
+export function defaultContrastPairs(palette) {
+  const ramp = COLOR_TOKENS[palette];
+  if (!ramp || !ramp.ui) return [];
+  const ui = ramp.ui;
+  const candidates = [
+    ['ink', 'void', 'text'],
+    ['ink', 'panel', 'text'],
+    ['ink', 'paper', 'text'],
+    ['dim', 'void', 'text'],
+    ['dim', 'panel', 'text'],
+    ['amber', 'void', 'text'],
+    ['accent', 'void', 'text'],
+    ['line', 'void', 'graphic'],
+    ['line', 'panel', 'graphic'],
+  ];
+  const out = [];
+  for (const [fg, bg, kind] of candidates) {
+    if (!ui[fg] || !ui[bg]) continue;
+    if (out.some((p) => p.fg === fg && p.bg === bg)) continue;
+    out.push({ fg, bg, kind, default: true });
+  }
+  return out;
+}
+
 export function palettePairs(palette) {
   const ramp = COLOR_TOKENS[palette];
   if (!ramp) throw new Error('unknown palette: ' + palette);
@@ -173,7 +204,9 @@ export function auditContrast(manifest, options = {}) {
     for (const failure of section.failures) advisory.push(failure);
   }
   const declared = [];
-  const declaredPairs = (manifest.contrast && manifest.contrast.pairs) || [];
+  const explicitPairs = (manifest.contrast && manifest.contrast.pairs) || [];
+  const declaredSource = explicitPairs.length ? 'manifest' : 'default_fallback';
+  const declaredPairs = explicitPairs.length ? explicitPairs : defaultContrastPairs(palette);
   for (const pair of declaredPairs) {
     const fg = colorToken(palette, 'ui', pair.fg);
     const bg = colorToken(palette, 'ui', pair.bg);
@@ -189,13 +222,21 @@ export function auditContrast(manifest, options = {}) {
     }
   }
   const failures = declared;
-  return { palette, checked, sections, failures, advisory, declared: declared.length, ok: failures.length === 0 };
+  return {
+    palette, checked, sections, failures, advisory,
+    declared: declared.length, declaredSource, ok: failures.length === 0,
+  };
 }
 
 /**
  * Entry point.
  * @returns {void}
  */
+/** Human list of the default pairs used for the fallback notice. */
+function declaredPairsLabel(result) {
+  return result.declaredSource === 'default_fallback' ? 'ink/dim/amber/line 压 void/panel' : '';
+}
+
 function main() {
   const args = process.argv.slice(2);
   let palette = '';
@@ -230,6 +271,9 @@ function main() {
   if (result.advisory && result.advisory.length) {
     console.log('色板交叉组合（仅提示）：');
     for (const failure of result.advisory) console.log('WARN  ' + failure.message);
+  }
+  if (result.declaredSource === 'default_fallback') {
+    console.log('通知：manifest 未声明 contrast.pairs，已按核心默认色对（' + declaredPairsLabel(result) + '）强制校验');
   }
   console.log(result.failures.length === 0
     ? '对比度：通过（' + result.checked + ' 组）'

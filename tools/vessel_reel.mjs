@@ -310,7 +310,9 @@ export function buildVesselManifest(spec = {}) {
     duration,
     exposure: Number(spec.exposure) || 0.9,
     fog: [0.018, 0.018, 0.1, 2.4],
-    visualGate: { deadBlack: 0.24, blownWhite: 0.08, highSat: 0.34, minRange: 24 },
+    // WB-2027-01-02: caps unified closer to house defaults (0.18/0.06/0.12): 3D PBR gloss gets a
+    // modest allowance (deadBlack +0.02, blownWhite +0.02, highSat 0.12->0.20 instead of 0.34).
+    visualGate: { deadBlack: 0.20, blownWhite: 0.08, highSat: 0.20, minRange: 24 },
     timeline: {
       duration,
       fps,

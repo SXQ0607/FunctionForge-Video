@@ -41,7 +41,7 @@ test('threshold inventory matches documented house numbers', () => {
   assert.equal(CATEGORICAL_MIN, 1.25);
   assert.equal(TYPOGRAPHY_RULES.minBodyPx, 16);
   assert.equal(TYPOGRAPHY_RULES.cjkLineHeightMin, 1.6);
-  assert.equal(TYPOGRAPHY_RULES.cjkMaxCharsPerLine, 40);
+  assert.equal(TYPOGRAPHY_RULES.cjkMaxCharsPerLine, 18); // WB 2027-01-02 unified (was 40)
   assert.equal(LAYOUT_RULES.minWhitespaceRatio, 0.4);
   assert.equal(LAYOUT_RULES.maxDominantRatio, 0.6);
   assert.equal(COMPOSITION_RULES.safeBandTop, 0.28);
@@ -54,7 +54,7 @@ test('threshold inventory matches documented house numbers', () => {
   assert.equal(COMPOSITION_RULES.symmetryTolerance, 0.05);
 });
 
-test('evaluateMetrics boundaries: deadBlack 18% / blownWhite 6% / highSat 12% / luma span 24', () => {
+test('evaluateMetrics boundaries: deadBlack 18% / blownWhite 6% / highSat 12% / luma span 24 + limits.minRange', () => {
   const good = { deadBlack: 0.18, blownWhite: 0.06, highSat: 0.12, lumaP10: 100, lumaP90: 124 };
   assert.equal(evaluateMetrics(good).length, 0, evaluateMetrics(good).join(';'));
   assert.ok(evaluateMetrics({ ...good, deadBlack: 0.181 }).some((p) => p.includes('死黑')));
@@ -62,6 +62,11 @@ test('evaluateMetrics boundaries: deadBlack 18% / blownWhite 6% / highSat 12% / 
   assert.ok(evaluateMetrics({ ...good, highSat: 0.121 }).some((p) => p.includes('高饱和')));
   assert.ok(evaluateMetrics({ ...good, lumaP90: 123 }).some((p) => p.includes('层次')));
   assert.equal(evaluateMetrics({ ...good, lumaP90: 124 }).length, 0);
+  // WB 2027-01-02 fix: limits.minRange was a dead parameter before; now it is honoured
+  const flat = { ...good, lumaP10: 100, lumaP90: 112 }; // span 12 < 24 -> fails by default
+  assert.ok(evaluateMetrics(flat).some((p) => p.includes('层次')));
+  assert.equal(evaluateMetrics(flat, { minRange: 10 }).length, 0);
+  assert.ok(evaluateMetrics(flat, { minRange: 13 }).some((p) => p.includes('层次')));
 });
 
 test('evaluateComposition: vertical safe band and canonical passing composition', () => {
@@ -97,8 +102,9 @@ test('all 11 real film manifests pass layout & contrast gate (current baseline)'
   }
 });
 
-test('contrast gate hard-fails only on declared pairs (review finding lock)', () => {
-  // 7 of 11 films declare no contrast.pairs -> gate passes with 0 failures while advisory stays non-empty.
+test('contrast gate falls back to default core pairs when manifest declares none (WB fix)', () => {
+  // WB 2027-01-02 fix: films without contrast.pairs are no longer vacuous —
+  // auditContrast falls back to defaultContrastPairs(palette) and reports declaredSource.
   const films = [];
   const dir = path.join(repoRoot, 'codefilm');
   for (const name of fs.readdirSync(dir)) {
@@ -110,10 +116,13 @@ test('contrast gate hard-fails only on declared pairs (review finding lock)', ()
   for (const { name, manifest } of noDeclared) {
     const c = auditContrast(manifest, {});
     assert.equal(c.ok, true, name);
+    assert.equal(c.declaredSource, 'default_fallback', name + ' must use default fallback, not vacuous pass');
     assert.equal(c.failures.length, 0, name);
     assert.ok(c.advisory.length > 0, name + ' advisory should be non-empty (palette cross-product)');
-    assert.equal(c.declared, 0, name);
   }
+  // explicit declarations still win and are reported as manifest-sourced
+  const declaredFilm = films.find((f) => ((f.manifest.contrast && f.manifest.contrast.pairs) || []).length);
+  assert.equal(auditContrast(declaredFilm.manifest, {}).declaredSource, 'manifest');
   // Adding an explicit failing pair (void text on panel: 1.06:1) must turn the gate red.
   const probe = JSON.parse(JSON.stringify(noDeclared[0].manifest));
   probe.contrast = { pairs: [{ fg: 'void', bg: 'panel', kind: 'text' }] };
@@ -122,18 +131,15 @@ test('contrast gate hard-fails only on declared pairs (review finding lock)', ()
   assert.ok(cp.failures.length >= 1);
 });
 
-test('caption length limits differ between layout gate (40) and shot audit (18)', () => {
+test('caption length limits are unified: shot audit LINE_MAX === TYPOGRAPHY_RULES.cjkMaxCharsPerLine === 18', () => {
   const src = fs.readFileSync(path.join(here, 'audit_shots.mjs'), 'utf8');
-  const m1 = src.match(/const LINE_MAX = (\d+);/);
+  // WB 2027-01-02 fix: audit_shots now reads LINE_MAX from TYPOGRAPHY_RULES (single source)
+  assert.ok(/const LINE_MAX = TYPOGRAPHY_RULES\.cjkMaxCharsPerLine;/.test(src),
+    'audit_shots.mjs must derive LINE_MAX from TYPOGRAPHY_RULES');
   const m2 = src.match(/const LINES_MAX = (\d+);/);
-  assert.ok(m1 && m2, 'LINE_MAX/LINES_MAX not found in audit_shots.mjs');
-  const lineMax = Number(m1[1]);
-  const linesMax = Number(m2[1]);
-  assert.equal(lineMax, 18);
-  assert.equal(linesMax, 2);
-  // review finding: layout allows 40 chars per cue while shot cards cap at 18 -> locked as known gap
-  assert.ok(lineMax < TYPOGRAPHY_RULES.cjkMaxCharsPerLine,
-    'expected shot LINE_MAX(' + lineMax + ') < cjkMaxCharsPerLine(' + TYPOGRAPHY_RULES.cjkMaxCharsPerLine + ')');
+  assert.ok(m2, 'LINES_MAX not found');
+  assert.equal(Number(m2[1]), 2);
+  assert.equal(TYPOGRAPHY_RULES.cjkMaxCharsPerLine, 18);
 });
 
 test('frame text gate uses measured glyph box height (h>=24) not font-size for large-text threshold', () => {

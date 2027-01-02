@@ -18,6 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { COL_ALLOWED, PALETTES, SCENE_PALETTES } from '../skills/code-frame-video/scripts/style.js';
+import { TYPOGRAPHY_RULES } from '../skills/code-frame-video/scripts/tokens.js';
 
 /** The retention playbook our cards must tag against. */
 const HOOKS = [
@@ -65,7 +66,7 @@ export const SCENE_PARAM_RULES = {
 };
 
 /** Maximum characters per caption line, and per shot. */
-const LINE_MAX = 18;
+const LINE_MAX = TYPOGRAPHY_RULES.cjkMaxCharsPerLine; // unified single source (WB 2027-01-02)
 const LINES_MAX = 2;
 
 const failures = [];

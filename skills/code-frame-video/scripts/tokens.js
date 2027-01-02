@@ -426,15 +426,17 @@ export const DIVERGING = {
 
 /**
  * Typographic rules for Chinese text.
- * Body at least 16 px, line height 1.6 to 1.8, no more than 40 characters a
- * line, and a dozen text styles at most.
+ * Body at least 16 px, line height 1.6 to 1.8, no more than 18 characters a
+ * caption line (WB 2027-01-02: unified with manifest.validate and audit_shots
+ * LINE_MAX — the old 40 was only ever a prose guideline and disagreed with
+ * the 18-char caption rule enforced everywhere else), and a dozen text styles.
  * @type {object}
  */
 export const TYPOGRAPHY_RULES = {
   minBodyPx: 16,
   cjkLineHeightMin: 1.6,
   cjkLineHeightMax: 1.8,
-  cjkMaxCharsPerLine: 40,
+  cjkMaxCharsPerLine: 18,
   maxTextStyles: 12,
   numericTabular: true,
   noItalicForCJK: true,
