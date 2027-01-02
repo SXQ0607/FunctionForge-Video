@@ -211,14 +211,23 @@ function stageMix(ctx) {
     ctx.say('mix skipped (--skip-audio)');
     return 0;
   }
-  const script = ctx.manifest.audio && ctx.manifest.audio.bed;
+  const audio = ctx.manifest.audio || {};
+  // WB-2027-01-02: prefer the multi-track mixer (manifest.audio.mix, e.g. tools/sfx_mix.py);
+  // fall back to the legacy per-film bed script (manifest.audio.bed) so old films are untouched.
+  const useSfxMix = Boolean(audio.mix);
+  const script = audio.mix || audio.bed;
   if (!script) return 0;
   const file = path.resolve(ctx.root, script);
   if (!fs.existsSync(file)) {
     ctx.say('audio script missing: ' + script);
     return 1;
   }
-  const code = run(findPython(), [file, '--video', ctx.manifest.output.video], ctx.root);
+  const filmRoot = ctx.manifestPath
+    ? path.dirname(path.resolve(ctx.manifestPath)) : path.dirname(file);
+  const args = useSfxMix
+    ? [file, '--root', filmRoot, '--video', ctx.manifest.output.video]
+    : [file, '--video', ctx.manifest.output.video];
+  const code = run(findPython(), args, ctx.root);
   if (code !== 0) ctx.say('audio mix failed');
   return code;
 }

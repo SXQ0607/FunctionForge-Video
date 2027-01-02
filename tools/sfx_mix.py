@@ -166,13 +166,30 @@ def film_dir_of(manifest_path_or_dir: str) -> str:
 # 时间轴 / 计划
 # ---------------------------------------------------------------------------
 def shot_timeline(manifest: dict) -> list[dict]:
-    """shots[].dur 累计成绝对时间轴（镜头顺序即时间顺序， narrator manifest 约定）。"""
+    """镜头时间轴：优先 shots[].dur 顺序累计；旧片用 {start,end}（无 dur）时按 start/end 兼容。
+
+    兼容规则（WB 2027-01-02 按豆包实测 qinghua_detail_film 反馈补）：
+      - 有 dur（>0）→ 按顺序从上一镜结束处累计（现有片约定）
+      - 无 dur 但有 start/end → start 为绝对起点，dur = end - start
+      - 只有 start 无 end → start 为绝对起点，dur=0
+    """
     out, t = [], 0.0
     for i, s in enumerate(manifest.get("shots") or []):
-        dur = float(s.get("dur") or 0.0)
+        raw_dur = s.get("dur")
+        start_raw = s.get("start")
+        end_raw = s.get("end")
+        if raw_dur not in (None, "") and float(raw_dur) > 0:
+            start, dur = t, float(raw_dur)
+        elif start_raw is not None and end_raw is not None:
+            start = float(start_raw)
+            dur = max(0.0, float(end_raw) - start)
+        elif start_raw is not None:
+            start, dur = float(start_raw), 0.0
+        else:
+            start, dur = t, 0.0
         out.append({"index": i, "id": s.get("id") or ("s%d" % (i + 1)), "name": s.get("name") or "",
-                    "start": round(t, 3), "dur": round(dur, 3), "end": round(t + dur, 3)})
-        t += dur
+                    "start": round(start, 3), "dur": round(dur, 3), "end": round(start + dur, 3)})
+        t = max(t, start + dur)
     return out
 
 
@@ -584,6 +601,13 @@ def selftest() -> int:
     tl = shot_timeline(m)
     ok("timeline_starts", [x["start"] for x in tl] == [0.0, 3.2, 6.4, 9.6, 13.0], str(tl))
     ok("timeline_total", abs(sum(x["dur"] for x in tl) - 16.2) < 1e-6)
+    # old films use {start,end} without dur (qinghua_detail_film)
+    m_se = {"duration": 10.0, "shots": [{"id": "a", "start": 0.0, "end": 4.0},
+                                         {"id": "b", "start": 4.0, "end": 10.0},
+                                         {"id": "c", "dur": 2.5}]}
+    tl_se = shot_timeline(m_se)
+    ok("timeline_start_end", [x["start"] for x in tl_se] == [0.0, 4.0, 10.0]
+       and [x["dur"] for x in tl_se] == [4.0, 6.0, 2.5], str(tl_se))
 
     # 2) sfx 解析：字符串带 @ / 不带 @ / 对象 / abs / 未知
     ev = parse_sfx_entry("ceramic_tap@0.4", tl[1], 16.2)

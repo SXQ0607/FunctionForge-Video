@@ -8,7 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { findPython } from './ffbin.mjs';
+import { findPython, findFfmpeg } from './ffbin.mjs';
+import { STAGES } from './stages.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
@@ -157,6 +158,52 @@ test('FF_SFX_BANK env: bank wav replaces lavfi synth, dur reported from bank, mi
   const rep = JSON.parse(fs.readFileSync(path.join(tmp, 'audio', 'mix_report.json'), 'utf8'));
   assert.equal(rep.ok, true, JSON.stringify(rep));
   assert.equal(rep.tracks.sfx.items.find((x) => x.name === 'ceramic_tap').source, 'bank');
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('stageMix prefers manifest.audio.mix (sfx_mix.py) and keeps legacy bed path', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sfx_stage_'));
+  const ff = findFfmpeg();
+  const mp4 = path.join(tmp, 'out.mp4');
+  const rv = spawnSync(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
+    '-i', 'color=c=black:s=320x240:d=2:r=15', '-c:v', 'mpeg4', '-q:v', '5', mp4],
+  { encoding: 'utf8' });
+  assert.equal(rv.status, 0, rv.stderr || '');
+
+  const manifest = {
+    id: 'mix_unit', title: 'mix unit', duration: 2.0, format: 'v',
+    shots: [{ id: 's1', start: 0, end: 2.0, sfx: ['ceramic_tap@0.5'] }],
+    timeline: { cues: [] },
+    audio: { mix: path.join(here, 'sfx_mix.py') },
+    output: { video: mp4 },
+  };
+  fs.writeFileSync(path.join(tmp, 'film.manifest.json'), JSON.stringify(manifest), 'utf8');
+  const logs = [];
+  const ctx = {
+    root: repoRoot, manifestPath: path.join(tmp, 'film.manifest.json'), manifest,
+    options: {}, say: (m) => logs.push(m),
+  };
+  const code = STAGES.mix.run(ctx);
+  assert.equal(code, 0, logs.join('\n'));
+  const repPath = path.join(tmp, 'audio', 'mix_report.json');
+  assert.ok(fs.existsSync(repPath), 'mix_report.json missing');
+  const rep = JSON.parse(fs.readFileSync(repPath, 'utf8'));
+  assert.equal(rep.ok, true, JSON.stringify(rep));
+  assert.equal(rep.tracks.sfx.count, 1);
+  assert.equal(rep.tracks.sfx.items[0].name, 'ceramic_tap');
+
+  // legacy bed script still receives the --video argument exactly as before
+  const bed = path.join(tmp, 'bed_stub.py');
+  fs.writeFileSync(bed, 'import sys, pathlib\n'
+    + 'pathlib.Path(__file__).with_name("bed_ran.txt").write_text(" ".join(sys.argv[1:]), encoding="utf-8")\n', 'utf8');
+  const manifest2 = { ...manifest, audio: { bed } };
+  const ctx2 = {
+    root: repoRoot, manifestPath: path.join(tmp, 'film.manifest.json'), manifest: manifest2,
+    options: {}, say: () => {},
+  };
+  assert.equal(STAGES.mix.run(ctx2), 0);
+  const argtxt = fs.readFileSync(path.join(tmp, 'bed_ran.txt'), 'utf8');
+  assert.ok(argtxt.includes('--video') && argtxt.includes('out.mp4'), argtxt);
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
