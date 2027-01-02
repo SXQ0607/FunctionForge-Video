@@ -185,6 +185,55 @@ def sfx_duration(name: str) -> float:
     return float(m.group(1)) if m else 0.0
 
 
+def _wav_duration(path: str) -> float:
+    """Stdlib WAV duration (no ffmpeg needed)."""
+    try:
+        import wave
+        with wave.open(path, "rb") as w:
+            fr = w.getframerate() or 0
+            if fr:
+                return round(w.getnframes() / float(fr), 3)
+    except Exception:
+        pass
+    return 0.0
+
+
+def _load_sfx_bank() -> tuple[dict, list[str]]:
+    """Optional high-fidelity SFX bank: env FF_SFX_BANK -> json {name: wav_abs_path}.
+
+    Only existing wav files are accepted; missing entries fall back to the built-in
+    lavfi synth, with a warning naming the missing key. When the env var is unset
+    the behaviour is identical to the built-in synth.
+    """
+    warnings: list[str] = []
+    bank: dict = {}
+    path = (os.environ.get("FF_SFX_BANK") or "").strip()
+    if not path:
+        return bank, warnings
+    if not os.path.isfile(path):
+        warnings.append("sfx_bank_missing_map:%s" % os.path.basename(path))
+        return bank, warnings
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except Exception as e:
+        warnings.append("sfx_bank_bad_json:%s" % type(e).__name__)
+        return bank, warnings
+    if not isinstance(raw, dict):
+        warnings.append("sfx_bank_not_object")
+        return bank, warnings
+    for k, v in raw.items():
+        name = str(k).strip().lower()
+        if not name or not isinstance(v, str) or not v.strip():
+            continue
+        wav = v.strip()
+        if os.path.isfile(wav):
+            bank[name] = {"wav": wav, "dur": _wav_duration(wav)}
+        else:
+            warnings.append("sfx_bank_missing_file:%s" % name)
+    return bank, warnings
+
+
 def parse_sfx_entry(raw, shot: dict | None, duration: float) -> dict:
     """把一条 sfx 声明解析成绝对落点事件（不判名字是否存在，由 caller 标 ok）。"""
     shot = shot or {"id": "", "name": "", "start": 0.0}
@@ -289,6 +338,14 @@ def build_plan(manifest: dict, film_dir: str) -> dict:
         warnings.append("shots_dur_sum %.2f != manifest.duration %.2f" % (sum_dur, duration))
     events, sfx_warns = collect_sfx_events(manifest, timeline, duration)
     warnings += sfx_warns
+    bank, bank_warns = _load_sfx_bank()
+    warnings += bank_warns
+    for ev in events:
+        entry = bank.get(ev["name"])
+        if entry:
+            ev["bank_wav"] = entry["wav"]
+            if entry.get("dur", 0.0) > 0:
+                ev["dur"] = round(entry["dur"], 3)
     if events:
         last = events[0]
         for ev in events[1:]:
@@ -321,6 +378,7 @@ def build_plan(manifest: dict, film_dir: str) -> dict:
         "alignment": align,
         "has_voice_wav": has_voice,
         "voice_wav": voice_wav,
+        "sfx_bank": (os.environ.get("FF_SFX_BANK") or "").strip(),
         "narration_json": narration_path if narration is not None else "",
         "warnings": warnings,
     }
@@ -344,7 +402,10 @@ def build_mix_args(plan: dict, ffmpeg: str, target_i: float, target_tp: float,
     inputs += ["-f", "lavfi", "-i", _BED_TONE_EXPR.format(dur=dur)]
     inputs += ["-f", "lavfi", "-i", _BED_NOISE_SRC.format(dur=dur)]
     for ev in events:
-        inputs += ["-f", "lavfi", "-i", SFX_LIB[ev["name"]]["input"]]
+        if ev.get("bank_wav") and os.path.isfile(ev["bank_wav"]):
+            inputs += ["-i", ev["bank_wav"]]
+        else:
+            inputs += ["-f", "lavfi", "-i", SFX_LIB[ev["name"]]["input"]]
 
     parts = []
     fade_out = max(0.0, dur - 1.5)
@@ -363,9 +424,13 @@ def build_mix_args(plan: dict, ffmpeg: str, target_i: float, target_tp: float,
         for i, ev in enumerate(events):
             idx = 3 + i
             ms = int(round(max(0.0, ev["at"]) * 1000))
-            filt = SFX_LIB[ev["name"]].get("filter") or "anull"
-            parts.append("[%d:a]%s,%s,volume=%.3f,adelay=%d|%d[sx%d]"
-                         % (idx, _AU_FMT, filt, ev["gain"], ms, ms, i))
+            if ev.get("bank_wav") and os.path.isfile(ev["bank_wav"]):
+                parts.append("[%d:a]%s,volume=%.3f,adelay=%d|%d[sx%d]"
+                             % (idx, _AU_FMT, ev["gain"], ms, ms, i))
+            else:
+                filt = SFX_LIB[ev["name"]].get("filter") or "anull"
+                parts.append("[%d:a]%s,%s,volume=%.3f,adelay=%d|%d[sx%d]"
+                             % (idx, _AU_FMT, filt, ev["gain"], ms, ms, i))
             labels.append("[sx%d]" % i)
         parts.append("%samix=inputs=%d:duration=longest:normalize=0[sfx0]"
                      % ("".join(labels), len(events)))
@@ -576,6 +641,45 @@ def selftest() -> int:
     for nm, lib in SFX_LIB.items():
         ok("lib_" + nm, bool(lib.get("input")) and sfx_duration(nm) > 0, str(lib.get("input"))[:60])
 
+    # 8) optional FF_SFX_BANK override: prefer existing bank wav, warn missing, fallback lavfi
+    import tempfile as _tf
+    import wave as _wave
+    _d = _tf.mkdtemp(prefix="sfxmix_selftest_")
+    _wav = os.path.join(_d, "ceramic_tap.wav")
+    with _wave.open(_wav, "wb") as _w:
+        _w.setnchannels(1); _w.setsampwidth(2); _w.setframerate(48000)
+        _w.writeframes(b"\x00\x00" * 48000)  # 1.0 s
+    _map = os.path.join(_d, "bank.json")
+    with open(_map, "w", encoding="utf-8") as _fh:
+        json.dump({"ceramic_tap": _wav, "ghost_fx": os.path.join(_d, "nope.wav")}, _fh)
+    _old = os.environ.get("FF_SFX_BANK")
+    os.environ["FF_SFX_BANK"] = _map
+    try:
+        _bank, _bw = _load_sfx_bank()
+        ok("bank_loads_existing_wav", "ceramic_tap" in _bank and abs(_bank["ceramic_tap"]["dur"] - 1.0) < 0.02, str(_bank))
+        ok("bank_warns_missing_file", any("sfx_bank_missing_file:ghost_fx" in w for w in _bw), str(_bw))
+        _pb = {"duration": 8.0, "has_voice_wav": False, "voice_wav": "",
+               "sfx": [{"name": "ceramic_tap", "at": 1.0, "gain": 0.5,
+                        "bank_wav": _bank["ceramic_tap"]["wav"]}]}
+        _ib, _gb = build_mix_args(_pb, "ffmpeg", -16, -1.5, 11)
+        ok("bank_input_uses_wav_file", _wav in _ib, str(_ib))
+        ok("bank_no_lavfi_ceramic_expr", "2350" not in " ".join(_ib), " ".join(_ib)[:120])
+        ok("bank_still_delays", "adelay=1000|1000" in _gb, _gb[-120:])
+        # missing env map file -> warning, no crash
+        os.environ["FF_SFX_BANK"] = os.path.join(_d, "missing.json")
+        _b2, _w2 = _load_sfx_bank()
+        ok("bank_missing_map_warns", len(_b2) == 0 and any("sfx_bank_missing_map" in w for w in _w2), str(_w2))
+        # non-bank plan untouched (lavfi)
+        _pn = {"duration": 8.0, "has_voice_wav": False, "voice_wav": "",
+               "sfx": [{"name": "ceramic_tap", "at": 1.0, "gain": 0.5}]}
+        _in, _gn = build_mix_args(_pn, "ffmpeg", -16, -1.5, 11)
+        ok("non_bank_keeps_lavfi", "2350" in " ".join(_in), " ".join(_in)[:120])
+    finally:
+        if _old is None:
+            os.environ.pop("FF_SFX_BANK", None)
+        else:
+            os.environ["FF_SFX_BANK"] = _old
+
     print("sfx_mix selftest: %d checks passed" % len(checks))
     return 0
 
@@ -617,7 +721,10 @@ def cmd_main(argv=None) -> int:
             "voice": {"has_wav": plan["has_voice_wav"], "lines": plan["alignment"]["count"]},
             "bed": {"volume": BED_VOLUME, "ducked_by": "sidechaincompress(voice)"},
             "sfx": {"count": len(plan["sfx"]),
-                    "items": [{"name": e["name"], "at": e["at"], "gain": e["gain"], "shot": e["shot"]}
+                    "bank": plan.get("sfx_bank", ""),
+                    "items": [{"name": e["name"], "at": e["at"], "gain": e["gain"], "shot": e["shot"],
+                               "dur": e.get("dur", 0.0),
+                               "source": "bank" if e.get("bank_wav") else "lavfi"}
                               for e in plan["sfx"]]},
         },
         "alignment": {"max_lag": plan["alignment"]["max_lag"],

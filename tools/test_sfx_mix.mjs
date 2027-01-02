@@ -27,7 +27,7 @@ function runPy(args, timeout = 120000) {
   return spawnSync(PY, [SCRIPT, ...args], { encoding: 'utf8', timeout, maxBuffer: 8 * 1024 * 1024 });
 }
 
-test('selftest: pure logic 29 checks pass via python', () => {
+test('selftest: pure logic checks pass via python', () => {
   const r = runPy(['--selftest'], 30000);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /selftest: \d+ checks passed/);
@@ -99,6 +99,64 @@ test('real render on temp copy: 3 tracks mixed, loudness reaches target, duratio
   // report: alignment lines present + sidechain info
   assert.equal(d.alignment.lines.length, 5);
   assert.equal(d.tracks.bed.ducked_by.includes('sidechaincompress'), true);
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+function _writeWav(file, seconds = 1.0, rate = 48000) {
+  const n = Math.round(seconds * rate);
+  const data = Buffer.alloc(n * 2);
+  for (let i = 0; i < n; i += 1) {
+    const v = Math.round(Math.sin(2 * Math.PI * 440 * i / rate) * 8000);
+    data.writeInt16LE(v, i * 2);
+  }
+  const hdr = Buffer.alloc(44);
+  hdr.write('RIFF', 0); hdr.writeUInt32LE(36 + data.length, 4); hdr.write('WAVE', 8);
+  hdr.write('fmt ', 12); hdr.writeUInt32LE(16, 16); hdr.writeUInt16LE(1, 20);
+  hdr.writeUInt16LE(1, 22); hdr.writeUInt32LE(rate, 24); hdr.writeUInt32LE(rate * 2, 28);
+  hdr.writeUInt16LE(2, 32); hdr.writeUInt16LE(16, 34); hdr.write('data', 36);
+  hdr.writeUInt32LE(data.length, 40);
+  fs.writeFileSync(file, Buffer.concat([hdr, data]));
+}
+
+function runPyEnv(args, env, timeout = 120000) {
+  return spawnSync(PY, [SCRIPT, ...args], {
+    encoding: 'utf8', timeout, maxBuffer: 8 * 1024 * 1024,
+    env: { ...process.env, ...env },
+  });
+}
+
+test('FF_SFX_BANK env: bank wav replaces lavfi synth, dur reported from bank, missing falls back', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sfx_bank_'));
+  const wav = path.join(tmp, 'ceramic_tap.wav');
+  _writeWav(wav, 1.0);
+  const map = path.join(tmp, 'bank.json');
+  fs.writeFileSync(map, JSON.stringify({ ceramic_tap: wav, ghost_fx: path.join(tmp, 'nope.wav') }), 'utf8');
+  const manifest = {
+    title: 'bank unit', duration: 6.0,
+    shots: [{ id: 's1', dur: 6.0, sfx: ['ceramic_tap@1.0', 'low_thump@2.0'] }],
+    timeline: { cues: [] },
+  };
+  fs.writeFileSync(path.join(tmp, 'film.manifest.json'), JSON.stringify(manifest), 'utf8');
+
+  const r = runPyEnv(['--root', tmp, '--dry-run'], { FF_SFX_BANK: map }, 30000);
+  assert.equal(r.status, 0, r.stderr);
+  const d = JSON.parse(r.stdout);
+  const items = d.tracks.sfx.items;
+  const tap = items.find((x) => x.name === 'ceramic_tap');
+  const thump = items.find((x) => x.name === 'low_thump');
+  assert.ok(tap, JSON.stringify(items));
+  assert.equal(tap.source, 'bank');
+  assert.ok(Math.abs(tap.dur - 1.0) < 0.05, 'dur from bank wav expected 1.0, got ' + tap.dur);
+  assert.ok(thump && thump.source === 'lavfi', JSON.stringify(items));
+  assert.ok(d.warnings.some((w) => w.includes('sfx_bank_missing_file:ghost_fx')), JSON.stringify(d.warnings));
+  assert.ok(d.tracks.sfx.bank === map, 'bank path echoed in report');
+
+  // real render with bank env should succeed
+  const r2 = runPyEnv(['--root', tmp], { FF_SFX_BANK: map }, 180000);
+  assert.equal(r2.status, 0, (r2.stdout || '') + (r2.stderr || ''));
+  const rep = JSON.parse(fs.readFileSync(path.join(tmp, 'audio', 'mix_report.json'), 'utf8'));
+  assert.equal(rep.ok, true, JSON.stringify(rep));
+  assert.equal(rep.tracks.sfx.items.find((x) => x.name === 'ceramic_tap').source, 'bank');
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
