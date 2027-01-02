@@ -723,11 +723,13 @@ export function createHud(size, timeline, palette, options = {}) {
       drawRail(ctx, progress, alpha);
       drawCounters(ctx, frame, progress, alpha);
     }
-    drawTopBar(ctx, alpha, 0, shot, shots);
+    if (options.topBar !== false) drawTopBar(ctx, alpha, 0, shot, shots);
     const titleSuppress = TITLE_ON ? 1 - smooth(t, TITLE_AT - 0.1, TITLE_AT + 0.6) : 1;
     drawMarkers(ctx, markers.map((m) => Object.assign({}, m, { alpha: m.alpha * titleSuppress })));
     for (const cue of CUES) {
-      const words = state.narration && state.narration[cue.text];
+      // wordReveal:false keeps the whole line visible for its voiced span instead of
+      // revealing glyph-by-glyph with the narration timings (steady subtitle).
+      const words = options.wordReveal === false ? null : (state.narration && state.narration[cue.text]);
       const window = words
         ? [words[0].t, words[words.length - 1].t + words[words.length - 1].span]
         : [cue.at, cue.until];

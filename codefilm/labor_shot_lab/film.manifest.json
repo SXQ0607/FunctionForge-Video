@@ -1,0 +1,501 @@
+{
+  "schema": "functionforge/film@2",
+  "id": "labor-shot-lab",
+  "title": "器物微距 · 近看才有神",
+  "engine": "engine/player.html",
+  "palette": "night",
+  "format": "v",
+  "fps": 30,
+  "duration": 16.2,
+  "exposure": 0.86,
+  "fog": [
+    0.02,
+    0.02,
+    0.1,
+    2.4
+  ],
+  "timeline": {
+    "totalKm": 0,
+    "title": "器物微距",
+    "brand": "FUNCTIONFORGE-VIDEO",
+    "date": "2027·01·02",
+    "subject": "LABOR SHOT LAB",
+    "build": "BUILD 046",
+    "chapters": [
+      {
+        "at": 0,
+        "label": "MACRO"
+      }
+    ],
+    "cues": [
+      {
+        "at": 0.1,
+        "until": 3.1,
+        "text": "折沿起弦，弯月耳包浆"
+      },
+      {
+        "at": 3.3,
+        "until": 6.3,
+        "text": "三足承腹，铜色沉稳"
+      },
+      {
+        "at": 6.5,
+        "until": 9.5,
+        "text": "粉青釉厚，开片如冰裂"
+      },
+      {
+        "at": 9.7,
+        "until": 12.9,
+        "text": "金丝铁线，爬满瓶身"
+      },
+      {
+        "at": 13.1,
+        "until": 16.0,
+        "text": "一器一境，近看才有神"
+      }
+    ],
+    "camera": [
+      {
+        "t": 0,
+        "pos": [
+          0.85,
+          2.48,
+          4.55
+        ],
+        "look": [
+          0.5,
+          1.74,
+          0.1
+        ],
+        "fov": 40
+      },
+      {
+        "t": 3.19,
+        "pos": [
+          1.15,
+          2.32,
+          3.95
+        ],
+        "look": [
+          0.58,
+          1.72,
+          0.08
+        ],
+        "fov": 38
+      },
+      {
+        "t": 3.2,
+        "pos": [
+          3.45,
+          0.65,
+          3.65
+        ],
+        "look": [
+          0.3,
+          0.9,
+          0.08
+        ],
+        "fov": 38
+      },
+      {
+        "t": 6.39,
+        "pos": [
+          3.75,
+          0.8,
+          3.1
+        ],
+        "look": [
+          0.28,
+          0.92,
+          0.06
+        ],
+        "fov": 36
+      },
+      {
+        "t": 6.4,
+        "pos": [
+          -1.9,
+          1.8,
+          3.9
+        ],
+        "look": [
+          0,
+          1.25,
+          0
+        ],
+        "fov": 40
+      },
+      {
+        "t": 9.59,
+        "pos": [
+          2.2,
+          1.95,
+          3.5
+        ],
+        "look": [
+          0,
+          1.25,
+          0
+        ],
+        "fov": 38
+      },
+      {
+        "t": 9.6,
+        "pos": [
+          -0.75,
+          1.2,
+          4.5
+        ],
+        "look": [
+          0.0,
+          1.05,
+          0.0
+        ],
+        "fov": 34
+      },
+      {
+        "t": 12.99,
+        "pos": [
+          0.75,
+          1.15,
+          4.5
+        ],
+        "look": [
+          0.0,
+          1.05,
+          0.0
+        ],
+        "fov": 34
+      },
+      {
+        "t": 13.0,
+        "pos": [
+          1.95,
+          1.6,
+          5.6
+        ],
+        "look": [
+          0,
+          0.7,
+          0
+        ],
+        "fov": 36
+      },
+      {
+        "t": 16.2,
+        "pos": [
+          2.5,
+          1.8,
+          6.8
+        ],
+        "look": [
+          0,
+          0.7,
+          0
+        ],
+        "fov": 36
+      }
+    ]
+  },
+  "layers": [
+    {
+      "type": "story3d",
+      "params": {
+        "studioEnv": true,
+        "museumBackdrop": true,
+        "museumBgRGB": [
+          0.085,
+          0.08,
+          0.074
+        ],
+        "museumFogDensity": 0.015,
+        "ocean": {
+          "enabled": false
+        },
+        "keyLevel": [
+          [
+            0,
+            2.0
+          ]
+        ],
+        "lightLevel": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "hemiLevel": [
+          [
+            0,
+            0.8
+          ]
+        ],
+        "rimLevel": [
+          [
+            0,
+            0.9
+          ]
+        ],
+        "keyPos": [
+          [
+            0,
+            -5.0,
+            7.0,
+            8.0
+          ]
+        ],
+        "rimPos": [
+          [
+            0,
+            3.0,
+            5.0,
+            -8.0
+          ]
+        ],
+        "shadowExtent": 12,
+        "gltfActors": [
+          {
+            "id": "li_lab",
+            "asset": "li_censer",
+            "targetHeight": 2.4,
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "windows": [
+              [
+                0,
+                6.39
+              ]
+            ],
+            "envMapIntensity": 1.1,
+            "matAdjust": {
+              "saturation": 0.5
+            }
+          },
+          {
+            "id": "gui_lab",
+            "asset": "gui_censer",
+            "targetHeight": 2.4,
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "windows": [
+              [
+                6.4,
+                9.59
+              ]
+            ],
+            "envMapIntensity": 1.05,
+            "rotKeys": [
+              [
+                6.4,
+                0
+              ],
+              [
+                9.6,
+                14
+              ]
+            ]
+          },
+          {
+            "id": "dan_lab",
+            "asset": "dan_ping",
+            "targetHeight": 2.4,
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "windows": [
+              [
+                9.6,
+                12.99
+              ]
+            ],
+            "envMapIntensity": 0.95
+          },
+          {
+            "id": "xiang_lab",
+            "asset": "xiang_lian",
+            "targetHeight": 2.2,
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "windows": [
+              [
+                13.0,
+                16.3
+              ]
+            ],
+            "envMapIntensity": 1.1,
+            "matAdjust": {
+              "saturation": 0.5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "grade",
+      "params": {
+        "saturate": 0.45,
+        "bloom": 0.12
+      }
+    },
+    {
+      "type": "hud",
+      "params": {
+        "mode": "minimal",
+        "titleCard": false,
+        "topBar": false,
+        "wordReveal": false
+      }
+    }
+  ],
+  "assets": {
+    "gltf": {
+      "li_censer": "codefilm/labor_shot_lab/glb/tpl_li_censer_gilt.glb",
+      "gui_censer": "codefilm/labor_shot_lab/glb/tpl_gui_censer_celadon.glb",
+      "dan_ping": "codefilm/labor_shot_lab/glb/tpl_dan_ping_ge.glb",
+      "xiang_lian": "codefilm/labor_shot_lab/glb/tpl_xiang_lian_gilt.glb"
+    },
+    "narration": "codefilm/labor_shot_lab/assets/narration.json"
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "name": "鬲炉折沿微距",
+      "dur": 3.2,
+      "intent": "折沿方唇与弯月耳近看",
+      "art": {
+        "sketch": "sandbox",
+        "params": {}
+      },
+      "captions": [
+        "折沿起弦，弯月耳包浆"
+      ],
+      "sfx": [],
+      "hooks": [
+        "首帧封面",
+        "动作切入"
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "鬲炉乳足低角",
+      "dur": 3.2,
+      "intent": "低角度看三足承腹",
+      "art": {
+        "sketch": "sandbox",
+        "params": {}
+      },
+      "captions": [
+        "三足承腹，铜色沉稳"
+      ],
+      "sfx": [],
+      "hooks": [
+        "定格标注"
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "簋炉釉面环绕",
+      "dur": 3.2,
+      "intent": "斜侧环绕看釉厚开片",
+      "art": {
+        "sketch": "sandbox",
+        "params": {}
+      },
+      "captions": [
+        "粉青釉厚，开片如冰裂"
+      ],
+      "sfx": [],
+      "hooks": [
+        "进度承诺"
+      ]
+    },
+    {
+      "id": "s4",
+      "name": "胆瓶开片横移",
+      "dur": 3.4,
+      "intent": "贴面横移扫金丝铁线",
+      "art": {
+        "sketch": "sandbox",
+        "params": {}
+      },
+      "captions": [
+        "金丝铁线，爬满瓶身"
+      ],
+      "sfx": [],
+      "hooks": [
+        "动作切入"
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "香奁炉拉远定格",
+      "dur": 3.2,
+      "intent": "拉远定格完整器型",
+      "art": {
+        "sketch": "sandbox",
+        "params": {}
+      },
+      "captions": [
+        "一器一境，近看才有神"
+      ],
+      "sfx": [],
+      "hooks": [
+        "定格标注"
+      ]
+    }
+  ],
+  "source": [
+    "../../engine/player.js",
+    "../../engine/layers.js",
+    "../../engine/modules/scene.js",
+    "film.manifest.json"
+  ],
+  "captionsSource": "film.manifest.json",
+  "sources": [
+    "engine/player.js",
+    "engine/layers.js",
+    "engine/modules/scene.js"
+  ],
+  "output": {
+    "video": "codefilm/labor_shot_lab/labor_shot_lab.mp4",
+    "frames": "shots/labor-shot-lab_frames",
+    "reportDir": "reports/labor-shot-lab"
+  },
+  "checks": [
+    "shots",
+    "layout",
+    "visual"
+  ],
+  "audio": {
+    "voice": "tools/tts_voiceover.py",
+    "bed": "codefilm/labor_shot_lab/make_audio.py"
+  },
+  "stages": [
+    "validate",
+    "voice",
+    "render",
+    "encode",
+    "mix",
+    "check"
+  ],
+  "composition": {
+    "focus": {
+      "x": 140,
+      "y": 470,
+      "w": 800,
+      "h": 760
+    },
+    "whitespace": 0.45
+  }
+}

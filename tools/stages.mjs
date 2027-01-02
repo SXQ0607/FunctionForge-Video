@@ -119,7 +119,11 @@ function stageVoice(ctx) {
     ctx.say('voice script missing: ' + script);
     return 1;
   }
-  const code = run(findPython(), [file, '--root', path.dirname(file)], ctx.root);
+  // Pass the film's own folder (where film.manifest.json lives) as --root, so
+  // one shared script under tools/ can voice any film; films whose script sits
+  // next to their manifest get the same folder as before.
+  const filmRoot = ctx.manifestPath ? path.dirname(path.resolve(ctx.manifestPath)) : path.dirname(file);
+  const code = run(findPython(), [file, '--root', filmRoot], ctx.root);
   if (code !== 0) ctx.say('voice synthesis failed');
   return code === 0 ? 0 : 1;
 }
