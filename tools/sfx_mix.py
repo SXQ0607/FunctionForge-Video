@@ -241,13 +241,24 @@ def _load_sfx_bank() -> tuple[dict, list[str]]:
         return bank, warnings
     for k, v in raw.items():
         name = str(k).strip().lower()
-        if not name or not isinstance(v, str) or not v.strip():
+        if not name:
             continue
-        wav = v.strip()
-        if os.path.isfile(wav):
-            bank[name] = {"wav": wav, "dur": _wav_duration(wav)}
+        if isinstance(v, str) and v.strip():
+            raw_list = [v.strip()]
+        elif isinstance(v, list):
+            raw_list = [str(x).strip() for x in v if isinstance(x, str) and str(x).strip()]
         else:
+            continue
+        valid = [p for p in raw_list if os.path.isfile(p)]
+        if not valid:
             warnings.append("sfx_bank_missing_file:%s" % name)
+            continue
+        if len(valid) == 1:
+            bank[name] = {"wav": valid[0], "dur": _wav_duration(valid[0])}
+        else:
+            # variant list: keep order as authored, rotate per occurrence in build_plan
+            bank[name] = {"wav": valid[0], "dur": _wav_duration(valid[0]),
+                          "wavs": valid, "durs": [_wav_duration(p) for p in valid]}
     return bank, warnings
 
 
@@ -357,12 +368,23 @@ def build_plan(manifest: dict, film_dir: str) -> dict:
     warnings += sfx_warns
     bank, bank_warns = _load_sfx_bank()
     warnings += bank_warns
+    # Nano FOLEY rule: never repeat the identical PCM for the same event kind in one film.
+    # events are already sorted by (at, name); rotate list-valued bank entries per key occurrence:
+    # occurrence k (0-based) of key X gets valid_list[k % len(valid_list)]. Deterministic on rerun.
+    _bank_occ: dict = {}
     for ev in events:
         entry = bank.get(ev["name"])
         if entry:
-            ev["bank_wav"] = entry["wav"]
-            if entry.get("dur", 0.0) > 0:
-                ev["dur"] = round(entry["dur"], 3)
+            wavs = entry.get("wavs") or [entry["wav"]]
+            k = _bank_occ.get(ev["name"], 0)
+            _bank_occ[ev["name"]] = k + 1
+            idx = k % len(wavs)
+            wav = wavs[idx]
+            ev["bank_wav"] = wav
+            ev["bank_variant"] = idx
+            dur = entry["dur"] if len(wavs) == 1 else _wav_duration(wav)
+            if dur > 0:
+                ev["dur"] = round(dur, 3)
     if events:
         last = events[0]
         for ev in events[1:]:
@@ -704,6 +726,56 @@ def selftest() -> int:
         else:
             os.environ["FF_SFX_BANK"] = _old
 
+    # 9) FF_SFX_BANK variant lists: per-key occurrence rotation (Nano FOLEY anti-repeat)
+    _vd = _tf.mkdtemp(prefix="sfxmix_variants_")
+    _vwav = []
+    for _i, _sec in enumerate((0.4, 0.5, 0.6)):
+        _p = os.path.join(_vd, "tap_v%d.wav" % (_i + 1))
+        with _wave.open(_p, "wb") as _w:
+            _w.setnchannels(1); _w.setsampwidth(2); _w.setframerate(48000)
+            _w.writeframes(b"\x00\x00" * int(48000 * _sec))
+        _vwav.append(_p)
+    _vmap = os.path.join(_vd, "variants.json")
+    with open(_vmap, "w", encoding="utf-8") as _fh:
+        json.dump({
+            "ceramic_tap": [_vwav[0], os.path.join(_vd, "nope.wav"), _vwav[1], _vwav[2]],
+            "low_thump": [_vwav[1], _vwav[2]],
+            "ghost_list": [os.path.join(_vd, "a.wav"), os.path.join(_vd, "b.wav")],
+            "single_key": _vwav[0],
+        }, _fh)
+    os.environ["FF_SFX_BANK"] = _vmap
+    try:
+        _vb, _vw = _load_sfx_bank()
+        ok("variant_list_filters_missing", _vb["ceramic_tap"]["wavs"] == [_vwav[0], _vwav[1], _vwav[2]], str(_vb.get("ceramic_tap")))
+        ok("variant_all_missing_warns", "ghost_list" not in _vb and any("sfx_bank_missing_file:ghost_list" in w for w in _vw), str(_vw))
+        ok("variant_single_str_compat", _vb["single_key"]["wav"] == _vwav[0] and len(_vb["single_key"].get("wavs", [])) == 0)
+        _vman = {"duration": 10.0, "shots": [
+            {"id": "s1", "dur": 5.0, "sfx": ["ceramic_tap@0.2", "ceramic_tap@1.0", "low_thump@2.0", "ceramic_tap@3.0"]},
+            {"id": "s2", "dur": 5.0, "sfx": ["ceramic_tap@0.5", "low_thump@1.0"]}]}
+        _vp1 = build_plan(_vman, _vd)
+        _vp2 = build_plan(_vman, _vd)
+        _taps = [e for e in _vp1["sfx"] if e["name"] == "ceramic_tap"]
+        _thumps = [e for e in _vp1["sfx"] if e["name"] == "low_thump"]
+        ok("variant_rotation_k0_k1_k2", [e["bank_wav"] for e in _taps] == [_vwav[0], _vwav[1], _vwav[2], _vwav[0]],
+           str([os.path.basename(e.get("bank_wav", "")) for e in _taps]))
+        ok("variant_rotation_independent_per_key", [e["bank_wav"] for e in _thumps] == [_vwav[1], _vwav[2]]
+           and [e["bank_wav"] for e in _vp2["sfx"] if e["name"] == "low_thump"] == [_vwav[1], _vwav[2]],
+           str([os.path.basename(e.get("bank_wav", "")) for e in _thumps]))
+        ok("variant_rerun_is_deterministic",
+           [e.get("bank_wav") for e in _vp1["sfx"]] == [e.get("bank_wav") for e in _vp2["sfx"]])
+        ok("variant_dur_follows_selected_wav",
+           abs(_taps[0]["dur"] - 0.4) < 0.01 and abs(_taps[1]["dur"] - 0.5) < 0.01 and abs(_taps[2]["dur"] - 0.6) < 0.02,
+           str([e["dur"] for e in _taps]))
+        # build_mix_args must honour the per-event rotated wav (no re-lookup by key)
+        _vi, _vg = build_mix_args(_vp1, "ffmpeg", -16, -1.5, 11)
+        ok("variant_mix_args_uses_rotated_wavs",
+           _vwav[0] in _vi and _vwav[1] in _vi and _vwav[2] in _vi, str(_vi)[:260])
+    finally:
+        if _old is None:
+            os.environ.pop("FF_SFX_BANK", None)
+        else:
+            os.environ["FF_SFX_BANK"] = _old
+
     print("sfx_mix selftest: %d checks passed" % len(checks))
     return 0
 
@@ -748,7 +820,9 @@ def cmd_main(argv=None) -> int:
                     "bank": plan.get("sfx_bank", ""),
                     "items": [{"name": e["name"], "at": e["at"], "gain": e["gain"], "shot": e["shot"],
                                "dur": e.get("dur", 0.0),
-                               "source": "bank" if e.get("bank_wav") else "lavfi"}
+                               "source": "bank" if e.get("bank_wav") else "lavfi",
+                               "variant": e.get("bank_variant"),
+                               "wav": (os.path.basename(e["bank_wav"]) if e.get("bank_wav") else "")}
                               for e in plan["sfx"]]},
         },
         "alignment": {"max_lag": plan["alignment"]["max_lag"],

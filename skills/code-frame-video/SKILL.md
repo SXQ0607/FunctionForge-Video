@@ -142,6 +142,18 @@ node tools/ff.mjs check --manifest codefilm/my-film/film.manifest.json
   - 抽样点取片长中间稳态段（前 1.0s / 后 1.0s 的 HUD 淡入淡出不算），默认 6 点等距。
 - `media`：真实跑 ffprobe/ffmpeg 检测分辨率、时长（±容差）、音轨（预期有音轨时）、≥0.4s 黑段，并抽取中段帧缩略像素验证不是黑片（平均亮度 <4/255 判失败）。
 
+## 六之二、电影感工艺手册与镜头防假自检（融合 Nano Code2Video 方法论补充）
+
+出片/写 manifest 前建议阅读补充参考手册：`skills/code-frame-video/references/craft-playbook.md`（把 Nano Code2Video 工艺卡心法翻译成了 FF 原生图层参数配方、景别「切镜三变」铁律、5 类题材分镜配方与 20 条冷读自查）。配套两个本地自检工具（纯新增独立文件，不依赖集群/Blender）：
+- 出片前镜头语言/伪切镜审计（景别分布、相邻机位是否重复、给出替换机位参数）：
+  `node tools/shot_language_audit.mjs --manifest <film.manifest.json> --subject-height 1.3 --out <report.json>`
+- 预览帧「一眼假」特征机检（死背景展台占比、高光死白、1:1 边缘糊化、运镜死匀速等）：
+- 镜头构图/机位候选提案（Nano DP 多候选盲选思路，为某镜头生成 3 套差异化机位候选，可加 `--apply A|B|C` 另存应用后的新 manifest，不改原文件）：
+  `node tools/candidate_director.mjs --manifest <film.manifest.json> --shot 0 --out <out_dir>`
+- 本地离线口语配音（Qwen3-TTS 本地 GPU 推理、零云端 API、带口语情绪指令与语速控制）：想替代在线 `edge-tts` 播音腔时，在 manifest 写 `"audio": {"voice": "tools/local_neural_voice.py", "ttsStyle": "casual_chat"}`（可选 `craft_story`/`casual_chat`/`curious_highlight`/`warm_share`），`ff build` 的 voice 阶段会直接产出与原版同契约的 `audio/narration.wav` 与 `assets/narration.json`（自动贴合字幕时间窗）。
+
+  `python tools/visual_tells_detector.py --frames-dir <抽帧目录> --manifest <film.manifest.json> --out <report.json>`
+
 ## 七、红线
 
 - **版权**：参考账号只学形式不搬形象；开源材质/字体注意协议（CC BY-NC 不进商业内容）。

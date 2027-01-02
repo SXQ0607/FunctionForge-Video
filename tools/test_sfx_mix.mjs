@@ -207,4 +207,51 @@ test('stageMix prefers manifest.audio.mix (sfx_mix.py) and keeps legacy bed path
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
+test('FF_SFX_BANK variant lists rotate per occurrence, per-key counters, deterministic', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sfx_variants_'));
+  let mapPath = 'D:/projects/doubao_nezha_lab/quality_infra/audio/ff_sfx_bank_variants_map.json';
+  if (!fs.existsSync(mapPath)) {
+    // fallback: build our own 4-variant map so the test also runs without the shared bank
+    const wavs = [];
+    for (let i = 0; i < 4; i += 1) {
+      const w = path.join(tmp, 'tap' + i + '.wav');
+      _writeWav(w, 0.4 + i * 0.05);
+      wavs.push(w);
+    }
+    mapPath = path.join(tmp, 'variants.json');
+    fs.writeFileSync(mapPath, JSON.stringify({
+      ceramic_tap: wavs,
+      low_thump: [wavs[1], wavs[2]],
+    }), 'utf8');
+  }
+  const manifest = {
+    title: 'variants unit', duration: 9.0,
+    shots: [{ id: 's1', dur: 9.0, sfx: [
+      'ceramic_tap@0.2', 'ceramic_tap@1.0', 'low_thump@2.0',
+      'ceramic_tap@3.0', 'ceramic_tap@4.0', 'ceramic_tap@5.0',
+    ] }],
+    timeline: { cues: [] },
+  };
+  fs.writeFileSync(path.join(tmp, 'film.manifest.json'), JSON.stringify(manifest), 'utf8');
+  const r1 = runPyEnv(['--root', tmp, '--dry-run'], { FF_SFX_BANK: mapPath }, 30000);
+  assert.equal(r1.status, 0, r1.stderr);
+  const d1 = JSON.parse(r1.stdout);
+  const taps = d1.tracks.sfx.items.filter((x) => x.name === 'ceramic_tap');
+  assert.equal(taps.length, 5);
+  // first 4 occurrences -> 4 DIFFERENT wav files (Nano FOLEY anti-repeat), 5th wraps to #0
+  assert.equal(new Set(taps.slice(0, 4).map((t) => t.wav)).size, 4, JSON.stringify(taps));
+  assert.equal(taps[4].wav, taps[0].wav);
+  assert.deepEqual(taps.map((t) => t.variant), [0, 1, 2, 3, 0]);
+  assert.ok(taps.every((t) => t.source === 'bank'), JSON.stringify(taps));
+  // low_thump has its own occurrence counter -> variant 0 for its first (only) hit
+  const thump = d1.tracks.sfx.items.find((x) => x.name === 'low_thump');
+  assert.equal(thump.variant, 0);
+  assert.notEqual(thump.wav, taps[0].wav);
+  // rerun is deterministic (same manifest -> same wav per event)
+  const r2 = runPyEnv(['--root', tmp, '--dry-run'], { FF_SFX_BANK: mapPath }, 30000);
+  const d2 = JSON.parse(r2.stdout);
+  assert.deepEqual(d2.tracks.sfx.items.map((x) => x.wav), d1.tracks.sfx.items.map((x) => x.wav));
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
 console.log('\ntest_sfx_mix: ' + passed + ' passed');
