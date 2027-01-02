@@ -144,6 +144,9 @@ node tools/ff.mjs check --manifest codefilm/my-film/film.manifest.json
 
 ## 六之二、电影感工艺手册与镜头防假自检（融合 Nano Code2Video 方法论补充）
 
+补充参考手册 2：`skills/code-frame-video/references/oss-harvest-playbook.md`（吸收 Motion Canvas / Manim 缓动、auto-editor 节奏阈值、Remotion 局部时间窗等其他开源项目实证机制）。治「镜头像 PPT 慢推、缺细节展示」可用 `tools/edit_rhythm_director.mjs` 把长镜头切分为 2~4 秒细节跳切镜头组（输出已通过 `validateManifest` 契约测试）：
+  `node tools/edit_rhythm_director.mjs --manifest <film.manifest.json> --out <report.json> --subject-height 1.3`
+
 出片/写 manifest 前建议阅读补充参考手册：`skills/code-frame-video/references/craft-playbook.md`（把 Nano Code2Video 工艺卡心法翻译成了 FF 原生图层参数配方、景别「切镜三变」铁律、5 类题材分镜配方与 20 条冷读自查）。配套两个本地自检工具（纯新增独立文件，不依赖集群/Blender）：
 - 出片前镜头语言/伪切镜审计（景别分布、相邻机位是否重复、给出替换机位参数）：
   `node tools/shot_language_audit.mjs --manifest <film.manifest.json> --subject-height 1.3 --out <report.json>`
