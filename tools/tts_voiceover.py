@@ -388,7 +388,7 @@ def main(argv=None) -> int:
     parser.add_argument("--manifest", default="", help="film.manifest.json or its folder")
     parser.add_argument("--voice", default=os.environ.get("FF_TTS_VOICE", DEFAULT_VOICE),
                         choices=list(VOICES))
-    parser.add_argument("--rate", type=int, default=DEFAULT_RATE,
+    parser.add_argument("--rate", type=int, default=int(os.environ.get("FF_TTS_RATE", DEFAULT_RATE)),
                         help="base rate percent, e.g. 0 or -4 for a calmer read")
     parser.add_argument("--text", default="", help="sample mode text")
     parser.add_argument("--out", default="", help="sample mode output mp3")
